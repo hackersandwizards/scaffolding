@@ -146,7 +146,7 @@ if (!raised.length) {
   say("nothing raised, so the gate did not run");
   process.exit(failed ? 1 : 0);
 }
-const green = succeeds(["bun", "run", "check"]);
+const green = succeeds(["bun", "run", "check", "--changed"]);
 say(`gate ${green ? "green" : "red (above)"} with ${raised.join(", ")}`);
 if (args.includes("--commit")) {
   const message = `pins: raise ${raised.join(", ")}`;

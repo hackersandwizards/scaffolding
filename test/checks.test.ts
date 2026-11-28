@@ -12398,7 +12398,7 @@ describe("raise-pins", () => {
           "@hackersandwizards/b": `git+file://${base}/b#v1.0.0`,
           "@hackersandwizards/a": `git+file://${base}/a#v1.0.0`,
         },
-        { check: "true" },
+        { check: `sh -c 'printf "check args: [%s]\\n" "$*"' sh` },
       );
       raised = run(dir, [bin("raise-pins")], identity);
       pin = readFileSync(join(dir, "package.json"), "utf8");
@@ -12440,6 +12440,15 @@ describe("raise-pins", () => {
       expect(subject).toBe("pins: raise a v1.10.0, b v1.10.0");
       expect(trailers).toBe("Co-Authored-By: T <t@t>\nReviewed-By: R <r@r>");
       expect(status).toBe("");
+    });
+
+    test("runs one changed check with and without --commit", () => {
+      expect(raised.out.match(/^check args: .*$/gm), raised.out).toEqual([
+        "check args: [--changed]",
+      ]);
+      expect(committed.out.match(/^check args: .*$/gm), committed.out).toEqual([
+        "check args: [--changed]",
+      ]);
     });
 
     test("repeating the committed raise runs no gate", () => {
