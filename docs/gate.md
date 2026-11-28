@@ -258,8 +258,9 @@ typecheck that generates its content types and waits for it.
 ### Deployment branches
 
 Set `scaffolding.deploy` in `package.json` to an array of non-blank destination branch names,
-for example `["main"]`. The pre-push hook runs the full gate once when a push updates any
-listed branch, even if the same push updates other branches. Names match exactly, including
+for example `["main"]`. The pre-push hook runs the changed gate over all pushed branch ranges
+unless a listed branch is new, has an unreadable diff, or changes a path outside `.claude/`
+and `.agents/`, in which case it runs the full gate once. Names match exactly, including
 any slash in the name. Branch deletions do not count as updates. An omitted or empty list
 keeps the changed gate for every branch push. A manual `scaffolding check --changed` still
 uses changed paths.

@@ -14437,9 +14437,9 @@ describe.each([".githooks/pre-push", "template/.githooks/pre-push"])("%s", (path
     );
   });
   const hook = join(import.meta.dirname, "..", path);
-  const push = (input: string) =>
+  const push = (input: string, cwd = dir) =>
     spawnSync(hook, ["origin", "remote"], {
-      cwd: dir,
+      cwd,
       env: {
         ...process.env,
         PATH: `${fake}:${process.env.PATH}`,
@@ -14466,6 +14466,57 @@ describe.each([".githooks/pre-push", "template/.githooks/pre-push"])("%s", (path
     expect(r.status, r.stderr).toBe(0);
     expect(r.stdout.trim().split("\n")).toEqual(["unset", "unset", "run", "--silent", "check"]);
     expect(readFileSync(join(dir, "refs.log"), "utf8")).toBe(refs);
+  });
+
+  test.each<{ name: string; files: Record<string, string>; remote: string; args: string[] }>([
+    {
+      name: "only .claude/ changes",
+      files: { ".claude/rules/example.md": "# Example\n" },
+      remote: "BASE",
+      args: ["--changed", "RANGE"],
+    },
+    {
+      name: "only .agents/ changes",
+      files: { ".agents/skills/example.md": "# Example\n" },
+      remote: "BASE",
+      args: ["--changed", "RANGE"],
+    },
+    {
+      name: "mixed changes",
+      files: { ".claude/rules/example.md": "# Example\n", "src/example.ts": "export {};\n" },
+      remote: "BASE",
+      args: [],
+    },
+    {
+      name: "a new deploy branch",
+      files: { ".claude/rules/example.md": "# Example\n" },
+      remote: "ZERO",
+      args: [],
+    },
+  ])("selects the gate for a deploy push with $name", ({ files, remote, args }) => {
+    const checkout = repo({
+      "package.json": JSON.stringify({ scaffolding: { deploy: ["main"] } }),
+    });
+    mkdirSync(join(checkout, "node_modules"));
+    const base = prepareGit(checkout, ["rev-parse", "HEAD"]);
+    write(checkout, files);
+    const paths = Object.keys(files);
+    prepareGit(checkout, ["add", "--", ...paths]);
+    prepareGit(checkout, ["commit", "-qm", "update", "--", ...paths]);
+    const head = prepareGit(checkout, ["rev-parse", "HEAD"]);
+    const from = remote.replace("BASE", base).replace("ZERO", "0".repeat(base.length));
+    const refs = `refs/heads/local ${head} refs/heads/main ${from}\n`;
+    const r = push(refs, checkout);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout.trim().split("\n")).toEqual([
+      "unset",
+      "unset",
+      "run",
+      "--silent",
+      "check",
+      ...args.map((arg) => arg.replace("RANGE", `${from}..${head}`)),
+    ]);
+    expect(readFileSync(join(checkout, "refs.log"), "utf8")).toBe(refs);
   });
 
   test.each([

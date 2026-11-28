@@ -2,7 +2,8 @@
 export SCAFFOLDING_GIT_HOOK=1
 # check-confidential prepush refuses commits purged from history (.confidential-purged.json),
 # then hands the refs to Git LFS where the push may carry LFS objects or touch a lockable file.
-# A branch push runs the full gate for a deploy destination, or the changed gate over its ranges.
+# A branch push runs the changed gate over its ranges unless a deploy destination is new,
+# has an unreadable diff, or changes a path outside .claude/ and .agents/.
 # See docs/gate.md in scaffolding.
 [ -d node_modules ] || { echo "$(basename "$0"): no node_modules in this checkout: run bun install, then try again" >&2; exit 1; }
 refs=$(cat)
@@ -13,9 +14,19 @@ updates=$(printf '%s\n' "$refs" | awk 'NF >= 4 && $(NF-1) ~ /^refs\/heads\// && 
 deploy=$(printf '%s\n' "$updates" | bun --no-env-file -e '
   const { scaffolding } = await Bun.file("package.json").json();
   const deploy = scaffolding?.deploy;
-  const branches = (await Bun.stdin.text()).trimEnd().split("\n");
-  if (Array.isArray(deploy) && branches.some((line) => deploy.includes(line.split(" ", 1)[0])))
-    console.log("yes");
+  const updates = (await Bun.stdin.text()).trimEnd().split("\n");
+  if (!Array.isArray(deploy)) process.exit(0);
+  for (const update of updates) {
+    const [branch, range] = update.split(" ");
+    if (!deploy.includes(branch)) continue;
+    if (/^0+\.\./.test(range) || !Bun.spawnSync([
+      "git", "diff", "--quiet", "--no-ext-diff", "--no-renames", "--ignore-submodules=none",
+      range, "--", ":(top,glob,exclude).claude/**", ":(top,glob,exclude).agents/**",
+    ]).success) {
+      console.log("yes");
+      break;
+    }
+  }
 ') || exit
 # git hands a hook in a linked worktree GIT_DIR, which every git the gate's tests run in a repository
 # of their own would then write into: the gate finds the checkout from its directory instead.
