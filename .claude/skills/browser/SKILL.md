@@ -78,10 +78,11 @@ verb. Where a site skill names a tool of one surface, use that verb's row for th
 - **A result above the inline limit is saved to a file** under the session's `tool-results/`
   directory and the tool answers with its path. Read it with `jq -r '.[0].text'`, drop the
   trailing `(captured at origin ...)` line, and parse the rest.
-- **AdGuard filters this browser.** Its cosmetic rules reach no stylesheet the page can list, so a
-  control that exists but computes `display: none` with no inline style is a cosmetic rule until
-  shown otherwise. Stop and report the element, the matching rule and the `<site>#@#<selector>`
-  exception that would restore it. Never change AdGuard's rules.
+- **AdGuard filters this browser.** Its cosmetic rules reach no stylesheet the page can list. A
+  control that exists but computes `display: none` with no inline style is an AdGuard rule only
+  where the same page in Chrome for Testing shows it. Then stop and report the element, the
+  matching rule and the `<site>#@#<selector>` exception that would restore it. Never change
+  AdGuard's rules.
 - **`tabs_context` ends with `The Browser pane is currently displayed` or `hidden`.** While it
   is hidden, `document.visibilityState` reads `hidden`, rAF is throttled and no list auto-loads
   on scroll from JS. A `computer` call repaints the pane and pulls the next rows in; a `wait` or a
