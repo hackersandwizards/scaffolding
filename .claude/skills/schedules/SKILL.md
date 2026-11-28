@@ -72,6 +72,9 @@ repository of its own: commit and push every change to a schedule file there, a 
      and effort (`t3 thread start . - --provider <harness> --model <model> --option effort=<level>`,
      for Codex `reasoningEffort=<level>`): the task takes both from that thread. The form in
      Settings > Scheduled tasks has no effort field, and a model changed there loses its effort.
+     Change an existing task's model and effort in its row's `model_selection_json` in
+     `~/.t3/userdata/statev2.sqlite`, then save the task once through `schedule_task` with
+     `enabled: true`: until that save the scheduler starts runs on the old model.
      `schedule_task` creates every task on a new worktree. In the form set "Use the project
      checkout", which keeps model and effort, and the destination "One thread, fresh session each
      run". The agent reaches the form in T3's server browser: pair it with `t3 auth pairing create
