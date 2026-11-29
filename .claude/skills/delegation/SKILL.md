@@ -18,10 +18,16 @@ Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `a
 
 ## Running a delegate
 
-- A whole gate, a browser suite or a load run runs one at a time.
-- Commits several delegates finished and had reviewed land as one merge train: the session merges
-  them and runs the gate once on the train, never one gate run per branch. A red train goes back
-  only to the delegate whose files fail.
+- A whole gate, a browser suite or a load run runs one at a time. While one runs, other work runs
+  only focused tests under `nice`: no second suite, browser run or search across every repository.
+- Parallel work exists to land sooner. Each commit merges into the one landing tip within the
+  hour after its review passes, and no lane starts whose result would then wait on a branch. The
+  session runs the gate once on the tip, never one gate run per branch. Where the shared branch's
+  push hook runs the gate, the push is that one run: no gate before it. A red run goes back only to
+  the delegate whose files fail, and the other commits land in the next run without the red ones.
+  Green, the tip deploys by the repository's own deploy path, and a result is reported done only
+  once deployed. Check: no branch or worktree holds a commit whose review passed, no red run sent
+  back, and the landing tip lacks.
 - A brief for work in another repository tells the delegate to read a skill it needs there as that
   skill's `SKILL.md` file.
 - Prefix every scratch file with its run: delegates share the scratchpad, and a resume guard adopts

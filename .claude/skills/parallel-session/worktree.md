@@ -22,13 +22,13 @@ time.
   see, and in a hand-made one where its `.githooks/post-checkout` printed an `[install]` line on
   stderr or installs nothing.
 - The delegate commits in its worktree, then runs `git fetch`, `git rebase origin/main` and
-  `git push origin HEAD:main`, repeating on rejection, before its run ends; in a client's repository
-  it stops before the push. A rebase there runs
-  the post-checkout hook on `origin/main`'s lockfile: run `bun install --frozen-lockfile` again
-  before a render, measurement or gate. Where Git LFS files show as modified with no change and stop
+  `git push origin HEAD:main`, repeating on rejection, before its run ends; in a client's
+  repository, or where the push hook runs the whole gate, it stops before the push and the session
+  lands it. A rebase there runs the post-checkout hook on `origin/main`'s lockfile: run
+  `bun install --frozen-lockfile` again before a render, measurement or gate. Where Git LFS files show as modified with no change and stop
   that rebase, `git checkout -- <path>` inside the worktree clears them. Check:
-  `git log origin/main..HEAD` prints nothing, and in a client's repository only the delegate's own
-  commits, whose hashes it hands to the principal.
+  `git log origin/main..HEAD` prints nothing, and where it stopped before the push only the
+  delegate's own commits, whose hashes it hands to the principal.
 - A release reads the version in its worktree, gates there, pushes, and tags once the push has
   landed. After a rejected push, it fetches and bumps again from the new `origin/main`.
 - As soon as a delegate's work is on `main`, while the session goes on, fast-forward the shared

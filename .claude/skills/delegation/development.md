@@ -29,20 +29,21 @@ rules, skills and research that needs our channels or records.
   writes the checklist as a JSON file in the scratch folder, one row per task: `id`, `task`,
   `check` (a command or an observable result), `implementer`, `depends_on`, `status` (`open`, `pass`, `fail`).
   After that only `status` changes, and only the session changes it.
-- The implementer works its row to the end: the check, the gate, a commit. A row whose check is a
-  number (gate time, test runtime, mutation score, Lighthouse, a run's token cost) is worked as a
-  loop: change one thing, measure again, keep the change only where the number improves; its report
+- The implementer works its row to the end: its check and the focused checks its files need, then
+  a commit, never a whole gate unless the row's check is one: it runs once on the landing tip. A
+  row whose check is a number (gate time, test runtime, mutation score, Lighthouse, a run's token
+  cost) is worked as a loop: change one thing, measure again, keep the change only where the number improves; its report
   gives the number before and after.
-- The session waits for the implementer in one blocking call and reads the commits and the gate's
-  exit status without rerunning the gate. The reviewer reads the row's diff and its check's result.
+- The session waits for the implementer in one blocking call and reads the commits and the checks'
+  exit status without rerunning them. The reviewer reads the row's diff and its check's result.
   A blocking finding (a defect, a failed check, a broken rule) goes back to the same implementer
   thread, at most three times; other findings go into the report. A small finding, a few lines that
   need no design choice, the session or its subagent fixes itself. A row with no blocking finding
   left is `pass`. A row still failing after the third return goes to the planner once for its root
   cause and the fix; still failing, its commits are reverted with `git revert` and it is `fail`,
   as is every row that depends on it.
-- The job ends when every row is `pass` or `fail` and the gate passes on the last commit, or at a
-  blocker only the person can lift. The report gives each row's status, every finding left open and
+- The job ends when every row is `pass` or `fail` and the gate passes on the last commit, deployed
+  where the repository deploys, or at a blocker only the person can lift. The report gives each row's status, every finding left open and
   every fallback taken. A finding the review raised in two rows, and the root cause of a row the planner had to
   fix, go to `agent-feedback` before the report.
 - Probe each model with one cheap call before its first handover; on an error, take the next

@@ -31,7 +31,11 @@ handling that prevents data loss, security measures, or accessibility basics.
 - Verify each change with the checks that fit it, from the commands the repository's CLAUDE.md
   lists. You choose which; nothing requires the full gate every time. Before a push that deploys,
   the full gate runs once: by the pre-push hook where the repository's configuration makes it
-  run there, else by you.
+  run there, else by you. It takes at most 15 minutes, a deploy's tests included: a longer gate is
+  a row whose check is its time.
+- Test each behaviour at one level, the cheapest that can show it. A slower level repeats it only
+  for what the cheaper one cannot reach, such as wiring or a browser-only effect. Moving a test to
+  a cheaper level ports every case, never drops one.
 - A pre-commit hook holds only what is irreversible or takes under about a second, run over the staged
   changes: the secret scan, format and lint, and checks of that size such as the
   `check-staged` set or a repository's own `check:skills` when `.claude/` is staged. CI builds, runs the integration tests a deploy needs, deploys and applies Terraform after
