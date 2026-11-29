@@ -279,7 +279,8 @@ uses changed paths.
 A gate on a checkout whose working tree holds exactly its index, nothing unstaged and no untracked
 file, records under that tree's hash (`git write-tree`) each step that passed, keyed by its name,
 its command and the changed mode, in `node_modules/.cache/scaffolding/green/`. A later gate on the
-same tree skips those steps (`skipped <step>: passed on this tree`), and `check:staged` skips its
+same tree skips those steps (`skipped <step>: passed on this tree`), a changed gate also those the
+full gate passed with the same command, and `check:staged` skips its
 checks after the secret scan where a whole gate passed on the staged tree. Any other session's
 unstaged edit or untracked file leaves the record unread, and the hooks check as before.
 

@@ -6758,6 +6758,14 @@ describe("scaffolding check", () => {
       expect(dirty.out).toContain("own-ran-fixture");
     });
 
+    test("a changed gate skips a step the full gate passed on the same tree", () => {
+      const dir = browserGate([]);
+      expect(run(dir, [bin("scaffolding"), "check"], env).code).toBe(0);
+      const changed = run(dir, [bin("scaffolding"), "check", "--changed"], env);
+      expect(changed.code, changed.out).toBe(0);
+      expect(changed.out).toMatch(/skipped check:own: passed on this tree/);
+    });
+
     test("the pre-commit check skips a staged tree a whole gate passed", () => {
       const dir = browserGate([]);
       write(dir, { "staged.txt": "x\n" });

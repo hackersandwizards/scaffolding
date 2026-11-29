@@ -81,8 +81,13 @@ export function passedOnTree(
   const tree = committedTree(root);
   const green = greenSteps(root, tree);
   const commands = new Map(groups.flat());
+  // A full gate's pass covers the changed gate's run of the same command: the pre-push hook of a
+  // repository off its deploy branch runs the changed gate over a tree the release gate passed.
+  const full = { ...env, SCAFFOLDING_CHANGED: "0", SCAFFOLDING_CHANGED_PATHS: undefined };
   const passed = new Set(
-    [...commands].filter(([name, cmd]) => green.has(stepKey(name, cmd, env))).map(([name]) => name),
+    [...commands]
+      .filter(([name, cmd]) => [env, full].some((mode) => green.has(stepKey(name, cmd, mode))))
+      .map(([name]) => name),
   );
   const readers = ["catalog", "lint", "oxlint"];
   if (sync && readers.some((name) => commands.has(name) && !passed.has(name)))
