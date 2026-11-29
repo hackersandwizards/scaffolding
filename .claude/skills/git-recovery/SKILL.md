@@ -23,7 +23,10 @@ description: >-
   expected old value, never `reset` or `rebase`. Abandon the repair if it races. This is the only
   use of `commit-tree`.
 - A commit from a private index (`GIT_INDEX_FILE`) reads that index from the commit's parent
-  immediately before writing the tree. Check: `git show --stat HEAD` lists only your paths.
+  immediately before writing the tree. Check: `git show --stat HEAD` lists only your paths. Then,
+  in the shared index, `git add -- <your paths>` and `git reset -q -- <a path that also holds
+  another session's hunks>`: it still holds the old blobs, and another session's commit from it
+  reverts yours with nothing red.
 - After reverting a Git LFS file with `git show HEAD:<path> > <path>`, run `git lfs checkout <path>`.
 - A killed merge leaves upstream files half-written with `HEAD` unmoved. Before calling a modified
   file another session's work, compare it with the merge target:

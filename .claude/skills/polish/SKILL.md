@@ -3,9 +3,9 @@ name: polish
 description: >-
   Full-repo quality pass (comment sweep, quality, performance and security review, /simplify, a
   second review, commit and push): on request, after each deploy of a batch other than its own to a
-  shared test environment with `since <the HEAD the session's last polish ended on, else its first
-  commit>`, and at the end of a session that changed several repositories, once in each with
-  `since <the session's first commit there>`.
+  shared test environment with `since <the HEAD the session's last polish ended on, else the parent
+  of its first commit>`, and at the end of a session that changed several repositories, once in
+  each with `since <the parent of the session's first commit there>`.
 ---
 
 # Polish
@@ -37,7 +37,7 @@ Once the repository is updated, run `git status` and record every file it report
 
 Review and fix committed changes only. Never edit a file in the exclusion set: polish commits what it edits, and committing one would sweep in its author's uncommitted work. Report those files as deferred, for the next run once their author has committed.
 
-Run the repo's own checks once and record the result: this baseline separates a pre-existing failure from one the sweep caused.
+Run the repo's own checks once and record the result: this baseline separates a pre-existing failure from one the sweep caused. Where the push of the starting commit ran the whole gate in its pre-push hook, that run's result is the baseline, and this phase runs no second one.
 
 ## 2. Comment sweep
 
@@ -83,13 +83,13 @@ One pass of each. Name any finding you dismissed, and why, in the final summary,
 
 ## 5. Verify
 
-Run the repo's own checks, the gate on its own line, and read `$?`; where the push hook runs the whole gate, the push in phase 6 is that run. "A gate that ran but was never read" in `references/failure-modes.md` names this phase's traps.
+Run the repo's own checks, the gate on its own line, and read `$?`. Where the push hook runs the whole gate, run here only the focused checks of the edited paths: the push in phase 6 is the one gate run. "A gate that ran but was never read" in `references/failure-modes.md` names this phase's traps.
 
-A failing check blocks the commit. Fix it if the sweep caused it; report it and stop if it predates the sweep. A failure traced to a file in the exclusion set is another session's half-finished edit: wait for the gate to clear, and report it and stop if it does not.
+A failing check blocks the commit, and a red push hook the push. Fix it if the sweep caused it; report it and stop if it predates the sweep. A failure traced to a file in the exclusion set is another session's half-finished edit: wait for the gate to clear, and report it and stop if it does not.
 
 ## 6. Commit and push
 
-Re-run `git status` and drop any file that became dirty since phase 1 without an edit of yours, and commit each batch that passes the gate. Push, and check that `git status -sb` shows nothing unpushed.
+Re-run `git status` and drop any file that became dirty since phase 1 without an edit of yours, and commit each batch whose checks pass. Push, and check that `git status -sb` shows nothing unpushed.
 
 Report each fix with the check that goes red without it, each finding left unfixed and why, the
 decisions left for the user, and the gate result with the pushed commits.

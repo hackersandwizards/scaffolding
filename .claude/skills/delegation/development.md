@@ -30,7 +30,7 @@ rules, skills and research that needs our channels or records.
   `check` (a command or an observable result), `implementer`, `depends_on`, `status` (`open`, `pass`, `fail`).
   After that only `status` changes, and only the session changes it.
 - The implementer works its row to the end: its check and the focused checks its files need, then
-  a commit, never a whole gate unless the row's check is one: it runs once on the landing tip. A
+  a commit, never a whole gate unless the row's check is one: it runs once per landed batch. A
   row whose check is a number (gate time, test runtime, mutation score, Lighthouse, a run's token
   cost) is worked as a loop: change one thing, measure again, keep the change only where the number improves; its report
   gives the number before and after.
@@ -42,8 +42,8 @@ rules, skills and research that needs our channels or records.
   left is `pass`. A row still failing after the third return goes to the planner once for its root
   cause and the fix; still failing, its commits are reverted with `git revert` and it is `fail`,
   as is every row that depends on it.
-- The job ends when every row is `pass` or `fail` and the gate passes on the last commit, deployed
-  where the repository deploys, or at a blocker only the person can lift. The report gives each row's status, every finding left open and
+- The job ends when every row is `pass` or `fail` and the last commit is done as `SKILL.md`'s
+  landing line says, or at a blocker only the person can lift. The report gives each row's status, every finding left open and
   every fallback taken. A finding the review raised in two rows, and the root cause of a row the planner had to
   fix, go to `agent-feedback` before the report.
 - Probe each model with one cheap call before its first handover; on an error, take the next
@@ -64,6 +64,10 @@ The Codex pin is whatever `.codex/config.toml` sets, a repository's own before
 - Sol accepts `low`, `medium`, `high`, `xhigh`, `max`, `ultra`. It has no `none`.
 - `codex exec --model` overrides the config per invocation. Heavier one-off work goes there, not
   into the repository's pin.
+- In a linked worktree, `codex exec --sandbox workspace-write` commits only with `--add-dir` for
+  the paths `git rev-parse --path-format=absolute --git-common-dir` and `--git-dir` print, and
+  reaches a local port only with `-c sandbox_workspace_write.network_access=true`. `codex exec
+  resume` takes no `--sandbox` or `--add-dir`, so a fix round of such a run is a fresh launch.
 - The workspace-write auto-review is `--approve-for-me`. `codex exec` with an open pipe on stdin
   waits for EOF before starting, so pass `< /dev/null` where stdin might be open.
 - `startup_timeout_sec` defaults to 10s: raise it in `.codex/config.toml` for a slow-starting

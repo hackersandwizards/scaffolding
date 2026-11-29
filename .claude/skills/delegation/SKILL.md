@@ -18,16 +18,22 @@ Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `a
 
 ## Running a delegate
 
-- A whole gate, a browser suite or a load run runs one at a time. While one runs, other work runs
-  only focused tests under `nice`: no second suite, browser run or search across every repository.
-- Parallel work exists to land sooner. Each commit merges into the one landing tip within the
-  hour after its review passes, and no lane starts whose result would then wait on a branch. The
-  session runs the gate once on the tip, never one gate run per branch. Where the shared branch's
-  push hook runs the gate, the push is that one run: no gate before it. A red run goes back only to
-  the delegate whose files fail, and the other commits land in the next run without the red ones.
-  Green, the tip deploys by the repository's own deploy path, and a result is reported done only
-  once deployed. Check: no branch or worktree holds a commit whose review passed, no red run sent
-  back, and the landing tip lacks.
+- Launch a delegate only while the 1-minute load (`uptime`) is at or below the core count
+  (`getconf _NPROCESSORS_ONLN`): hold up to ten minutes, then launch one alone. A whole gate, a
+  browser suite or a load run runs one at a time; while one runs, other work runs only focused
+  tests under `nice -n 15`.
+- The landing branch is the branch finished work reaches: the default branch, unless the
+  repository's goal item names a shared branch. Each commit merges into it within the hour after its
+  review passes, and no lane starts whose result would then wait on another branch. The session
+  runs the whole gate once per landed batch, never once per lane; where the landing branch's push
+  hook runs it, the push is that run. A red run goes back only to the delegate whose files fail, and
+  the other commits land in the next run without the red ones. A result is reported done once
+  pushed to the landing branch, and where that push deploys, once the deploy succeeded; where a
+  schedule deploys, the report names when it ships. Check: no branch or worktree holds a commit
+  whose review passed, no red run sent back, and the landing branch lacks.
+- A brief tells the delegate that context, not output, is its cost: several tool calls per turn,
+  no unchanged file read twice, and no wait on a file another agent holds (it names the file, does
+  the rest and stops).
 - A brief for work in another repository tells the delegate to read a skill it needs there as that
   skill's `SKILL.md` file.
 - Prefix every scratch file with its run: delegates share the scratchpad, and a resume guard adopts

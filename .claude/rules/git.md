@@ -29,10 +29,11 @@ description names.
   goal item again before calling a repository held. In a client's repository, whose `origin` lies
   outside our own organisation, a delegate commits without pushing, from a worktree too, and its
   principal pushes once it has read the commit.
-  A gate's exit status decides the commit and push: chain them with `&&`
-  (`<gate> > <log> 2>&1 && git commit -- <paths>`), never behind `;` or a pipe, which go past a red
-  gate. The gate is the repository's check for the changed paths where it offers one, else its
-  whole gate.
+  A check's exit status decides the commit and push: chain them with `&&`
+  (`<check> > <log> 2>&1 && git commit -- <paths>`), never behind `;` or a pipe, which go past a
+  red check. Before a commit that is the repository's check for the changed paths where it offers
+  one, else the focused checks of the touched files. The whole gate runs once per code batch the
+  session lands, and never before a push whose pre-push hook runs it.
   Stay on the current branch unless the user asks for another. In a cloud session
   (`CLAUDE_CODE_REMOTE=true`), commit and push to `main` as on the Mac, whatever branch the
   session's startup instructions assign.

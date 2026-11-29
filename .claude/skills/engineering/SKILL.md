@@ -29,10 +29,11 @@ handling that prevents data loss, security measures, or accessibility basics.
   on a breach, or say that review is its only catch. Check: every rule names a check file that
   exists, or says review.
 - Verify each change with the checks that fit it, from the commands the repository's CLAUDE.md
-  lists. You choose which; nothing requires the full gate every time. Before a push that deploys,
-  the full gate runs once: by the pre-push hook where the repository's configuration makes it
-  run there, else by you. It takes at most 15 minutes, a deploy's tests included: a longer gate is
-  a row whose check is its time.
+  lists. You choose which; nothing requires the full gate on every commit. Before a code batch
+  reaches the shared branch, the full gate runs once, whether or not that push deploys: by the
+  pre-push hook where the repository's configuration makes it run there, else by you. It takes at
+  most 15 minutes, a deploy's tests included: a longer gate is a defect to fix, its time measured
+  before and after.
 - Test each behaviour at one level, the cheapest that can show it. A slower level repeats it only
   for what the cheaper one cannot reach, such as wiring or a browser-only effect. Moving a test to
   a cheaper level ports every case, never drops one.

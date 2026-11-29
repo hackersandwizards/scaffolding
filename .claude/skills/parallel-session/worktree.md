@@ -31,12 +31,19 @@ time.
   delegate's own commits, whose hashes it hands to the principal.
 - A release reads the version in its worktree, gates there, pushes, and tags once the push has
   landed. After a rejected push, it fetches and bumps again from the new `origin/main`.
-- As soon as a delegate's work is on `main`, while the session goes on, fast-forward the shared
-  checkout with `git merge --ff-only origin/main` there, since a server the person starts in it
+- As soon as a delegate's work is on the landing branch (`main`, unless the repository names
+  another), while the session goes on, fast-forward the shared checkout with
+  `git merge --ff-only origin/<landing branch>` there, since a server the person starts in it
   serves the old state until then, and remove the worktree so none outlives it:
-  `git worktree remove <path>` once, inside it, `git log origin/main..HEAD` and
+  `git worktree remove <path>` once, inside it, `git log origin/<landing branch>..HEAD` and
   `git status --porcelain` both print nothing. Delete a `worktree-<name>` branch with
-  `git branch -D` once `git log origin/main..worktree-<name>` prints nothing. `git worktree remove`
+  `git branch -D` once `git log origin/<landing branch>..worktree-<name>` prints nothing. `git worktree remove`
   drops a clean worktree's unpushed commits without a warning. Never remove a worktree with
   `--force`, another session's included: where `git worktree remove` refuses, it holds uncommitted
   or untracked files, and each is committed, copied out or read against `origin/main` first.
+- `/code-review` or `/simplify` run inside a delegate reviews the session's checkout, never the
+  delegate's worktree: run it from the session on the worktree's commits, or have the delegate start
+  a review agent in its worktree.
+- A session isolated in a worktree (`--worktree`, `EnterWorktree`), and every subagent it starts,
+  cannot `Write`, `Edit` or `NotebookEdit` a file in the main checkout, and no setting lifts this:
+  edit the main checkout from a session started there.
