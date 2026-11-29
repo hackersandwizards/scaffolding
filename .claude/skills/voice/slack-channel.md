@@ -30,8 +30,8 @@ The Unicode bullet (`•`) is banned in customer-facing prose everywhere except 
 
 ## Conventions
 
-- The trainer channels (`#trainer` and every regional trainer channel) are written in English,
-  whatever language the surrounding conversation used.
+- The trainer channels (`#trainer` and every regional trainer channel) and `#community` are
+  written in English, whatever language the surrounding conversation used.
 - `_italic_` for action items in a DM to a close peer.
 - Thread reply: no greeting, no closing.
 - Hard ceiling 5,000 characters (Slack API).
