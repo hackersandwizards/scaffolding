@@ -10,13 +10,14 @@ description: >-
 
 Work through each repository you are given, one at a time. With the argument `all`, the
 repositories are every checkout on this machine whose `origin` is an unarchived repository of our
-own organisation. Any session may start it without asking
-anyone; a run's own approval still bounds what it fixes, as step 3 of "Pins only" says.
+own organisation, and "All" below runs instead of the steps. Any session may start it without
+asking anyone; a run's own approval still bounds what it fixes, as step 3 of "Pins only" says.
 
 The external raises and the fixes they need are code work for the implementer `delegation` names,
 one thread per repository, never the session or a subagent it starts, a brief asking for speed
-included. Our own pins are no such work: `raise-all` raises them without an agent, and an agent
-opens only a consumer it reports red or blocked.
+included. A raise a script makes needs no such thread: `raise-all` raises our own pins, and with
+`--external` the outside packages of every checkout, and an agent opens only a checkout it reports
+red, blocked or advisory.
 
 1. Raise every external dependency to its newest release, majors included, with the means the
    repository normally uses for that kind: packages and their lockfiles, toolchain pins, container
@@ -39,6 +40,28 @@ Keep one version per tool on the machine, the newest; an older one only for a na
 
 Report per repository: the commit hash or "nothing to update", and each dependency or advisory left
 behind, with the failing check or advisory ID.
+
+## All
+
+1. In a checkout whose installed scaffolding ships `raise-all --external` (v5.52.0 or later), run
+   `bun run raise-all --external`. In every checkout of ours with a `package.json`, side by side
+   under the load limit, it merges `origin/<default branch>`, raises each outside package to its
+   newest release (`bun update --latest`, or npm for a checkout with only `package-lock.json`),
+   fixes the advisories a release fixes, runs one gate as deep as the change reaches, commits and
+   pushes. It resets a red checkout to `HEAD`; an `advisory` row committed its raise, but a high
+   advisory is still open. Both leave the log in `node_modules/.cache/scaffolding/raise-all.log`.
+2. Release each package the table marks `release due`, as its `CLAUDE.md` says, where the run's
+   approval covers a release.
+3. Per red or advisory row, one thread for the implementer `delegation` names, which runs steps 1
+   to 4 above in that repository, the log as its starting point. A blocked row names its own reason
+   and waits for the next run.
+4. Run "Pins only" once.
+
+The outside pins no package manager raises (toolchain pins, container and CI images, Terraform
+providers and modules, Git dependencies of others) wait for a run that names the repository.
+
+Report the table's rows, the `raise-all --external` wall time from its `done in` line, each
+release, each red or advisory row's fix commit or what blocks it, then the "Pins only" report.
 
 ## Pins only
 

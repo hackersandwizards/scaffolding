@@ -41,11 +41,6 @@ prompts) and in any document. Say the least that fully does the job, then stop.
   with `--use-mock-keychain --password-store=basic`, or macOS asks them for the keychain password. The
   Mac's Trash is emptied within hours: before moving a folder there, list its untracked and ignored
   files, and leave it where any holds state or secrets until the person confirms.
-- A run nobody waits on, a scheduled run or a delegate whose brief says it runs unattended, moves
-  to background priority before its first command: Claude with `taskpolicy -b -p "$CLAUDE_PID"`,
-  which every process it starts afterwards inherits, Codex, whose threads share one process, by
-  starting each command under `taskpolicy -b`. `nice` and `renice` change nothing here: at 0 % idle
-  a 1 s task took 1 s at nice 20 and 54 to 83 s in the background (2026-11-29).
 - No interface, factory or config for a single case, and no scaffolding for later.
 - Change what exists by removal first, then replacement, then addition. Where a removal drops a
   rule you still want, replace it.
