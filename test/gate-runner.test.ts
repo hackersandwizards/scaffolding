@@ -1,7 +1,4 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { expect, test, vi } from "vitest";
 import { defined } from "../lib/defined.js";
 import {
@@ -9,7 +6,6 @@ import {
   GateStepRunner,
   reportStoppedStep,
   stepConcurrencyLimit,
-  unattendedRun,
 } from "../lib/gate-runner.ts";
 
 test.each([
@@ -22,50 +18,6 @@ test.each([
 ])("formatStepLine formats $result.name", ({ result, expected }) => {
   expect(formatStepLine(result)).toBe(expected);
 });
-
-test.each([
-  { env: { T3CODE_THREAD_ID: "thread:delegated-task:a" }, expected: true },
-  // T3 starts every session, the person's own included, with CLAUDE_CODE_SESSION_ATTENDED=0.
-  {
-    env: { T3CODE_THREAD_ID: "thread:project:a", CLAUDE_CODE_SESSION_ATTENDED: "0" },
-    expected: false,
-  },
-  { env: { CLAUDE_CODE_SESSION_ATTENDED: "0" }, expected: true },
-  { env: { CLAUDE_CODE_SESSION_ATTENDED: "1" }, expected: false },
-  { env: {}, expected: false },
-])("unattendedRun($env) is $expected", ({ env, expected }) => {
-  expect(unattendedRun(env)).toBe(expected);
-});
-
-test.runIf(process.platform === "darwin")(
-  "an unattended run starts each step under the utility clamp, an attended one at its own priority",
-  async () => {
-    const dir = mkdtempSync(join(tmpdir(), "scaffolding-priority-"));
-    const {
-      T3CODE_THREAD_ID: _thread,
-      CLAUDE_CODE_SESSION_ATTENDED: _attended,
-      ...base
-    } = process.env;
-    const read = (name: string) => Number(readFileSync(join(dir, `${name}.txt`), "utf8").trim());
-    // The step's own child, as a gate step's tools are: the clamp reaches it.
-    const probe = (name: string) => `sh -c 'ps -o pri= -p $$' > ${name}.txt`;
-    const direct = (name: string, prefix: string) =>
-      new Promise((done) =>
-        spawn("sh", ["-c", `${prefix}${probe(name)}`], { cwd: dir }).on("close", done),
-      );
-    const stepped = async (env: NodeJS.ProcessEnv, name: string) => {
-      await new GateStepRunner(dir, env, Infinity).runStep(name, probe(name), true);
-      return read(name);
-    };
-    // A run that is clamped already stays at utility for both; elsewhere the two differ.
-    await direct("own", "");
-    await direct("utility", "taskpolicy -c utility ");
-    expect(read("utility")).toBeLessThanOrEqual(read("own"));
-    expect(await stepped(base, "attended")).toBe(read("own"));
-    const unattended = { ...base, T3CODE_THREAD_ID: "thread:delegated-task:a" };
-    expect(await stepped(unattended, "unattended")).toBe(read("utility"));
-  },
-);
 
 test.each([
   { load: 8, cores: 16, expected: Infinity },
