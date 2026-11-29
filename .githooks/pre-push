@@ -2,8 +2,8 @@
 export SCAFFOLDING_GIT_HOOK=1
 # check-confidential prepush refuses commits purged from history (.confidential-purged.json),
 # then hands the refs to Git LFS where the push may carry LFS objects or touch a lockable file.
-# A branch push runs the changed gate over its ranges unless a deploy destination is new,
-# has an unreadable diff, or changes a path outside .claude/ and .agents/.
+# A branch push runs the gate `scaffolding push-depth` grades from its ranges: the full gate to a
+# deploy destination, without browser steps where only tool pins rose, else the changed gate.
 # See docs/gate.md in scaffolding.
 [ -d node_modules ] || { echo "$(basename "$0"): no node_modules in this checkout: run bun install, then try again" >&2; exit 1; }
 refs=$(cat)
@@ -11,23 +11,7 @@ refs=$(cat)
 # Git writes the source expression verbatim, including spaces in a reflog date.
 updates=$(printf '%s\n' "$refs" | awk 'NF >= 4 && $(NF-1) ~ /^refs\/heads\// && $(NF-2) !~ /^0+$/ { print substr($(NF-1), 12), $NF ".." $(NF-2) }')
 [ -n "$updates" ] || exit 0
-deploy=$(printf '%s\n' "$updates" | bun --no-env-file -e '
-  const { scaffolding } = await Bun.file("package.json").json();
-  const deploy = scaffolding?.deploy;
-  const updates = (await Bun.stdin.text()).trimEnd().split("\n");
-  if (!Array.isArray(deploy)) process.exit(0);
-  for (const update of updates) {
-    const [branch, range] = update.split(" ");
-    if (!deploy.includes(branch)) continue;
-    if (/^0+\.\./.test(range) || !Bun.spawnSync([
-      "git", "diff", "--quiet", "--no-ext-diff", "--no-renames", "--ignore-submodules=none",
-      range, "--", ":(top,glob,exclude).claude/**", ":(top,glob,exclude).agents/**",
-    ]).success) {
-      console.log("yes");
-      break;
-    }
-  }
-') || exit
+depth=$(printf '%s\n' "$updates" | bun run --silent scaffolding push-depth) || exit
 # git hands a hook in a linked worktree GIT_DIR, which every git the gate's tests run in a repository
 # of their own would then write into: the gate finds the checkout from its directory instead.
 local_env_vars=$(git rev-parse --local-env-vars)
@@ -36,9 +20,10 @@ while IFS= read -r var; do
 done <<EOF
 $local_env_vars
 EOF
-if [ "$deploy" = yes ]; then
-  exec bun run --silent check
-fi
+case $depth in
+  full) exec bun run --silent check ;;
+  no-browser) exec bun run --silent check --no-browser ;;
+esac
 set --
 while IFS=' ' read -r _branch range; do
   set -- "$@" "$range"

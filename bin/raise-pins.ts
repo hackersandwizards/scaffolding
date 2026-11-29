@@ -1,8 +1,9 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { depthArgs, gateDepth, skeletonPaths } from "../lib/gate-depth.ts";
 import { help } from "../lib/help.ts";
 import {
   git,
@@ -20,14 +21,14 @@ const args = process.argv.slice(2).filter((arg) => arg !== "--locked");
 const trailerArgs: string[] = [];
 for (let at = 0; at < args.length; at++) {
   const arg = args[at];
-  if (arg === "--commit") continue;
+  if (arg === "--commit" || arg === "--reset") continue;
   const value = args[at + 1];
   if (arg === "--trailer" && value !== undefined && !value.startsWith("--")) {
     trailerArgs.push(arg, value);
     at++;
     continue;
   }
-  console.error("usage: raise-pins [--commit] [--trailer <line>]...");
+  console.error("usage: raise-pins [--commit] [--reset] [--trailer <line>]...");
   process.exit(2);
 }
 const root = repoRoot();
@@ -146,23 +147,41 @@ if (!raised.length) {
   say("nothing raised, so the gate did not run");
   process.exit(failed ? 1 : 0);
 }
-const green = succeeds(["bun", "run", "check", "--changed"]);
-say(`gate ${green ? "green" : "red (above)"} with ${raised.join(", ")}`);
-if (args.includes("--commit")) {
-  const message = `pins: raise ${raised.join(", ")}`;
-  const list = [...paths];
-  if (!green || blocked)
-    say("nothing committed: package.json and bun.lock keep the raise until committed or reverted");
-  else if (
-    succeeds(["git", "add", "--", ...list]) &&
-    succeeds(["git", "commit", "-qm", message, ...trailerArgs, "--", ...list])
-  )
-    say(`committed "${message}"`);
-  else {
-    // Staged paths left behind would go into another session's next commit.
-    succeeds(["git", "restore", "--staged", "--", ...list]);
-    say("the commit failed (above): the raise stays uncommitted");
-    failed = true;
-  }
+const list = [...paths];
+const commit = args.includes("--commit") && !blocked;
+const branch = git(["branch", "--show-current"], root).toString().trim();
+const depth = gateDepth({
+  deploy: (pkg.scaffolding?.deploy ?? []).includes(branch),
+  paths: list,
+  before: readPackage(root, "HEAD"),
+  after: readPackage(root),
+  skeleton: skeletonPaths(join(import.meta.dir, "..")),
+});
+// Staged first, so the gate passes the tree the commit holds and the hooks skip what it ran.
+const staged = commit && succeeds(["git", "add", "--", ...list]);
+const green = succeeds(["bun", "run", "check", ...depthArgs(depth)]);
+say(`gate ${green ? "green" : "red (above)"} (${depth}) with ${raised.join(", ")}`);
+const message = `pins: raise ${raised.join(", ")}`;
+if (staged && green && succeeds(["git", "commit", "-qm", message, ...trailerArgs, "--", ...list]))
+  say(`committed "${message}"`);
+else if (args.includes("--commit") || !green) {
+  // Staged paths left behind would go into another session's next commit.
+  if (staged) succeeds(["git", "restore", "--staged", "--", ...list]);
+  if (args.includes("--reset")) {
+    // Back to HEAD by content: `git checkout` would install what another session staged.
+    for (const path of list) {
+      const listed = git(["ls-tree", "HEAD", "--", path], root).length > 0;
+      if (listed) writeFileSync(path, git(["show", `HEAD:${path}`], root));
+      else if (existsSync(path)) unlinkSync(path);
+    }
+    const back = succeeds(["bun", "install", "--frozen-lockfile"]);
+    say(back ? "reset to HEAD" : "reset to HEAD, but node_modules not put back (above)");
+  } else if (args.includes("--commit"))
+    say(
+      green && !blocked
+        ? "the commit failed (above): the raise stays uncommitted"
+        : "nothing committed: package.json and bun.lock keep the raise until committed or reverted",
+    );
+  failed = true;
 }
 process.exit(green && !failed ? 0 : 1);

@@ -1034,7 +1034,9 @@ describe("command help", () => {
     expect(result.stderr).toContain(
       "[scaffolding] Invalid scaffolding invocation. Use the command and argument forms below, or run scaffolding --help for details.",
     );
-    expect(result.stderr).toContain("usage: scaffolding check [--changed [<from>..<to>...]]");
+    expect(result.stderr).toContain(
+      "usage: scaffolding check [--changed [<from>..<to>...] | --no-browser]",
+    );
   });
 
   test("explains why scaffolding help is unavailable when its row is missing", () => {
@@ -6079,6 +6081,7 @@ describe("scaffolding check", () => {
           check: `bun --no-env-file ${JSON.stringify(bin("scaffolding"))} check`,
           // Keeps the refs it was handed, takes the hook's arguments, and passes.
           "check-confidential": "sh -c 'cat > \"$REFS_LOG\"' sh",
+          scaffolding: `bun --no-env-file ${JSON.stringify(bin("scaffolding"))}`,
           "check:docs": "echo docs-ran",
           "check:src": "echo src-ran",
         },
@@ -6198,6 +6201,7 @@ describe("scaffolding check", () => {
         {
           check: `bun --no-env-file ${JSON.stringify(bin("scaffolding"))} check`,
           "check-confidential": "sh -c 'cat > /dev/null' sh",
+          scaffolding: `bun --no-env-file ${JSON.stringify(bin("scaffolding"))}`,
           "check:env": 'printf "%s" "${GIT_DIR-unset}" > "$ENV_LOG"',
         },
       );
@@ -6706,6 +6710,66 @@ describe("scaffolding check", () => {
       expect(full.out).toContain(JSON.stringify(["run", folder]));
       expect(full.out).toContain("FAIL browser-test");
       expect(full.out).toMatch(/failed in [\d.]+ s: browser-test\n/);
+    });
+  });
+
+  describe("a gate without browser steps and the record of green steps", () => {
+    const env = { CHECK_LOCK: join(temp(), "lock") };
+    const { catalog: _, ...enabled } = skip;
+    const browserGate = (browser: string[]) =>
+      gate(
+        { skip: enabled, check: ["check:browser", "check:own"], browser },
+        {
+          build: "echo built-fixture",
+          "check:browser": "echo browser-ran-fixture",
+          "check:own": "echo own-ran-fixture",
+        },
+      );
+
+    test("--no-browser runs the build and leaves out the steps that start a browser", () => {
+      const dir = browserGate(["check:browser"]);
+      const r = run(dir, [bin("scaffolding"), "check", "--no-browser"], env);
+      expect(r.code, r.out).toBe(0);
+      expect(r.out).toContain(
+        "skipped check:browser: starts a browser, which --no-browser leaves out",
+      );
+      expect(r.out).not.toContain("browser-ran-fixture");
+      expect(r.out).toContain("own-ran-fixture");
+      expect(r.out).toContain("ok   catalog");
+    });
+
+    test("scaffolding.browser names only local check steps", () => {
+      const dir = browserGate(["lint"]);
+      const r = run(dir, [bin("scaffolding"), "check", "--no-browser"], env);
+      expect(r.code).toBe(1);
+      expect(r.out).toContain("scaffolding.browser names lint, which is no check:<name> step");
+    });
+
+    test("a step that passed on the same tree is skipped until the tree changes", () => {
+      const dir = browserGate([]);
+      const first = run(dir, [bin("scaffolding"), "check"], env);
+      expect(first.code, first.out).toBe(0);
+      const again = run(dir, [bin("scaffolding"), "check"], env);
+      expect(again.code, again.out).toBe(0);
+      expect(again.out).toMatch(/skipped check:own: passed on this tree \([0-9a-f]{12}\)/);
+      expect(again.out).not.toContain("own-ran-fixture");
+      write(dir, { "untracked.txt": "x\n" });
+      const dirty = run(dir, [bin("scaffolding"), "check"], env);
+      expect(dirty.out).toContain("own-ran-fixture");
+    });
+
+    test("the pre-commit check skips a staged tree a whole gate passed", () => {
+      const dir = browserGate([]);
+      write(dir, { "staged.txt": "x\n" });
+      sh(dir, ["add", "staged.txt"]);
+      expect(run(dir, [bin("check-staged")], env).out).not.toContain(
+        "the gate passed on this tree",
+      );
+      const gated = run(dir, [bin("scaffolding"), "check"], env);
+      expect(gated.code, gated.out).toBe(0);
+      const staged = run(dir, [bin("check-staged")], env);
+      expect(staged.code, staged.out).toBe(0);
+      expect(staged.out).toContain("[check:staged] the gate passed on this tree");
     });
   });
 
@@ -12379,6 +12443,56 @@ describe("raise-pins", () => {
     GIT_COMMITTER_EMAIL: "t@t",
   };
 
+  describe("raise-all over every consumer checkout", () => {
+    let out: ReturnType<typeof run>;
+    let green: string;
+    let red: string;
+    let redManifest: string;
+    beforeAll(() => {
+      const base = packages(["a"]);
+      const root = dirname(base);
+      const checkout = (name: string, check: string) => {
+        const origin = join(base, `${name}.git`);
+        sh(base, ["init", "-q", "--bare", "-b", "main", origin]);
+        const dir = join(root, "area", name);
+        mkdirSync(dir, { recursive: true });
+        const pkg = {
+          name,
+          private: true,
+          scripts: { check },
+          dependencies: { "@hackersandwizards/a": `git+file://${base}/a#v1.0.0` },
+        };
+        repo({ "package.json": `${JSON.stringify(pkg, null, 2)}\n` }, false, dir);
+        prepareCommand(dir, ["bun", "install"], {
+          ...process.env,
+          BUN_INSTALL_CACHE_DIR: cacheDir,
+        });
+        sh(dir, ["add", "-A"]);
+        sh(dir, ["commit", "-qm", "init"]);
+        sh(dir, ["remote", "add", "origin", origin]);
+        sh(dir, ["push", "-q", "-u", "origin", "main"]);
+        return dir;
+      };
+      green = checkout("green", "true");
+      red = checkout("red", "false");
+      redManifest = readFileSync(join(red, "package.json"), "utf8");
+      out = run(root, [bin("raise-all"), "--root", root, "--jobs", "2"], identity);
+    }, limit(60_000));
+
+    test("commits and pushes a green consumer", () => {
+      expect(out.out).toMatch(/\[raise-all\] area\/green: green \(changed\) in \d+ s, a v1\.10\.0/);
+      const pushed = sh(green, ["log", "-1", "--format=%s", "origin/main"]).stdout.toString();
+      expect(pushed.trim()).toBe("pins: raise a v1.10.0");
+    });
+
+    test("puts a red consumer back on HEAD and exits 1", () => {
+      expect(out.code, out.out).toBe(1);
+      expect(out.out).toMatch(/\[raise-all\] area\/red: red \(changed\) in \d+ s, reset to HEAD/);
+      expect(readFileSync(join(red, "package.json"), "utf8")).toBe(redManifest);
+      expect(sh(red, ["status", "--porcelain"]).stdout.toString()).toBe("");
+    });
+  });
+
   describe("raising each pin to the newest tag in dependency order", () => {
     let base: string;
     let raised: ReturnType<typeof run>;
@@ -12428,7 +12542,7 @@ describe("raise-pins", () => {
       expect(lines(raised.out, "raise-pins")).toEqual([
         "[raise-pins] @hackersandwizards/a: v1.0.0 -> v1.10.0",
         "[raise-pins] @hackersandwizards/b: v1.0.0 -> v1.10.0",
-        "[raise-pins] gate green with a v1.10.0, b v1.10.0",
+        "[raise-pins] gate green (changed) with a v1.10.0, b v1.10.0",
       ]);
       expect(pin).toContain(`${base}/a#v1.10.0"`);
       expect(installed).toBe("1.10.0");
@@ -12461,7 +12575,7 @@ describe("raise-pins", () => {
   test("rejects --trailer without a value", () => {
     const r = run(temp(), [bin("raise-pins"), "--trailer"]);
     expect(r.code).toBe(2);
-    expect(r.out).toBe("usage: raise-pins [--commit] [--trailer <line>]...\n");
+    expect(r.out).toBe("usage: raise-pins [--commit] [--reset] [--trailer <line>]...\n");
   });
 
   test("selects a pin by its repository's owner, not its name: an unscoped one of ours rises, a foreign one stays", () => {
@@ -12475,7 +12589,7 @@ describe("raise-pins", () => {
     expect(r.code).toBe(0);
     expect(lines(r.out, "raise-pins")).toEqual([
       "[raise-pins] u: v1.0.0 -> v1.10.0",
-      "[raise-pins] gate green with u v1.10.0",
+      "[raise-pins] gate green (changed) with u v1.10.0",
       '[raise-pins] committed "pins: raise u v1.10.0"',
     ]);
     expect(readFileSync(join(dir, "package.json"), "utf8")).toContain(`${foreign}/f#v1.0.0"`);
@@ -14432,7 +14546,11 @@ describe.each([".githooks/pre-push", "template/.githooks/pre-push"])("%s", (path
       join(fake, "bun"),
       '#!/bin/sh\nif [ "$1" = --no-env-file ]; then exec "' +
         process.execPath +
-        '" "$@"; fi\nif [ "$3" = check-confidential ]; then cat > refs.log; exit; fi\nprintf "%s\\n" "${GIT_DIR-unset}" "${GIT_INDEX_FILE-unset}" "$@"\n',
+        '" "$@"; fi\nif [ "$3" = check-confidential ]; then cat > refs.log; exit; fi\nif [ "$3" = scaffolding ]; then shift 3; exec "' +
+        process.execPath +
+        '" --no-env-file "' +
+        bin("scaffolding") +
+        '" "$@"; fi\nprintf "%s\\n" "${GIT_DIR-unset}" "${GIT_INDEX_FILE-unset}" "$@"\n',
       { mode: 0o755 },
     );
   });
@@ -14517,6 +14635,32 @@ describe.each([".githooks/pre-push", "template/.githooks/pre-push"])("%s", (path
       ...args.map((arg) => arg.replace("RANGE", `${from}..${head}`)),
     ]);
     expect(readFileSync(join(checkout, "refs.log"), "utf8")).toBe(refs);
+  });
+
+  test("runs the full gate without browser steps for a deploy push raising only a tool pin", () => {
+    const pin = (version: string) => ({
+      scaffolding: { deploy: ["main"] },
+      devDependencies: {
+        "@hackersandwizards/scaffolding": `git+https://github.com/hackersandwizards/scaffolding.git#v${version}`,
+      },
+    });
+    const checkout = repo({ "package.json": JSON.stringify(pin("1.0.0")) });
+    mkdirSync(join(checkout, "node_modules"));
+    const base = prepareGit(checkout, ["rev-parse", "HEAD"]);
+    write(checkout, { "package.json": JSON.stringify(pin("1.1.0")), "bun.lock": "{}\n" });
+    prepareGit(checkout, ["add", "--", "package.json", "bun.lock"]);
+    prepareGit(checkout, ["commit", "-qm", "pins"]);
+    const head = prepareGit(checkout, ["rev-parse", "HEAD"]);
+    const r = push(`refs/heads/local ${head} refs/heads/main ${base}\n`, checkout);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout.trim().split("\n")).toEqual([
+      "unset",
+      "unset",
+      "run",
+      "--silent",
+      "check",
+      "--no-browser",
+    ]);
   });
 
   test.each([

@@ -118,3 +118,33 @@ export function linksProblem(config: NonNullable<Package["scaffolding"]>): strin
   )
     return "scaffolding.linkSkips must be a list of path prefixes starting with /";
 }
+
+/** The steps `check --no-browser` leaves out: browser-test and the local steps scaffolding.browser
+ * names. */
+export function buildBrowserSteps(
+  config: NonNullable<Package["scaffolding"]>,
+  local: readonly string[],
+): { browser: Set<string>; problem?: undefined } | { browser?: undefined; problem: string } {
+  const listed = config.browser ?? [];
+  if (!Array.isArray(listed))
+    return {
+      problem:
+        "scaffolding.browser must be a JSON array naming the check:<name> steps that start a browser. Fix the array in package.json.",
+    };
+  for (const step of listed)
+    if (typeof step !== "string" || !step.startsWith("check:") || !local.includes(step))
+      return {
+        problem: `scaffolding.browser names ${String(step)}, which is no check:<name> step in scaffolding.check. List only the local steps that start a browser; browser-test is left out without being named.`,
+      };
+  return { browser: new Set(["browser-test", ...listed]) };
+}
+
+export function usesAstroTypecheck(
+  typecheck: string,
+  scripts: Record<string, string> | undefined,
+): boolean {
+  // `bun --bun <name>` runs a package script of that name before a binary.
+  return /\bastro\b/.test(
+    [typecheck, ...typecheck.split(/\s+/).map((word) => scripts?.[word])].join(" "),
+  );
+}

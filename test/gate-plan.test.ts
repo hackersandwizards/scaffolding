@@ -11,13 +11,13 @@ import {
   resolveLocalReplacement,
   scaffoldingBinCommand,
   shellQuote,
-  usesAstroTypecheck,
   validateConfigKeys,
   validateGateIntegrations,
   validatePlacedStepEntries,
   validateRequiredGateFields,
   withServerCommand,
 } from "../lib/gate-plan.ts";
+import { usesAstroTypecheck } from "../lib/gate-config.ts";
 import type { Package } from "../lib/repo.ts";
 
 test.each([

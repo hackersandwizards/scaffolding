@@ -248,6 +248,7 @@ export type Package = {
     typecheck?: string;
     test?: string;
     browserTest?: string;
+    browser?: string[];
     markdown?: { content?: string[] };
     brand?: {
       directory?: string;

@@ -1,5 +1,11 @@
 import { javaScriptOrTypeScript } from "./production-code.ts";
-import type { ChangedFilesResult } from "./changed-paths.ts";
+import {
+  collectRangeChanges,
+  collectRangeChangesWithShell,
+  collectWorkingTreeChanges,
+  collectWorkingTreeChangesWithShell,
+  type ChangedFilesResult,
+} from "./changed-paths.ts";
 import {
   dockerfileInput,
   pythonInput,
@@ -97,7 +103,7 @@ export function* changedPathReasons(path: string, hits: Mapping[], changes: Chan
 }
 
 export class ChangedStepSelector {
-  private readonly fast: ReadonlySet<string>;
+  readonly fast: ReadonlySet<string>;
   private readonly local: string[];
   private readonly mappings: Mapping[];
 
@@ -125,4 +131,32 @@ export class ChangedStepSelector {
     }
     return { steps };
   }
+}
+
+/** The fast steps the changed paths select, over `ranges` or else the working tree, and those
+ * paths where no fallback ran every fast step. */
+export function resolveChangedSteps(
+  root: string,
+  ranges: string[],
+  selector: ChangedStepSelector,
+): { steps: Map<string, string>; paths?: Set<string> } {
+  const { fast } = selector;
+  const collected = ranges.length
+    ? fast.has("shell")
+      ? collectRangeChangesWithShell(root, ranges)
+      : collectRangeChanges(root, ranges)
+    : fast.has("shell")
+      ? collectWorkingTreeChangesWithShell(root)
+      : collectWorkingTreeChanges(root);
+  if ("fallback" in collected) {
+    console.error(`[scaffolding] --changed: ${collected.fallback}: all fast steps run`);
+    return { steps: allChangedSteps(fast, collected.fallback) };
+  }
+  const { steps, fallback: why } = selector.select(collected);
+  if (why !== undefined) {
+    console.error(`[scaffolding] --changed: ${why}: all fast steps run`);
+    return { steps };
+  }
+  console.error(`[scaffolding] --changed: ${collected.paths.size} paths since ${collected.since}`);
+  return { steps, paths: collected.paths };
 }

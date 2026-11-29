@@ -1,7 +1,7 @@
 {
   "name": "@hackersandwizards/scaffolding",
-  "version": "5.49.3",
-  "description": "Repository skeleton, gate commands, shared configs and the catalog shell: scaffold, scaffolding check, check-structure, check-confidential, check-staged, check-lock, chrome-mcp, raise-pins, and the catalog preset.",
+  "version": "5.50.0",
+  "description": "Repository skeleton, gate commands, shared configs and the catalog shell: scaffold, scaffolding check, check-structure, check-confidential, check-staged, check-lock, chrome-mcp, raise-pins, raise-all, and the catalog preset.",
   "keywords": [
     "astro-component"
   ],
@@ -18,6 +18,7 @@
     "scaffolding-mutation": "bin/scaffolding-mutation.ts",
     "scaffolding-explore": "bin/scaffolding-explore.ts",
     "raise-pins": "bin/raise-pins.ts",
+    "raise-all": "bin/raise-all.ts",
     "with-server": "bin/with-server.ts",
     "check-links": "bin/check-links.ts"
   },
@@ -138,6 +139,11 @@
         "check": "coupling",
         "path": "test/code-audit.test.ts",
         "reason": "planted installed packages the unused step's gate-tool control reads"
+      },
+      {
+        "check": "coupling",
+        "path": "test/pin-floors.test.ts",
+        "reason": "planted installed engines whose manifests the pins step reads"
       },
       {
         "check": "coupling",

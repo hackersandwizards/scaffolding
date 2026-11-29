@@ -258,12 +258,30 @@ typecheck that generates its content types and waits for it.
 ### Deployment branches
 
 Set `scaffolding.deploy` in `package.json` to an array of non-blank destination branch names,
-for example `["main"]`. The pre-push hook runs the changed gate over all pushed branch ranges
-unless a listed branch is new, has an unreadable diff, or changes a path outside `.claude/`
-and `.agents/`, in which case it runs the full gate once. Names match exactly, including
+for example `["main"]`. The pre-push hook asks `scaffolding push-depth` which gate the pushed
+ranges need and runs it once:
+
+| A push to a listed branch that                                                                                                    | runs                 |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| changes only paths under `.claude/` and `.agents/`                                                                                | the changed gate     |
+| changes only `package.json`, `bun.lock` and skeleton files, and in `package.json` only the tags of the scaffolding and admin pins | `check --no-browser` |
+| is new, has an unreadable diff, or changes anything else, a raise of any other package of ours included                           | the full gate        |
+
+`check --no-browser` runs the full gate without `browser-test` and the local `check:<name>` steps
+`scaffolding.browser` lists as starting a browser. A tool pin reaches the branch without the
+browser suites: a suite such a release breaks goes red at the next full gate. Names match exactly, including
 any slash in the name. Branch deletions do not count as updates. An omitted or empty list
 keeps the changed gate for every branch push. A manual `scaffolding check --changed` still
 uses changed paths.
+
+### Green steps
+
+A gate on a checkout whose working tree holds exactly its index, nothing unstaged and no untracked
+file, records under that tree's hash (`git write-tree`) each step that passed, keyed by its name,
+its command and the changed mode, in `node_modules/.cache/scaffolding/green/`. A later gate on the
+same tree skips those steps (`skipped <step>: passed on this tree`), and `check:staged` skips its
+checks after the secret scan where a whole gate passed on the staged tree. Any other session's
+unstaged edit or untracked file leaves the record unread, and the hooks check as before.
 
 ### Related tests
 
@@ -416,10 +434,12 @@ A listed `check:links` keeps its local command and existing group.
 The gate prints `links uses local check:links` when a server is declared and the local script
 owns the crawl.
 
-### Slides pins
+### Pins
 
-Pinning `@hackersandwizards/slides` enables the fast `pins` step. It runs that version's
-`slides-pins` to check the consumer's manifest against the slides engine's brand requirement.
+The fast `pins` step checks that a package of ours this repository pins is pinned at least at the
+version an installed package of ours pins it, the one that package's own gate ran against. A
+package the repository does not pin is not checked. Pinning `@hackersandwizards/slides` adds that
+version's `slides-pins`, which checks the slides engine's brand requirement.
 The slides package keeps its own `check:pins` step. A consumer that still lists `check:pins`
 sees `pins uses local check:pins` until it removes that entry.
 

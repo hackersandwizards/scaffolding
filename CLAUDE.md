@@ -41,4 +41,6 @@ describes the report. Mutation testing and `bun run scaffolding-explore` run on 
 
 A changed command name, argument or exported path is a release whose commit names the change,
 every such change since the previous tag, whoever made it (`git log v<previous>..HEAD`).
-Bump `version` in package.json, commit, tag `v<version>`, push the tag.
+Merge `origin/main`, bump `version` in package.json, run the full gate, commit, tag
+`v<version>` on that commit, push it and the tag, then run `bun run raise-all`. A change of
+devDependencies alone ships nothing and is no release.

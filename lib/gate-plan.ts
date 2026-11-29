@@ -25,6 +25,7 @@ const KEYS = new Set(
     typecheck: 0,
     test: 0,
     browserTest: 0,
+    browser: 0,
     markdown: 0,
     brand: 0,
     server: 0,
@@ -126,6 +127,7 @@ export function buildSharedStepMap(
     // The index: what the next commit holds, judged by its own allow list.
     confidential: `${bin("check-confidential")} --index`,
     licenses: bin("check-licenses"),
+    pins: bin("check-pins"),
     // Tests are shared too: a gate without them is a skip someone wrote down, not one that drifted.
     test: config.browserTest
       ? `bun ${vitestRun.join(" ")} --exclude ${shellQuote(`${config.browserTest}/**`)}`
@@ -320,14 +322,4 @@ export function buildChangedMappings(
     mappings.push({ glob: new Bun.Glob(glob), steps });
   }
   return { mappings };
-}
-
-export function usesAstroTypecheck(
-  typecheck: string,
-  scripts: Record<string, string> | undefined,
-): boolean {
-  // `bun --bun <name>` runs a package script of that name before a binary.
-  return /\bastro\b/.test(
-    [typecheck, ...typecheck.split(/\s+/).map((word) => scripts?.[word])].join(" "),
-  );
 }

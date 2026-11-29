@@ -24,7 +24,9 @@ tracks over theirs, and the post-commit left behind made `git worktree remove` r
 
 The pre-push hook runs `check-confidential prepush` and any applicable Git LFS check before the
 gate. If the push updates a [deployment branch](gate.md#deployment-branches), the hook runs
-`bun run check` once over the working tree. Otherwise a push that updates branches runs
+the gate `scaffolding push-depth` grades once over the working tree: `bun run check`, or
+`bun run check --no-browser` for a raise of tool pins alone. Steps that passed on the same tree
+are [skipped](gate.md#green-steps). Otherwise a push that updates branches runs
 `bun run check --changed <remote tip>..<local tip>` with one range per destination branch.
 A red gate stops the push. The changed gate selects fast steps from the pushed paths, including
 [related tests](gate.md#related-tests) where supported. A fallback runs all fast steps with the

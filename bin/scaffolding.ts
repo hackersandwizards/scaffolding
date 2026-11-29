@@ -3,17 +3,20 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { ChangedStepSelector, fastSteps, resolveChangedSteps } from "../lib/changed-steps.ts";
+import { pushDepth, skeletonPaths } from "../lib/gate-depth.ts";
 import {
-  collectRangeChanges,
-  collectRangeChangesWithShell,
-  collectWorkingTreeChanges,
-  collectWorkingTreeChangesWithShell,
-} from "../lib/changed-paths.ts";
-import { allChangedSteps, ChangedStepSelector, fastSteps } from "../lib/changed-steps.ts";
-import { browserTestProblem, pinsPackage, placedSteps, vitestRun } from "../lib/gate-config.ts";
+  browserTestProblem,
+  buildBrowserSteps,
+  pinsPackage,
+  placedSteps,
+  usesAstroTypecheck,
+  vitestRun,
+} from "../lib/gate-config.ts";
 import * as gatePlan from "../lib/gate-plan.ts";
 import { GateStepRunner, stepConcurrencyLimit } from "../lib/gate-runner.ts";
 import { relatedTestCommand } from "../lib/gate-test-selection.ts";
+import { passedOnTree, recordPassed } from "../lib/green-steps.ts";
 import { help } from "../lib/help.ts";
 import { ownEntry } from "../lib/own-entry.ts";
 import { isReason, readPackage, repoRoot, underLock, withoutEnvFile } from "../lib/repo.ts";
@@ -29,7 +32,7 @@ const directChecks = [
   "unused",
 ];
 const usage =
-  "usage: scaffolding check [--changed [<from>..<to>...]] | scaffolding <shell|python|terraform|dockerfile|workflows|duplicates|unused> | scaffolding markdown [--fix] | scaffolding layers [--write] | scaffolding test [<vitest args>...] | scaffolding fix";
+  "usage: scaffolding check [--changed [<from>..<to>...] | --no-browser] | scaffolding push-depth | scaffolding <shell|python|terraform|dockerfile|workflows|duplicates|unused> | scaffolding markdown [--fix] | scaffolding layers [--write] | scaffolding test [<vitest args>...] | scaffolding fix";
 help("scaffolding", usage);
 withoutEnvFile("scaffolding");
 
@@ -40,6 +43,7 @@ function fail(message: string): never {
 
 const args = process.argv.slice(2).filter((a) => a !== "--locked");
 const changed = args[1] === "--changed";
+const noBrowser = args[1] === "--no-browser" && args.length === 2;
 const ranges = args.slice(2);
 const [command, ...commandArgs] = args;
 const fix = command === "fix" && commandArgs.length === 0;
@@ -92,9 +96,15 @@ const direct =
   (command === "markdown" &&
     (commandArgs.length === 0 || (commandArgs.length === 1 && commandArgs[0] === "--fix")));
 if (direct) process.exit(runDirectCheck(command, commandArgs));
+if (command === "push-depth" && commandArgs.length === 0) {
+  // The pre-push hook hands its branch updates on stdin, one "<branch> <from>..<to>" per line.
+  const updates = (await Bun.stdin.text()).split("\n").filter(Boolean);
+  console.log(pushDepth(repoRoot(), updates, skeletonPaths(join(import.meta.dir, ".."))));
+  process.exit(0);
+}
 if (
   command !== "check" ||
-  (!changed && args.length > 1) ||
+  (!changed && !noBrowser && args.length > 1) ||
   ranges.some((r) => !/^(?:(?!\.\.)\S)+\.\.(?!\.)(?:(?!\.\.)\S)+$/.test(r))
 ) {
   console.error(
@@ -130,8 +140,9 @@ const checkReplacement = (step: string) => {
   if (replacement) replacements.set(step, replacement);
   return Boolean(replacement);
 };
-if (pinsPackage(pkg, "@hackersandwizards/slides") && !checkReplacement("pins"))
-  shared.pins = "slides-pins";
+if (checkReplacement("pins")) delete shared.pins;
+else if (pinsPackage(pkg, "@hackersandwizards/slides"))
+  shared.pins = `${shared.pins} && slides-pins`;
 if (config.server && !checkReplacement("links") && entries.includes("links"))
   full.set(
     "links",
@@ -178,6 +189,10 @@ const fullOnlyBuilt = gatePlan.buildFullOnlyMap(config, local);
 if (fullOnlyBuilt.problem !== undefined) fail(fullOnlyBuilt.problem);
 const fullOnly = fullOnlyBuilt.fullOnly;
 
+const browserBuilt = buildBrowserSteps(config, local);
+if (browserBuilt.problem !== undefined) fail(browserBuilt.problem);
+const browser = browserBuilt.browser;
+
 const mappingsBuilt = gatePlan.buildChangedMappings(config, named);
 if (mappingsBuilt.problem !== undefined) fail(mappingsBuilt.problem);
 const mappings = mappingsBuilt.mappings;
@@ -185,30 +200,9 @@ const mappings = mappingsBuilt.mappings;
 const fast = fastSteps([...Object.keys(shared), ...local], fullOnly);
 const changedStepSelector = new ChangedStepSelector(fast, local, mappings);
 
-function resolveChangedSteps(): { steps: Map<string, string>; paths?: Set<string> } {
-  const collected = ranges.length
-    ? fast.has("shell")
-      ? collectRangeChangesWithShell(root, ranges)
-      : collectRangeChanges(root, ranges)
-    : fast.has("shell")
-      ? collectWorkingTreeChangesWithShell(root)
-      : collectWorkingTreeChanges(root);
-  if ("fallback" in collected) {
-    console.error(`[scaffolding] --changed: ${collected.fallback}: all fast steps run`);
-    return { steps: allChangedSteps(fast, collected.fallback) };
-  }
-  const { steps, fallback: why } = changedStepSelector.select(collected);
-  if (why !== undefined) {
-    console.error(`[scaffolding] --changed: ${why}: all fast steps run`);
-    return { steps };
-  }
-  console.error(`[scaffolding] --changed: ${collected.paths.size} paths since ${collected.since}`);
-  return { steps, paths: collected.paths };
-}
-
 const { load, cores, factor } = machineLoad();
 const started = performance.now();
-const selection = changed ? resolveChangedSteps() : undefined;
+const selection = changed ? resolveChangedSteps(root, ranges, changedStepSelector) : undefined;
 const selected = selection?.steps;
 const scopedPaths = selection?.paths;
 if (scopedPaths && selected?.has("test"))
@@ -239,7 +233,7 @@ runner.installSignalHandlers();
 // build waits for a typecheck that runs Astro. A plain tsc shares no folder with it. Lint waits
 // for it too: the sync writes the content types (.astro/), and without them the typed rules read
 // every content entry as `any` (1,724 findings against 899 in one fresh checkout).
-const sync = gatePlan.usesAstroTypecheck(config.typecheck ?? "", pkg.scripts);
+const sync = usesAstroTypecheck(config.typecheck ?? "", pkg.scripts);
 if (
   selected &&
   sync &&
@@ -249,6 +243,10 @@ if (
 )
   selected.set("typecheck", "Astro lint needs generated types");
 const runs = (name: string) => {
+  if (noBrowser && browser.has(name)) {
+    console.error(`[scaffolding] skipped ${name}: starts a browser, which --no-browser leaves out`);
+    return false;
+  }
   if (!selected) return true;
   const reason = fullOnly.get(name);
   const picked = selected.get(name);
@@ -280,6 +278,9 @@ const localGroups = (config.check ?? []).map((entry) =>
     ]),
 );
 localGroups.unshift([...full].filter(([name]) => !entries.includes(name) && runs(name)));
+// The hooks after a raise skip the steps its gate passed on the same tree.
+const { memo, fresh } = passedOnTree(root, [sharedSteps, ...localGroups], { env, sync });
+const [freshShared = [], ...freshGroups] = fresh;
 const quick = (name: string) => name !== "test" && name !== "catalog";
 const order = unplacedShared.map(([name]) => name);
 
@@ -289,7 +290,7 @@ let ok = await runner.runParallel([["install", "bun install --frozen-lockfile"]]
 // An unclassified test or local command may launch Chrome. Prepare it once to avoid concurrent
 // downloads, but a changed run limited to shared static checks cannot reach those commands.
 const mayUseChrome =
-  !selected || sharedSteps.some(([name]) => name === "test") || localGroups.some((g) => g.length);
+  !selected || freshShared.some(([name]) => name === "test") || freshGroups.some((g) => g.length);
 if (
   ok &&
   mayUseChrome &&
@@ -301,15 +302,16 @@ if (
 }
 if (ok)
   ok = await runner.runOrdered(
-    sharedSteps,
+    freshShared,
     sync ? { catalog: "typecheck", lint: "typecheck", oxlint: "typecheck" } : {},
     new Set(Object.keys(shared).filter(quick)),
   );
-for (const steps of localGroups) {
+for (const steps of freshGroups) {
   if (!ok) break;
   order.push(...steps.map(([s]) => s));
   ok = await runner.runParallel(steps);
 }
+recordPassed(memo, runner.results, ok && !scopedPaths);
 const red = order.filter((name) => runner.results.some((r) => r.name === name && r.code));
 console.error(
   `[scaffolding] ${ok ? "passed" : "failed"} in ${((performance.now() - started) / 1000).toFixed(1)} s${red.length ? `: ${red.join(", ")}` : ""}`,
