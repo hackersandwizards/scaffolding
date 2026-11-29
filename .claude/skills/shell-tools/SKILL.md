@@ -47,6 +47,7 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives, compressed
 
 **System and shell:**
 
+- Chain a `cd` to the commands that must run inside it with `&&`, or pass the directory as `git -C <dir>`: after a `cd` into a folder that did not exist yet, the git writes behind it ran in the session's own checkout and reset other sessions' uncommitted files.
 - Wait on a background job by its PID (`until ! kill -0 <pid>; do sleep 5; done`, run inside
   `Monitor` or a background command, since a foreground `sleep` loop is blocked) or a sentinel
   file, never `until ! pgrep -f <pattern>`: the loop's own shell command line contains the pattern, so
