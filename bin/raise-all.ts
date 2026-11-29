@@ -212,15 +212,37 @@ async function raise(dir: string, plan: Awaited<ReturnType<typeof prepare>>): Pr
   const log = openSync(logPath, "w");
   const head = gitOut(dir, ["rev-parse", "HEAD"]);
   const raised = await raiseIn(dir, log);
-  if ("red" in raised) return row("red", `${raised.red}; log ${logPath}`, depth);
+  const push = await pushCommitted({ dir, main, log, head });
+  if (push === "refused") return row("blocked", `committed, push refused (log ${logPath})`, depth);
+  const { verdict, note } = verdictOf(raised, push, logPath);
+  if (verdict === "red") return row(verdict, note, depth);
+  if (push === "none") return row(verdict, note);
+  const raisedNote = external
+    ? externalNote(plan.before, readPackage(dir))
+    : [tags.join(", "), release];
+  return row(verdict, [...raisedNote, note].filter(Boolean).join("; "), depth);
+}
+
+type Push = "none" | "pushed" | "refused";
+/** Pushes a raise that committed, its gate green whether or not a later call failed. */
+async function pushCommitted(at: { dir: string; main: string; log: number; head: string }) {
+  if (gitOut(at.dir, ["rev-parse", "HEAD"]) === at.head) return "none";
+  return (await pushRaise(at.dir, at.main, at.log)) ? "pushed" : "refused";
+}
+
+/** The verdict of a raise that ran, from its result and whether its commit went out. */
+function verdictOf(
+  raised: Awaited<ReturnType<typeof raiseIn>>,
+  push: Push,
+  logPath: string,
+): { verdict: Row["verdict"]; note: string } {
+  if ("red" in raised) {
+    const what = push === "pushed" ? "committed and pushed" : raised.red;
+    return { verdict: "red", note: `${what}; log ${logPath}` };
+  }
   const advisory = raised.advisory ? `a high advisory is open; log ${logPath}` : "";
-  const verdict = advisory ? "advisory" : "green";
-  if (gitOut(dir, ["rev-parse", "HEAD"]) === head)
-    return row(advisory ? "advisory" : "current", advisory);
-  if (!(await pushRaise(dir, main, log)))
-    return row("blocked", `committed, push refused (log ${logPath})`, depth);
-  const note = external ? externalNote(plan.before, readPackage(dir)) : [tags.join(", "), release];
-  return row(verdict, [...note, advisory].filter(Boolean).join("; "), depth);
+  if (advisory) return { verdict: "advisory", note: advisory };
+  return { verdict: push === "none" ? "current" : "green", note: "" };
 }
 
 /** The outside packages a raise changed, and whether that calls for a release. */

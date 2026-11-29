@@ -316,6 +316,10 @@ such as pages rendered with them: `{ "gen:onepagers": ["@hackersandwizards/brand
 runs it after a raise of a listed package, before the gate, and commits the files it wrote with
 the raise.
 
+`scaffolding.hold` maps an outside package to the release that broke the repository:
+`{ "@fast-check/vitest": "0.6.0" }`. `raise-pins --external` keeps the package at its version
+while the newest release is that one, and raises it once a later release appears.
+
 `scaffolding.changed` adds paths and steps to the default map. Every entry takes a relative glob
 and a non-empty list of registered gate steps. A local path can match only your map. A
 `check:<what>` in `scaffolding.check` runs on any path until you name it in `scaffolding.changed`.

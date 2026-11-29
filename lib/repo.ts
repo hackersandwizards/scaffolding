@@ -265,6 +265,7 @@ export type Package = {
     fullOnly?: Record<string, unknown>;
     deploy?: string[];
     afterRaise?: Record<string, string[]>;
+    hold?: Record<string, string>;
   };
   [field: string]: unknown;
 };

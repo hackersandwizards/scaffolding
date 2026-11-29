@@ -54,16 +54,17 @@ function npmLatest(root: string, pkg: Package) {
  */
 export function raiseExternal(root: string, manager: Manager, run: Run) {
   let ok = true;
+  // An audit fix exits 1 where a dependent's range blocks the fix: the audit below decides.
   if (manager === "bun") {
     ok = run(["bun", "update", "--latest"]);
-    ok = run(["bun", "audit", "fix"]) && ok;
+    run(["bun", "audit", "fix"]);
   } else {
     const picks = npmLatest(root, readPackage(root));
     if (picks.dependencies.length)
       ok = run(["npm", "install", "--save-exact", ...picks.dependencies]);
     if (picks.devDependencies.length)
       ok = run(["npm", "install", "--save-exact", "--save-dev", ...picks.devDependencies]) && ok;
-    ok = run(["npm", "audit", "fix"]) && ok;
+    run(["npm", "audit", "fix"]);
   }
   // A failed registry call exits 1 like a finding: either way an agent reads the output.
   const advisory = !run([manager, "audit", "--audit-level=high"]);

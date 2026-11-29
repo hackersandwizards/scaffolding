@@ -73,6 +73,9 @@ if (MANIFESTS.some((path) => changed().has(path))) {
 }
 
 const PIN = /^(git\+[^#]+)#v(\d+\.\d+\.\d+)$/;
+// Only scaffolding's own gate takes the depth flags; a check script of the repository's own runs whole.
+const ownGate = (manifest: typeof pkg) =>
+  /\bscaffolding(?:\.ts)? check\b/.test(manifest.scripts?.check ?? "");
 const FIELDS = ["dependencies", "devDependencies", "optionalDependencies"];
 const pkg = readPackage(root);
 const pins = (external ? [] : FIELDS).flatMap((field) =>
@@ -166,6 +169,22 @@ if (external) {
   const result = raiseExternal(root, manager, succeeds);
   advisory = result.advisory;
   if (!result.ok) failed = true;
+  // A hold names the release that broke: the raise skips that one and takes the next.
+  const raisedPkg = readPackage(root);
+  const kept: string[] = [];
+  for (const [name, release] of Object.entries(pkg.scaffolding?.hold ?? {}))
+    for (const field of FIELDS) {
+      const was = (pkg[field] as Record<string, string> | undefined)?.[name];
+      const now = (raisedPkg[field] as Record<string, string> | undefined)?.[name];
+      if (was === undefined || now?.replace(/^[\^~]/, "") !== release) continue;
+      (raisedPkg[field] as Record<string, string>)[name] = was;
+      kept.push(name);
+      say(`${name}: ${release} held (scaffolding.hold), kept ${was}`);
+    }
+  if (kept.length) {
+    writeFileSync("package.json", `${JSON.stringify(raisedPkg, null, 2)}\n`);
+    if (!succeeds([manager, "install"])) failed = true;
+  }
   const specs = changedSpecs(pkg, readPackage(root));
   for (const spec of specs) raisedNames.add(spec.split(" ")[0] ?? "");
   raised.push(...specs);
@@ -198,7 +217,7 @@ const staged = commit && succeeds(["git", "add", "--", ...list]);
 const green =
   external && !pkg.scripts?.check
     ? ownChecks(pkg, manager).every((command) => succeeds(command))
-    : succeeds(["bun", "run", "check", ...depthArgs(depth)]);
+    : succeeds(["bun", "run", "check", ...(ownGate(pkg) ? depthArgs(depth) : [])]);
 say(`gate ${green ? "green" : "red (above)"} (${depth}) with ${raised.join(", ")}`);
 const message = `${external ? "deps" : "pins"}: raise ${raised.join(", ")}`;
 if (staged && green && succeeds(["git", "commit", "-qm", message, ...trailerArgs, "--", ...list]))

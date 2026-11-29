@@ -38,6 +38,7 @@ const KEYS = new Set(
     fullOnly: 0,
     deploy: 0,
     afterRaise: 0,
+    hold: 0,
   } satisfies Record<keyof ScaffoldingConfig, 0>),
 );
 

@@ -121,24 +121,31 @@ describe("raise-pins", () => {
       join(stubs, "bun"),
       `#!/bin/sh
 case "$1 $2" in
-  "update --latest") perl -pi -e 's/"ext": "1.0.0"/"ext": "2.0.0"/' package.json && echo raised >> bun.lock ;;
-  "audit fix"|"install --frozen-lockfile") ;;
+  "update --latest") perl -pi -e 's/"ext": "1.0.0"/"ext": "2.0.0"/' package.json && echo raised >> bun.lock && exit "\${STUB_UPDATE:-0}" ;;
+  "audit fix") exit "\${STUB_FIX:-0}" ;;
+  "install --frozen-lockfile") ;;
+  "install ") perl -pi -e 's/^raised\\n//' bun.lock ;;
   "audit --audit-level=high") exit "\${STUB_AUDIT:-0}" ;;
   *) exec "${process.execPath}" "$@" ;;
 esac
 `,
     );
     chmodSync(join(stubs, "bun"), 0o755);
-    const external = (check: string, audit = "0") => {
+    // Each option but hold is an environment variable for the stand-in, such as STUB_AUDIT.
+    const external = (check: string, { hold = {}, ...stub }: Record<string, unknown> = {}) => {
       const pkg = {
         name: "c",
         private: true,
         scripts: { check, render: "echo rendered > rendered.txt" },
         dependencies: { ext: "1.0.0" },
-        scaffolding: { afterRaise: { render: ["ext"] } },
+        scaffolding: { afterRaise: { render: ["ext"] }, hold },
       };
       const dir = repo({ "package.json": `${JSON.stringify(pkg, null, 2)}\n`, "bun.lock": "{}\n" });
-      const env = { ...identity, PATH: `${stubs}:${process.env.PATH}`, STUB_AUDIT: audit };
+      const env = {
+        ...identity,
+        PATH: `${stubs}:${process.env.PATH}`,
+        ...stub,
+      } as Record<string, string>;
       return { dir, out: run(dir, [bin("raise-pins"), "--external", "--commit", "--reset"], env) };
     };
     const subject = (dir: string) => sh(dir, ["log", "-1", "--format=%s"]).stdout.toString().trim();
@@ -153,32 +160,53 @@ esac
     });
 
     test("commits a green raise and exits 3 while a high advisory stays open", () => {
-      const { dir, out } = external("true", "1");
+      const { dir, out } = external("true", { STUB_AUDIT: "1" });
       expect(out.code, out.out).toBe(3);
       expect(out.out).toContain("[raise-pins] a high advisory is still open (above)");
       expect(subject(dir)).toBe("deps: raise ext 1.0.0 -> 2.0.0");
     });
 
+    const oneCheckout = () => {
+      const root = temp();
+      const base = join(root, "hackersandwizards");
+      mkdirSync(base);
+      const origin = join(base, "plain.git");
+      sh(base, ["init", "-q", "--bare", "-b", "main", origin]);
+      mkdirSync(join(root, "area", "plain"), { recursive: true });
+      const pkg = { name: "plain", private: true, scripts: { check: "true" } };
+      const dir = repo(
+        {
+          "package.json": `${JSON.stringify({ ...pkg, dependencies: { ext: "1.0.0" } }, null, 2)}\n`,
+          "bun.lock": "{}\n",
+        },
+        true,
+        join(root, "area", "plain"),
+      );
+      sh(dir, ["remote", "add", "origin", origin]);
+      sh(dir, ["push", "-q", "-u", "origin", "main"]);
+      return { root, dir };
+    };
+
+    test(
+      "raise-all --external pushes a raise that committed though a call failed, and reports it red",
+      () => {
+        const { root, dir } = oneCheckout();
+        const env = { ...identity, PATH: `${stubs}:${process.env.PATH}`, STUB_UPDATE: "1" };
+        const out = run(root, [bin("raise-all"), "--external", "--root", root], env);
+        expect(out.code, out.out).toBe(1);
+        expect(out.out).toMatch(
+          /\[raise-all\] area\/plain: red \(changed\) in \d+ s, committed and pushed/,
+        );
+        const pushed = sh(dir, ["log", "-1", "--format=%s", "origin/main"]).stdout.toString();
+        expect(pushed.trim()).toBe("deps: raise ext 1.0.0 -> 2.0.0");
+      },
+      limit(60_000),
+    );
+
     test(
       "raise-all --external raises every checkout of ours, a pin-free one too, and pushes",
       () => {
-        const root = temp();
-        const base = join(root, "hackersandwizards");
-        mkdirSync(base);
-        const origin = join(base, "plain.git");
-        sh(base, ["init", "-q", "--bare", "-b", "main", origin]);
-        mkdirSync(join(root, "area", "plain"), { recursive: true });
-        const pkg = { name: "plain", private: true, scripts: { check: "true" } };
-        const dir = repo(
-          {
-            "package.json": `${JSON.stringify({ ...pkg, dependencies: { ext: "1.0.0" } }, null, 2)}\n`,
-            "bun.lock": "{}\n",
-          },
-          true,
-          join(root, "area", "plain"),
-        );
-        sh(dir, ["remote", "add", "origin", origin]);
-        sh(dir, ["push", "-q", "-u", "origin", "main"]);
+        const { root, dir } = oneCheckout();
         const env = { ...identity, PATH: `${stubs}:${process.env.PATH}` };
         const out = run(root, [bin("raise-all"), "--external", "--root", root], env);
         expect(out.code, out.out).toBe(0);
@@ -190,6 +218,32 @@ esac
       },
       limit(60_000),
     );
+
+    test("commits a green raise whose audit fix found nothing it could fix", () => {
+      const { dir, out } = external("true", { STUB_FIX: "1" });
+      expect(out.code, out.out).toBe(0);
+      expect(subject(dir)).toBe("deps: raise ext 1.0.0 -> 2.0.0");
+    });
+
+    test("runs a check script of the repository's own without the gate's depth flags", () => {
+      const { dir, out } = external(`sh -c 'test -z "$1"' check`);
+      expect(out.code, out.out).toBe(0);
+      expect(subject(dir)).toBe("deps: raise ext 1.0.0 -> 2.0.0");
+    });
+
+    test("keeps a held package off the release its hold names", () => {
+      const { dir, out } = external("true", { hold: { ext: "2.0.0" } });
+      expect(out.code, out.out).toBe(0);
+      expect(out.out).toContain("[raise-pins] ext: 2.0.0 held (scaffolding.hold), kept 1.0.0");
+      expect(subject(dir)).toBe("init");
+      expect(sh(dir, ["status", "--porcelain"]).stdout.toString()).toBe("");
+    });
+
+    test("raises a held package past the release its hold names", () => {
+      const { dir, out } = external("true", { hold: { ext: "1.5.0" } });
+      expect(out.code, out.out).toBe(0);
+      expect(subject(dir)).toBe("deps: raise ext 1.0.0 -> 2.0.0");
+    });
 
     test("puts a red raise back on HEAD", () => {
       const { dir, out } = external("false");
@@ -268,7 +322,8 @@ esac
           "@hackersandwizards/b": `git+file://${base}/b#v1.0.0`,
           "@hackersandwizards/a": `git+file://${base}/a#v1.0.0`,
         },
-        { check: `sh -c 'printf "check args: [%s]\\n" "$*"' sh` },
+        // Named as scaffolding's gate, so it takes the depth flags.
+        { check: `true scaffolding check && sh -c 'printf "check args: [%s]\\n" "$*"' sh` },
       );
       raised = run(dir, [bin("raise-pins")], identity);
       pin = readFileSync(join(dir, "package.json"), "utf8");
