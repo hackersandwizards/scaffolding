@@ -55,13 +55,18 @@ behind, with the failing check or advisory ID.
 3. Per red or advisory row, one thread for the implementer `delegation` names, which runs steps 1
    to 4 above in that repository, the log as its starting point. A blocked row names its own reason
    and waits for the next run.
-4. Run "Pins only" once.
-
-The outside pins no package manager raises (toolchain pins, container and CI images, Terraform
-providers and modules, Git dependencies of others) wait for a run that names the repository.
+4. Run `bun --no-install outside-pins.ts` in this skill's folder. It prints one row per outside
+   pin no package manager raises (`packageManager`, toolchain files, CI actions, images and inline
+   tool versions, Dockerfile images, Terraform providers, Git dependencies of others) whose newest
+   release is past it, in every checkout of ours, and an `unread` row per pin whose newest release
+   it could not read. Where it prints a row, one thread for the implementer `delegation` names
+   takes the rows, raises each pin as step 1 above says, then runs steps 2 and 3 there in each
+   listed checkout. No row, no thread.
+5. Run "Pins only" once.
 
 Report the table's rows, the `raise-all --external` wall time from its `done in` line, each
-release, each red or advisory row's fix commit or what blocks it, then the "Pins only" report.
+release, each red or advisory row's fix commit or what blocks it, the `outside-pins.ts` rows with
+each raise's commit or what blocks it, then the "Pins only" report.
 
 ## Pins only
 
