@@ -12,8 +12,8 @@ description: >-
 
 Polish finds defects by reading code, instruction artifacts and memory files as written.
 
-At the end of a session, run `dependency-updates` in each repository before phase 1, and after
-phase 6 bring its root Markdown files (README, CONTRIBUTING) in line with what the code now does.
+After phase 6, bring each repository's root Markdown files (README, CONTRIBUTING) in line with
+what the code now does.
 
 An argument narrows what each phase covers, never which phases run. Report what the scope excluded.
 

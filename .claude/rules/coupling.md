@@ -20,9 +20,9 @@ checkout and the packages it pins.
   command, changing its arguments or moving an exported file is a release whose commit names the
   change. A release that needs a newer version of another of our packages, or needs it installed
   for a command it ships, names that minimum in its commit, the line a consumer reads at the raise.
-- Pins follow releases twice over: whoever releases a package raises the consumers it reaches in
-  the same pass, and every consumer catches up twice a day on what a release wave left behind, both
-  through the `pins` mode of `dependency-updates`.
+- Pins follow each release at once: whoever releases a package runs scaffolding's `raise-all` right
+  after the tag, which raises every consumer checkout on the machine in one pass, and an agent opens
+  only a consumer it reports red. A change of devDependencies alone ships nothing and is no release.
 - The hub's rule and skill sync is the one sync between repositories, run once per batch of hub
   commits.
 - Take a fact another repository owns, such as a brand value, a price or a product fact, from its
