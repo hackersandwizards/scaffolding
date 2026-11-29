@@ -65,7 +65,8 @@ inside one window.
 where a person took the run over. A T3 Code session (`entrypoint: "t3-code"`) writes the person's
 typed turns with no `origin` field: there they are the plain-text `user` lines, never a tool result
 or `<…>`-wrapped command output, a line carrying `isMeta` or `isCompactSummary`, or one starting
-`Delegated task node:` or `Update on pull request`, which T3 Code writes itself: 153 of one
+`Delegated task node:`, `Update on pull request` or `Note: the T3 server restarted`, which T3 Code
+writes itself: 153 of one
 session's 825 plain-text lines were typed. The first of them can be a brief an orchestrating agent
 wrote: read it before counting it. A message the person types while the agent works is on no `user`
 line: it is an `attachment` line whose `attachment.type` is `queued_command` with `humanTurn: true`,
