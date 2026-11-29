@@ -20,6 +20,17 @@ export function stepConcurrencyLimit(load: number, cores: number): number {
   return load > cores ? Math.max(2, Math.floor((cores * cores) / load)) : Infinity;
 }
 
+/**
+ * Whether nobody watches this run: a T3 hand-over to a delegate thread, or, outside T3, a session
+ * Claude Code marks unattended. T3 starts every session, the person's own included, with
+ * CLAUDE_CODE_SESSION_ATTENDED=0, so inside T3 only the thread says it.
+ */
+export function unattendedRun(env: NodeJS.ProcessEnv): boolean {
+  const thread = env.T3CODE_THREAD_ID;
+  if (thread !== undefined) return thread.startsWith("thread:delegated-task:");
+  return env.CLAUDE_CODE_SESSION_ATTENDED === "0";
+}
+
 /** Signals a process and every process below it, deepest first, so none is left to run on. */
 export function stopTree(pid: number): void {
   const table = spawnSync("ps", ["-A", "-o", "pid=", "-o", "ppid="], { encoding: "utf8" }).stdout;
@@ -86,7 +97,16 @@ export class GateStepRunner {
     const step: { out: string; child?: ChildProcess } = { out: "" };
     this.running.set(name, step);
     return new Promise((done) => {
-      const child = spawn("sh", ["-c", command], {
+      // Unattended on macOS, a step and its tools run under the utility clamp: an attended
+      // session keeps the cores, and the step slows about threefold under load.
+      const clamp = process.platform === "darwin" && unattendedRun(this.env);
+      const [file, ...args] = [
+        ...(clamp ? ["taskpolicy", "-c", "utility"] : []),
+        "sh",
+        "-c",
+        command,
+      ];
+      const child = spawn(file ?? "sh", args, {
         cwd: this.root,
         env: this.env,
         stdio: buffered ? ["ignore", "pipe", "pipe"] : "inherit",

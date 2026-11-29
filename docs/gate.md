@@ -369,6 +369,11 @@ Each run appends one JSON line to `node_modules/.cache/scaffolding/gate-times.js
 start, `cores`, `verdict`, `seconds`, `steps` (each step's seconds and exit code), `passedOnTree`
 (the steps the record of green steps skipped) and `stopped`.
 
+In an unattended run on macOS, each step starts under `taskpolicy -c utility`, which its tools
+inherit: an attended session keeps the cores, and the step takes about three times as long under
+load. A run is unattended in a T3 delegate thread (`T3CODE_THREAD_ID` starting with
+`thread:delegated-task:`) and, outside T3, where Claude Code sets `CLAUDE_CODE_SESSION_ATTENDED=0`.
+
 Where the one-minute load average is above the core count, the gate says so in its first line: the
 quick shared checks still run side by side, then `test` and `catalog` one after another, and each
 group of the repository's own steps at most cores × cores ÷ load at a time, at least 2. `SCAFFOLDING_LOAD=<n>` replaces the measured load. Load per core also stretches
