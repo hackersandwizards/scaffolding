@@ -2,7 +2,8 @@
 
 A scheduled run that names this file hands its run over, waits and cleans up this way.
 
-The Agent call carries no model and no effort: the delegate runs on this session's model.
+The Agent call carries no model, and an effort only where the schedule file names one: the
+delegate runs on this session's model.
 
 Add these two paragraphs to the instruction, `<scratchpad>` replaced by this session's scratchpad
 path and `<task>` by the task's name:

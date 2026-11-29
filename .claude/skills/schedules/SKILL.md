@@ -56,7 +56,7 @@ out.` Commit and push schedule file changes in the `~/.claude` repository.
    anything but done. Check: the task text demands that line.
 7. Harness, model, effort, permission mode and tool grants live on the trigger, never in the file.
    The trigger runs Claude Opus at medium effort, and the colleague the file hands the run to runs on
-   the trigger's model.
+   the trigger's model, at the effort the file's hand-over names where it names one.
    - **T3 task.** Create it through `schedule_task` from a thread started on the trigger's model
      and effort (`t3 thread start . - --provider <harness> --model <model> --option effort=<level>`,
      for Codex `reasoningEffort=<level>`): the task takes both from that thread. The form in
