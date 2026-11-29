@@ -29,7 +29,7 @@ const root = args[1] ?? join(homedir(), "dev/hackersandwizards");
 const OURS = /(github\.com|gitlab\.com)[/:]hackersandwizards\//i;
 
 type Pin = { kind: string; file: string; pin: string; read: Promise<string | undefined> };
-const text = (path: string) => readFileSync(path, "utf8");
+const readText = (path: string) => readFileSync(path, "utf8");
 const present = (dir: string, names: string[]) =>
   names.map((name) => join(dir, name)).filter((path) => existsSync(path));
 
@@ -50,11 +50,11 @@ function checkouts(dir: string, depth: number): string[] {
 }
 
 const SKIPPED = new Set(["node_modules", ".git", ".terraform", "dist", "target"]);
-function files(dir: string, match: RegExp, depth = 4): string[] {
+function filesMatching(dir: string, match: RegExp, depth = 4): string[] {
   if (!existsSync(dir) || !depth) return [];
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const at = join(dir, e.name);
-    if (e.isDirectory()) return SKIPPED.has(e.name) ? [] : files(at, match, depth - 1);
+    if (e.isDirectory()) return SKIPPED.has(e.name) ? [] : filesMatching(at, match, depth - 1);
     return match.test(e.name) ? [at] : [];
   });
 }
@@ -62,7 +62,7 @@ function files(dir: string, match: RegExp, depth = 4): string[] {
 /** packageManager in package.json. */
 function packageManagerPins(dir: string): Pin[] {
   return present(dir, ["package.json"]).flatMap((file) => {
-    const pkg = JSON.parse(text(file)) as { packageManager?: string };
+    const pkg = JSON.parse(readText(file)) as { packageManager?: string };
     const [, manager = "", pin = ""] =
       /^(bun|npm|pnpm|yarn)@(\d[\w.]*)/.exec(pkg.packageManager ?? "") ?? [];
     return manager ? [{ kind: "packageManager", file, pin, read: npmLatest(manager) }] : [];
@@ -73,7 +73,7 @@ const GIT_SPEC = /^(?:git\+)?((?:https|ssh|git):\/\/[^#]+|github:[^#]+)#(?:semve
 /** Git dependencies of others in package.json, pinned to a version tag. */
 function gitDependencyPins(dir: string): Pin[] {
   return present(dir, ["package.json"]).flatMap((file) => {
-    const pkg = JSON.parse(text(file)) as Record<string, Record<string, string> | undefined>;
+    const pkg = JSON.parse(readText(file)) as Record<string, Record<string, string> | undefined>;
     const specs = ["dependencies", "devDependencies", "optionalDependencies"].flatMap((field) =>
       Object.entries(pkg[field] ?? {}),
     );
@@ -91,17 +91,17 @@ function languagePins(dir: string): Pin[] {
   const node = present(dir, [".nvmrc", ".node-version"]).map((file) => ({
     kind: "node",
     file,
-    pin: text(file).trim().replace(/^v/, ""),
+    pin: readText(file).trim().replace(/^v/, ""),
     read: nodeLatest(),
   }));
   const python = present(dir, [".python-version"]).map((file) => ({
     kind: "python",
     file,
-    pin: text(file).trim(),
+    pin: readText(file).trim(),
     read: miseLatest("python"),
   }));
   const rust = present(dir, ["rust-toolchain.toml"]).flatMap((file) => {
-    const channel = /channel\s*=\s*"([^"]+)"/.exec(text(file))?.[1] ?? "";
+    const channel = /channel\s*=\s*"([^"]+)"/.exec(readText(file))?.[1] ?? "";
     return numbers(channel) ? [{ kind: "rust", file, pin: channel, read: miseLatest("rust") }] : [];
   });
   return [...node, ...python, ...rust];
@@ -110,13 +110,13 @@ function languagePins(dir: string): Pin[] {
 /** The tools .tool-versions and the [tools] table of mise.toml pin. */
 function toolPins(dir: string): Pin[] {
   const asdf = present(dir, [".tool-versions"]).flatMap((file) =>
-    text(file)
+    readText(file)
       .split("\n")
       .map((line) => line.trim().split(/\s+/))
       .map(([tool = "", pin = ""]) => ({ file, tool, pin })),
   );
   const mise = present(dir, ["mise.toml", ".mise.toml"]).flatMap((file) => {
-    const table = /\[tools\]([^[]*)/.exec(text(file))?.[1] ?? "";
+    const table = /\[tools\]([^[]*)/.exec(readText(file))?.[1] ?? "";
     return [...table.matchAll(/^\s*"?([\w:@/.-]+)"?\s*=\s*"([^"]+)"/gm)].map(
       ([, tool = "", pin = ""]) => ({ file, tool, pin }),
     );
@@ -128,7 +128,7 @@ function toolPins(dir: string): Pin[] {
 
 /** Docker Hub image references a pattern's first group captures, a tag of numbers each. */
 function imagePins(file: string, pattern: RegExp): Pin[] {
-  return [...text(file).matchAll(pattern)].flatMap((m) => {
+  return [...readText(file).matchAll(pattern)].flatMap((m) => {
     const ref = /^(?:docker\.io\/)?([a-z0-9][\w./-]*):([\w.-]+)(?:@sha256:\w+)?$/.exec(m[1] ?? "");
     const [, image = "", tag = ""] = ref ?? [];
     // Another registry's host, a variable or an untagged image is left out.
@@ -142,9 +142,12 @@ function imagePins(file: string, pattern: RegExp): Pin[] {
 
 /** Actions, images and npm tools pinned inside GitHub and GitLab CI files. */
 function ciPins(dir: string): Pin[] {
-  const ci = [...files(join(dir, ".github"), /\.ya?ml$/), ...present(dir, [".gitlab-ci.yml"])];
+  const ci = [
+    ...filesMatching(join(dir, ".github"), /\.ya?ml$/),
+    ...present(dir, [".gitlab-ci.yml"]),
+  ];
   return ci.flatMap((file) => {
-    const body = text(file);
+    const body = readText(file);
     const uses = /uses:\s*["']?([\w.-]+\/[\w.-]+)(?:\/[^@\s]*)?@(\S+?)["']?(?:\s+#\s*(\S+))?$/gm;
     const actions = [...body.matchAll(uses)].flatMap(([, action = "", ref = "", comment = ""]) => {
       const pin = numbers(comment) ? comment : ref;
@@ -172,15 +175,15 @@ function ciPins(dir: string): Pin[] {
 
 /** The FROM images of Dockerfiles and Containerfiles. */
 const dockerfilePins = (dir: string) =>
-  files(dir, /^Dockerfile|\.Dockerfile$|^Containerfile/).flatMap((file) =>
+  filesMatching(dir, /^Dockerfile|\.Dockerfile$|^Containerfile/).flatMap((file) =>
     imagePins(file, /^FROM\s+(?:--platform=\S+\s+)?(\S+)/gim),
   );
 
 /** Terraform providers: each lock file's version, else a constraint's major version. */
 function terraformPins(dir: string): Pin[] {
-  const locked = files(dir, /^\.terraform\.lock\.hcl$/).flatMap((file) =>
+  const locked = filesMatching(dir, /^\.terraform\.lock\.hcl$/).flatMap((file) =>
     [
-      ...text(file).matchAll(
+      ...readText(file).matchAll(
         /provider "registry\.terraform\.io\/([\w-]+\/[\w-]+)" \{\s*version\s*=\s*"([^"]+)"/g,
       ),
     ].map(([, source = "", pin = ""]) => ({
@@ -191,9 +194,9 @@ function terraformPins(dir: string): Pin[] {
     })),
   );
   const names = new Set(locked.map((pin) => pin.kind));
-  const constrained = files(dir, /\.tf$/).flatMap((file) =>
+  const constrained = filesMatching(dir, /\.tf$/).flatMap((file) =>
     [
-      ...text(file).matchAll(
+      ...readText(file).matchAll(
         /source\s*=\s*"(?:registry\.terraform\.io\/)?([\w-]+\/[\w-]+)"\s*\n\s*version\s*=\s*"[~>=^ ]*(\d+)/g,
       ),
     ]
