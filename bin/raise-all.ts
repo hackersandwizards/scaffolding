@@ -126,10 +126,11 @@ async function mergeDefault(dir: string): Promise<{ main: string } | { blocked: 
   return { blocked: `merging origin/${main} failed` };
 }
 
-/** A package other consumers pin ships a release only where a pin it ships with rose. */
+/** A package other consumers pin ships a release only where a pin it installs with rose: a peer
+ * range is the consumer's to fill, so a dev pin rising inside it ships nothing. */
 function releaseNote(pkg: Package, raised: string[]) {
   if (!pkg.name || !pinnedByOthers.has(pkg.name)) return "";
-  const shipped = { ...pkg.dependencies, ...pkg.peerDependencies, ...pkg.optionalDependencies };
+  const shipped = { ...pkg.dependencies, ...pkg.optionalDependencies };
   return raised.some((name) => Object.hasOwn(shipped, name))
     ? "release due"
     : "no release: dev pins only";
