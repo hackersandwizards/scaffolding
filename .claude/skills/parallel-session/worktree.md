@@ -41,6 +41,9 @@ time.
   drops a clean worktree's unpushed commits without a warning. Never remove a worktree with
   `--force`, another session's included: where `git worktree remove` refuses, it holds uncommitted
   or untracked files, and each is committed, copied out or read against `origin/main` first.
+- A worktree lives only while a delegate still works in it. A lane that ends unlanded (dropped,
+  superseded, or waiting for a later merge) keeps its commits on a local branch,
+  `git branch <lane> HEAD` inside it, and its worktree goes in the same step, by the removal above.
 - `/code-review` or `/simplify` run inside a delegate reviews the session's checkout, never the
   delegate's worktree: run it from the session on the worktree's commits, or have the delegate start
   a review agent in its worktree.

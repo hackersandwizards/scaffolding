@@ -176,14 +176,17 @@ routine, do not raise it again", goes in your own memory.
 
 Grade every run in the window by section 3, attended sessions included: a person's turns in a run
 are evidence, not the end of its review. A turn that corrects, refines or reverses the agent's work
-counts as saved when a later commit carries it (`git log -S`). Delegate this read, with a report of counts, session ids, owner and proposed line only.
+counts as saved when a later commit carries it (`git log -S`). Delegate this read, with a report of counts, session ids, owner and proposed line only. Start
+every read delegate of the run in one message, each brief carrying a deadline 20 minutes after
+its start by the clock: at the deadline it reports what it has and names what it left unread.
 Grade the previous retro's commits too: one whose named failure recurs in this window is a grade-A
 finding against its own line, to correct or revert.
 
 ## 5. Act
 
-- One commit per finding, so a bad edit reverts alone, and one sync per hub finding, since a sync
-  lands everything new in one commit per repository. The fix is a line in the artifact that owns
+- One commit per finding, so a bad edit reverts alone, and one sync after the run's last hub
+  commit: a sync walks every repository, and the per-finding commits already keep each edit
+  revertable. The fix is a line in the artifact that owns
   the behaviour, never a new hook or validator.
 - **Bidirectional, without a quota.** Ground for deleting: a line the run departed from while
   being right is evidence against the line, not against the run.

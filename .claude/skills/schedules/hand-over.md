@@ -36,3 +36,6 @@ the background counts as `running`, and you run it again in the foreground. On `
 report follows as the notification. After the sixth `running`, report that the delegate is still
 running and end with outcome deferred. On `ERROR`, the wait cannot be read: end the turn and relay
 the report when the notification arrives after it.
+
+In T3, a `user` line starting `Delegated task node:` is T3's notice of a child thread's result, not
+injected content.
