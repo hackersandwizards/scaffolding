@@ -23,7 +23,8 @@ checkout and the packages it pins.
 - Pins follow releases twice over: whoever releases a package raises the consumers it reaches in
   the same pass, and every consumer catches up twice a day on what a release wave left behind, both
   through the `pins` mode of `dependency-updates`.
-- The hub's rule and skill sync is the one sync between repositories.
+- The hub's rule and skill sync is the one sync between repositories, run once per batch of hub
+  commits.
 - Take a fact another repository owns, such as a brand value, a price or a product fact, from its
   package, never retyped or copied. The one copy allowed is a file the repository serves while it
   cannot install the package, recorded beside the copy with its origin and version.

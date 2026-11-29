@@ -20,5 +20,8 @@ not yet synced or a mirror carrying edits the hub lacks: read its diff, and copy
 edits to the hub first, or the sync deletes them in every repo at once. A declared fork drifting
 from the hub is the fork working: leave it, and never lift it into the hub.
 
-The hub is a git repository of its own: commit the hub copy there with its paths named, then run
-the sync script, which commits and pushes the mirrors in every configured repository itself. It first commits every dirty rule, mirrored skill and `statusline-command.sh` in the hub, so read the hub's `git status --porcelain` before running it. A dirty one you did not write defers the sync: copy the files you committed from hub `HEAD` into the current repository's mirror and report the other repositories as pending. Name a repository held for a reason git cannot show, such as a deploy hold, with `--hold <path suffix>`: the sync leaves it, and every repository with unpushed commits no sync wrote, untouched and prints each as `pending:`, a line the report carries.
+The hub is a git repository of its own: commit each hub copy there with its paths named, one unit
+per commit, and run the sync script once per batch, after the session's last hub commit, or at once
+where another repository needs the change now. It commits and pushes the mirrors in every configured
+repository itself and ends on a table of each repository's verdict; a red one exits 1: fix the hub,
+commit, rerun. It first commits every dirty rule, mirrored skill and `statusline-command.sh` in the hub, so read the hub's `git status --porcelain` before running it. A dirty one you did not write defers the sync: copy the files you committed from hub `HEAD` into the current repository's mirror and report the other repositories as pending. Name a repository held for a reason git cannot show, such as a deploy hold, with `--hold <path suffix>`: the sync leaves it, and every repository with unpushed commits no sync wrote, untouched and prints each as `pending:`, a line the report carries.
