@@ -441,7 +441,7 @@ The fast `pins` step checks that a package of ours this repository pins is pinne
 version an installed package of ours pins it, the one that package's own gate ran against. A
 package the repository does not pin is not checked. Pinning `@hackersandwizards/slides` adds that
 version's `slides-pins`, which checks the slides engine's brand requirement.
-The slides package keeps its own `check:pins` step. A consumer that still lists `check:pins`
+The slides package keeps its own `check:pins` step, which runs `check-pins` first. A consumer that still lists `check:pins`
 sees `pins uses local check:pins` until it removes that entry.
 
 ### Browser tests

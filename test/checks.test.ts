@@ -2260,6 +2260,12 @@ describe("scaffold and check-structure", () => {
     expect(readdirSync(join(dir, "docs/agent-work"))).toEqual([".gitkeep"]);
   });
 
+  test("a push changing only agent config mirrors starts no Pages deploy", () => {
+    expect(readFileSync(join(dir, ".github/workflows/pages.yml"), "utf8")).toContain(
+      `    branches: [main]\n    paths-ignore: [".claude/**", ".agents/**", ".codex/**", ".pi/**", "AGENTS.md"]\n`,
+    );
+  });
+
   test("a full scaffold covers its catalog in TypeScript and is already formatted", () => {
     expect(readFileSync(join(dir, "tsconfig.json"), "utf8")).toContain('"catalog/**/*.ts"]');
     const prettier = join(import.meta.dirname, "..", "node_modules", ".bin", "prettier");

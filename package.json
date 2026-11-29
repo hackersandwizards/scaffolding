@@ -1,7 +1,7 @@
 {
   "name": "@hackersandwizards/scaffolding",
-  "version": "5.50.1",
-  "description": "Repository skeleton, gate commands, shared configs and the catalog shell: scaffold, scaffolding check, check-structure, check-confidential, check-staged, check-lock, chrome-mcp, raise-pins, raise-all, and the catalog preset.",
+  "version": "5.51.0",
+  "description": "Repository skeleton, gate commands, shared configs and the catalog shell: scaffold, scaffolding check, check-structure, check-confidential, check-staged, check-pins, check-lock, chrome-mcp, raise-pins, raise-all, and the catalog preset.",
   "keywords": [
     "astro-component"
   ],
@@ -12,6 +12,7 @@
     "check-structure": "bin/check-structure.ts",
     "check-confidential": "bin/check-confidential.ts",
     "check-staged": "bin/check-staged.ts",
+    "check-pins": "bin/check-pins.ts",
     "check-lock": "template/.githooks/check-lock.ts",
     "chrome-mcp": "bin/chrome-mcp.ts",
     "scaffolding": "bin/scaffolding.ts",

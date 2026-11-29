@@ -4,6 +4,7 @@ name: Pages
 on:
   push:
     branches: [main]
+    paths-ignore: [".claude/**", ".agents/**", ".codex/**", ".pi/**", "AGENTS.md"]
   workflow_dispatch:
 permissions:
   contents: read

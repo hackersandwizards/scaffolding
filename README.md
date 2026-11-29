@@ -76,6 +76,7 @@ Each runs through `bun run`, and [Commands](docs/commands.md) has the detail of 
 - `scaffolding-explore [--seed <seed>]` runs the property tests on demand.
 - `check-structure [--fix]`: the repository against the skeleton; `--fix` writes it.
 - `check-staged`: the pre-commit checks on the staged files.
+- `check-pins`: each pin of ours at least at the version an installed package of ours pins it.
 - `check-confidential`: confidential terms, Company OS screenshots and purged commits.
 - `check-lock <command>`: runs the command once no other locked command runs in the checkout.
 - `chrome-mcp`: the chrome-devtools MCP server on Chrome for Testing, for `.mcp.json`.
