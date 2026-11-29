@@ -13,6 +13,9 @@ repositories are every checkout on this machine whose `origin` is an unarchived 
 own organisation. Any session may start it without asking
 anyone; a run's own approval still bounds what it fixes, as step 4 of "Pins only" says.
 
+The raises and the fixes they need are code work for the implementer `delegation` names, one
+thread per repository, never the session or a subagent it starts, a brief asking for speed included.
+
 1. Raise every external dependency to its newest release, majors included, with the means the
    repository normally uses for that kind: packages and their lockfiles, toolchain pins, container
    and CI images, Terraform providers and modules, and anything else pinned to an outside version.

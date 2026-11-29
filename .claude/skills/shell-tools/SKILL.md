@@ -53,9 +53,10 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives, compressed
   file, never `until ! pgrep -f <pattern>`: the loop's own shell command line contains the pattern, so
   pgrep always matches it and the wait never ends.
 - In a T3 child run on macOS, a `nohup` or `run_in_background` process dies when the turn ends.
-  A process that must act after the turn goes through `launchctl submit`, exports the real tool
-  paths at its top (launchd's PATH is bare, so `mise` shims are missing) and ends with
-  `launchctl remove <label>`, or launchd restarts it when it exits.
+  Run a command in the foreground wherever its timeout allows. Only a process that must outlive
+  the turn goes through `launchctl submit`, writes its output to a log file the run reads for its
+  result, exports the real tool paths at its top (launchd's PATH is bare, so `mise` shims are
+  missing) and ends with `launchctl remove <label>`, or launchd restarts it when it exits.
 - Where Docker runs on OrbStack and a run needs it, start it with `orb start` and say so, without
   asking; stop it only where your run started it and nothing else uses it.
 

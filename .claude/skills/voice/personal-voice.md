@@ -116,6 +116,8 @@ right context: *"SPAs sind legacy"*, *"Microservices verhindern Geschwindigkeit"
   Kopf`, `Kein Stress`.
 - Tone matching: slightly warmer than the sender, never colder. Never answer frustration with
   enthusiasm, or hesitancy with pressure.
+- Where the inbound carries a personal question or remark, the reply answers it in one personal
+  line.
 
 ## Vulnerability and invitation
 

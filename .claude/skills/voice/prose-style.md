@@ -44,6 +44,9 @@ the counterparty already uses in the thread.
 In authored prose, delete each word and each sentence the reader loses no fact by. Epistemic
 markers (`I think`, `glaub ich`, `I'm not sure`) carry stance and are not filler.
 
+A document speaks to its reader alone: no sentence retells the conversation that produced it or
+records a decision so its writer remembers it.
+
 Relational-prose exception. In email, Slack, and personal messages, Abtönungspartikel (`mal`,
 `einfach`, `doch`, `eh`, `schon`, `halt`) and softeners (`gern`, `vllt.`, `ggf.`) carry politeness
 and warmth: "Sagt einfach Bescheid" invites, "Sagt Bescheid" instructs. Keep them at the measured
@@ -94,6 +97,10 @@ for that deck.
 
 Always proper Umlaute and Sonderzeichen (ä, ö, ü, ß, Ä, Ö, Ü), never ASCII fallbacks like `ae`,
 `oe`, `ue`, `ss`: `grüße`, not `gruesse`.
+
+A role or an unnamed person in German prose takes a neutral form (`die Person`, `wer …`, the plural,
+the role's name), never `er`, so the text needs no gendered forms. A named person keeps their own
+pronoun.
 
 ## Foreign words, jargon, Anglizismen
 
