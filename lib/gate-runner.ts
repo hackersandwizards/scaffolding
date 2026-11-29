@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { SIGNALS } from "./repo.ts";
 
 export type StepResult = { name: string; code: number; ms: number };
@@ -20,6 +20,28 @@ export function stepConcurrencyLimit(load: number, cores: number): number {
   return load > cores ? Math.max(2, Math.floor((cores * cores) / load)) : Infinity;
 }
 
+/** Signals a process and every process below it, deepest first, so none is left to run on. */
+export function stopTree(pid: number): void {
+  const table = spawnSync("ps", ["-A", "-o", "pid=", "-o", "ppid="], { encoding: "utf8" }).stdout;
+  const children = new Map<number, number[]>();
+  for (const line of table.split("\n")) {
+    const [child, parent] = line.trim().split(/\s+/).map(Number);
+    if (child && parent) children.set(parent, [...(children.get(parent) ?? []), child]);
+  }
+  const tree: number[] = [];
+  const walk = (at: number) => {
+    for (const child of children.get(at) ?? []) walk(child);
+    tree.push(at);
+  };
+  walk(pid);
+  for (const each of tree)
+    try {
+      process.kill(each, "SIGTERM");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+    }
+}
+
 export function reportStoppedStep(name: string, out: string, signal: NodeJS.Signals): void {
   process.stderr.write(out);
   console.error(
@@ -27,9 +49,15 @@ export function reportStoppedStep(name: string, out: string, signal: NodeJS.Sign
   );
 }
 
+export const stoppedLine = (name: string, failed: string) =>
+  `[scaffolding] stopped ${name}: ${failed} failed first. Fix ${failed}, then rerun the same scaffolding check, which runs ${name} again.`;
+
 export class GateStepRunner {
   readonly results: StepResult[] = [];
-  private readonly running = new Map<string, { out: string }>();
+  private readonly running = new Map<string, { out: string; child?: ChildProcess }>();
+  /** The quick step whose failure stopped the slow ones, once one has, and the steps it stopped. */
+  private halted: string | undefined;
+  readonly stopped = new Set<string>();
   private readonly root: string;
   private readonly env: NodeJS.ProcessEnv;
   private readonly width: number;
@@ -55,7 +83,7 @@ export class GateStepRunner {
   // rather than after its slowest sibling, and a gate cut off still shows every step that ended.
   runStep(name: string, command: string, buffered: boolean): Promise<StepResult> {
     const begun = performance.now();
-    const step = { out: "" };
+    const step: { out: string; child?: ChildProcess } = { out: "" };
     this.running.set(name, step);
     return new Promise((done) => {
       const child = spawn("sh", ["-c", command], {
@@ -63,6 +91,7 @@ export class GateStepRunner {
         env: this.env,
         stdio: buffered ? ["ignore", "pipe", "pipe"] : "inherit",
       });
+      step.child = child;
       child.stdout?.on("data", (d) => (step.out += d));
       child.stderr?.on("data", (d) => (step.out += d));
       child.on("close", (code, signal) => {
@@ -70,7 +99,11 @@ export class GateStepRunner {
         const finish = () => {
           this.running.delete(name);
           process.stderr.write(step.out);
-          console.error(formatStepLine(result));
+          console.error(
+            this.halted && this.stopped.has(name) && result.code
+              ? stoppedLine(name, this.halted)
+              : formatStepLine(result),
+          );
           this.results.push(result);
           done(result);
         };
@@ -102,22 +135,43 @@ export class GateStepRunner {
     return settled.every((r) => r.code === 0);
   }
 
+  /** Ends every running step outside `quick` and keeps the ones not yet started from starting. */
+  private halt(failed: string, quick: ReadonlySet<string>) {
+    if (this.halted) return;
+    this.halted = failed;
+    for (const [name, step] of this.running)
+      if (!quick.has(name) && step.child?.pid) {
+        this.stopped.add(name);
+        stopTree(step.child.pid);
+      }
+  }
+
   // A step named in `after` starts once the step it names, listed before it, has finished, passed
   // or failed. Under load the steps named in `quick` still run side by side, and the others then run
-  // one at a time.
+  // one at a time. A quick step that fails stops the others: the slow ones would only add minutes
+  // to a run that is red already.
   async runOrdered(
     steps: readonly GateStep[],
     after: Record<string, string>,
     quick: ReadonlySet<string>,
   ): Promise<boolean> {
     const runs = new Map<string, Promise<StepResult>>();
+    const begin = (name: string, cmd: string, buffered: boolean): Promise<StepResult> => {
+      if (this.halted && !quick.has(name)) {
+        this.stopped.add(name);
+        console.error(stoppedLine(name, this.halted));
+        return Promise.resolve({ name, code: 1, ms: 0 });
+      }
+      return this.runStep(name, cmd, buffered).then((result) => {
+        if (result.code && quick.has(name)) this.halt(name, quick);
+        return result;
+      });
+    };
     const start = (name: string, cmd: string, buffered: boolean) => {
       const first = runs.get(after[name] ?? "");
       runs.set(
         name,
-        first
-          ? first.then(() => this.runStep(name, cmd, buffered))
-          : this.runStep(name, cmd, buffered),
+        first ? first.then(() => begin(name, cmd, buffered)) : begin(name, cmd, buffered),
       );
     };
     const loaded = Number.isFinite(this.width);

@@ -276,13 +276,16 @@ uses changed paths.
 
 ### Green steps
 
-A gate on a checkout whose working tree holds exactly its index, nothing unstaged and no untracked
-file, records under that tree's hash (`git write-tree`) each step that passed, keyed by its name,
+A gate records, under the hash of the tree a commit of its whole working tree would hold (every
+tracked file as on disk and every untracked file Git does not ignore, staged or not, written from a
+copy of the index), each step that passed, keyed by its name,
 its command and the changed mode, in `node_modules/.cache/scaffolding/green/`. A later gate on the
 same tree skips those steps (`skipped <step>: passed on this tree`), a changed gate also those the
 full gate passed with the same command, and `check:staged` skips its
-checks after the secret scan where a whole gate passed on the staged tree. Any other session's
-unstaged edit or untracked file leaves the record unread, and the hooks check as before.
+checks after the secret scan where a whole gate passed on the staged tree. A gate run before
+`git add` therefore covers the commit that adds exactly its changes. Any other session's edit or
+untracked file gives the working tree another hash, and the hooks check as before. A merge conflict
+or a submodule holding changes of its own records nothing.
 
 ### Related tests
 
@@ -307,6 +310,11 @@ test step they run. A direct `bun run test` uses the repository's own script.
 ### package.json fields
 
 `scaffolding.markdown.content` selects the folders that use the [Markdown content rules](#markdown).
+
+`scaffolding.afterRaise` maps a package script to the packages whose raise changes what it writes,
+such as pages rendered with them: `{ "gen:onepagers": ["@hackersandwizards/brand"] }`. `raise-pins`
+runs it after a raise of a listed package, before the gate, and commits the files it wrote with
+the raise.
 
 `scaffolding.changed` adds paths and steps to the default map. Every entry takes a relative glob
 and a non-empty list of registered gate steps. A local path can match only your map. A
@@ -345,6 +353,17 @@ it ends. A step killed by a signal on its own also prints `FAIL`. The last line 
 in the gate's order. The gate forwards `SIGINT`, `SIGTERM`, `SIGHUP` and `SIGQUIT` to its steps.
 On one of those gate interrupts, each interrupted step prints what it said so far and
 `stopped <step> by <signal>`.
+
+A shared step other than `test` and `catalog` that fails ends the `test` and `catalog` steps still
+running and keeps them and the repository's own steps from starting: each prints `stopped <step>:
+<failed step> failed first`, and the last line names them after the red steps as
+`(stopped: <steps>)`. The other quick shared checks run to their end, so a red run names all of
+their findings at once.
+
+Each run appends one JSON line to `node_modules/.cache/scaffolding/gate-times.jsonl`: `at`,
+`repo`, `mode` (`full`, `changed` or `no-browser`), `hook` (run from a Git hook), `load` at the
+start, `cores`, `verdict`, `seconds`, `steps` (each step's seconds and exit code), `passedOnTree`
+(the steps the record of green steps skipped) and `stopped`.
 
 Where the one-minute load average is above the core count, the gate says so in its first line: the
 quick shared checks still run side by side, then `test` and `catalog` one after another, and each

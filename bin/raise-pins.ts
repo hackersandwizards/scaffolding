@@ -3,6 +3,14 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  changedSpecs,
+  frozenInstall,
+  lockfileOf,
+  managerOf,
+  ownChecks,
+  raiseExternal,
+} from "../lib/external-raise.ts";
 import { depthArgs, gateDepth, skeletonPaths } from "../lib/gate-depth.ts";
 import { help } from "../lib/help.ts";
 import {
@@ -21,14 +29,14 @@ const args = process.argv.slice(2).filter((arg) => arg !== "--locked");
 const trailerArgs: string[] = [];
 for (let at = 0; at < args.length; at++) {
   const arg = args[at];
-  if (arg === "--commit" || arg === "--reset") continue;
+  if (arg === "--commit" || arg === "--reset" || arg === "--external") continue;
   const value = args[at + 1];
   if (arg === "--trailer" && value !== undefined && !value.startsWith("--")) {
     trailerArgs.push(arg, value);
     at++;
     continue;
   }
-  console.error("usage: raise-pins [--commit] [--reset] [--trailer <line>]...");
+  console.error("usage: raise-pins [--external] [--commit] [--reset] [--trailer <line>]...");
   process.exit(2);
 }
 const root = repoRoot();
@@ -51,20 +59,23 @@ const changed = () =>
 // A path git lists may be a directory: a submodule or an untracked nested repository.
 const read = (path: string) =>
   statSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, "utf8") : undefined;
-const MANIFESTS = ["package.json", "bun.lock"] as const;
-if (!existsSync("bun.lock")) {
-  say("no bun.lock: run bun install and commit it first");
+const external = args.includes("--external");
+// Our own pins install with bun; the external raise also takes a checkout npm installs.
+const manager = external ? managerOf(root) : existsSync("bun.lock") ? "bun" : undefined;
+if (!manager) {
+  say(`no ${external ? "bun.lock or package-lock.json" : "bun.lock"}: install and commit it first`);
   process.exit(1);
 }
+const MANIFESTS = ["package.json", lockfileOf(manager)] as const;
 if (MANIFESTS.some((path) => changed().has(path))) {
-  say("package.json or bun.lock holds an uncommitted change: commit or revert it first");
+  say(`${MANIFESTS.join(" or ")} holds an uncommitted change: commit or revert it first`);
   process.exit(1);
 }
 
 const PIN = /^(git\+[^#]+)#v(\d+\.\d+\.\d+)$/;
 const FIELDS = ["dependencies", "devDependencies", "optionalDependencies"];
 const pkg = readPackage(root);
-const pins = FIELDS.flatMap((field) =>
+const pins = (external ? [] : FIELDS).flatMap((field) =>
   Object.entries((pkg[field] ?? {}) as Record<string, string>).flatMap(([name, spec]) => {
     const pin = PIN.exec(spec);
     const url = pin?.[1];
@@ -92,11 +103,24 @@ for (let rest = pins; rest.length;) {
 // Read side by side: each read may wait its full bound.
 const newest = await Promise.all(ordered.map(({ url }) => newestTag(url.slice("git+".length))));
 const raised: string[] = [];
+const raisedNames = new Set<string>();
 const paths = new Set<string>(MANIFESTS);
 // A pin kept at its version leaves the others' raise whole. A skeleton half written, a file of
 // someone else's that --fix rewrote, or node_modules not put back blocks the commit.
 let failed = false;
 let blocked = false;
+
+/** Runs a command that writes into the tree and adds what it wrote to the raise. */
+function writing(command: [string, ...string[]]) {
+  const before = new Map([...changed()].map((path) => [path, read(path)]));
+  if (!succeeds(command)) blocked = failed = true;
+  for (const path of changed())
+    if (!before.has(path)) paths.add(path);
+    else if (before.get(path) !== read(path)) {
+      say(`${command.slice(2).join(" ")} rewrote ${path}, which held an uncommitted change`);
+      blocked = failed = true;
+    }
+}
 for (const [at, { name, spec, url, from }] of ordered.entries()) {
   const to = newest[at];
   if (!to) {
@@ -132,20 +156,32 @@ for (const [at, { name, spec, url, from }] of ordered.entries()) {
   }
   say(`${name}: ${from} -> ${to}`);
   raised.push(`${name.replace(/^@hackersandwizards\//, "")} ${to}`);
-  if (name !== "@hackersandwizards/scaffolding") continue;
-  const before = new Map([...changed()].map((path) => [path, read(path)]));
-  if (!succeeds(["bun", "run", "check-structure", "--fix"])) blocked = failed = true;
-  for (const path of changed())
-    if (!before.has(path)) paths.add(path);
-    else if (before.get(path) !== read(path)) {
-      say(`check-structure --fix rewrote ${path}, which held an uncommitted change`);
-      blocked = failed = true;
-    }
+  raisedNames.add(name);
+  if (name === "@hackersandwizards/scaffolding")
+    writing(["bun", "run", "check-structure", "--fix"]);
 }
+
+let advisory = false;
+if (external) {
+  const result = raiseExternal(root, manager, succeeds);
+  advisory = result.advisory;
+  if (!result.ok) failed = true;
+  const specs = changedSpecs(pkg, readPackage(root));
+  for (const spec of specs) raisedNames.add(spec.split(" ")[0] ?? "");
+  raised.push(...specs);
+  if (!specs.length && MANIFESTS.some((path) => changed().has(path)))
+    raised.push(`the ${MANIFESTS[1]} resolutions`);
+  if (advisory) say("a high advisory is still open (above)");
+}
+
+// A script the repository names for a raised package writes what the package's new version
+// changes, such as pages rendered with it, and its files join the raise.
+for (const [script, names] of Object.entries(pkg.scaffolding?.afterRaise ?? {}))
+  if (names.some((name) => raisedNames.has(name))) writing(["bun", "run", script]);
 
 if (!raised.length) {
   say("nothing raised, so the gate did not run");
-  process.exit(failed ? 1 : 0);
+  process.exit(failed ? 1 : advisory ? 3 : 0);
 }
 const list = [...paths];
 const commit = args.includes("--commit") && !blocked;
@@ -159,9 +195,12 @@ const depth = gateDepth({
 });
 // Staged first, so the gate passes the tree the commit holds and the hooks skip what it ran.
 const staged = commit && succeeds(["git", "add", "--", ...list]);
-const green = succeeds(["bun", "run", "check", ...depthArgs(depth)]);
+const green =
+  external && !pkg.scripts?.check
+    ? ownChecks(pkg, manager).every((command) => succeeds(command))
+    : succeeds(["bun", "run", "check", ...depthArgs(depth)]);
 say(`gate ${green ? "green" : "red (above)"} (${depth}) with ${raised.join(", ")}`);
-const message = `pins: raise ${raised.join(", ")}`;
+const message = `${external ? "deps" : "pins"}: raise ${raised.join(", ")}`;
 if (staged && green && succeeds(["git", "commit", "-qm", message, ...trailerArgs, "--", ...list]))
   say(`committed "${message}"`);
 else if (args.includes("--commit") || !green) {
@@ -174,7 +213,7 @@ else if (args.includes("--commit") || !green) {
       if (listed) writeFileSync(path, git(["show", `HEAD:${path}`], root));
       else if (existsSync(path)) unlinkSync(path);
     }
-    const back = succeeds(["bun", "install", "--frozen-lockfile"]);
+    const back = succeeds(frozenInstall(manager));
     say(back ? "reset to HEAD" : "reset to HEAD, but node_modules not put back (above)");
   } else if (args.includes("--commit"))
     say(
@@ -184,4 +223,5 @@ else if (args.includes("--commit") || !green) {
     );
   failed = true;
 }
-process.exit(green && !failed ? 0 : 1);
+// 3: committed, with a high advisory left for an agent.
+process.exit(green && !failed ? (advisory ? 3 : 0) : 1);

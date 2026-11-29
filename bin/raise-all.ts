@@ -4,6 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readdirSync, statSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { changedSpecs, frozenInstall, managerOf } from "../lib/external-raise.ts";
 import { gateDepth, skeletonPaths, type GateDepth } from "../lib/gate-depth.ts";
 import { help } from "../lib/help.ts";
 import { ourPins } from "../lib/pin-floors.ts";
@@ -18,8 +19,9 @@ import {
 
 help("raise-all");
 withoutEnvFile("raise-all");
-const usage = "usage: raise-all [--root <dir>] [--jobs <n>]";
-const argv = process.argv.slice(2);
+const usage = "usage: raise-all [--external] [--root <dir>] [--jobs <n>]";
+const external = process.argv.includes("--external");
+const argv = process.argv.slice(2).filter((arg) => arg !== "--external");
 const flagValue = (flag: string) => {
   const at = argv.indexOf(flag);
   return at === -1 ? undefined : argv[at + 1];
@@ -80,7 +82,7 @@ function checkouts(dir: string, depth: number): string[] {
 
 type Row = {
   repo: string;
-  verdict: "green" | "red" | "blocked" | "current";
+  verdict: "green" | "red" | "blocked" | "current" | "advisory";
   depth?: GateDepth;
   seconds: number;
   note: string;
@@ -96,9 +98,10 @@ for (const dir of found) {
       if (pinsOf.get(dir)?.has(name))
         urlOf.set(name, spec.replace(/^git\+/, "").replace(/#.*/, ""));
 }
-const consumers = found.filter((dir) => pinsOf.get(dir)?.size);
+// The external raise takes every checkout, the pin raise each one pinning a package of ours.
+const consumers = external ? found : found.filter((dir) => pinsOf.get(dir)?.size);
 announce(
-  `${consumers.length} consumers under ${root}, ${jobs} at a time, browser gates one at a time`,
+  `${consumers.length} ${external ? "checkouts" : "consumers"} under ${root}, ${jobs} at a time, browser gates one at a time`,
 );
 const names = [...urlOf.keys()];
 const newest = new Map(
@@ -136,11 +139,18 @@ function releaseNote(pkg: Package, raised: string[]) {
     : "no release: dev pins only";
 }
 
+/** What an outside raise lifts shows once it ran; on a deployment branch it needs the full gate. */
+function prepareExternal(main: string, pkg: Package) {
+  const depth: GateDepth = (pkg.scaffolding?.deploy ?? []).includes(main) ? "full" : "changed";
+  return { main, tags: ["external"], depth, release: "", before: pkg };
+}
+
 /** The pins a raise lifts in the merged checkout and the gate it then needs. */
 async function prepare(dir: string) {
   const merged = await mergeDefault(dir);
   if ("blocked" in merged) return merged;
   const pkg = readPackage(dir);
+  if (external) return prepareExternal(merged.main, pkg);
   const after = structuredClone(pkg);
   const raised = [...ourPins(pkg)]
     .filter(([name, version]) => Bun.semver.order(newest.get(name) ?? "0.0.0", version) > 0)
@@ -156,7 +166,7 @@ async function prepare(dir: string) {
   const tags = raised.map(
     (name) => `${name.replace(/^@hackersandwizards\//, "")} v${newest.get(name)}`,
   );
-  return { main: merged.main, tags, depth, release: releaseNote(pkg, raised) };
+  return { main: merged.main, tags, depth, release: releaseNote(pkg, raised), before: pkg };
 }
 
 /** Pushes the raise; a push the remote turns away takes the newer commits in and goes once more. */
@@ -168,6 +178,21 @@ async function pushRaise(dir: string, main: string, log: number) {
     if ((await run(dir, ["git", "merge", "-q", "--no-edit", `origin/${main}`], log)).status) break;
   }
   return false;
+}
+
+/** Installs the committed lockfile, then raises and gates under raise-pins. */
+async function raiseIn(dir: string, log: number): Promise<{ red: string } | { advisory: boolean }> {
+  const manager = managerOf(dir);
+  if (!manager) return { red: "no bun.lock or package-lock.json" };
+  const install = frozenInstall(manager);
+  if ((await run(dir, install, log)).status)
+    return { red: `${install.join(" ")} failed before the raise` };
+  const raisePins = [process.execPath, "--no-env-file", join(home, "bin/raise-pins.ts")];
+  const mode = external ? ["--external"] : [];
+  const raised = await run(dir, [...raisePins, ...mode, "--commit", "--reset"], log);
+  // 3: committed, with a high advisory left for an agent.
+  if (raised.status && raised.status !== 3) return { red: "reset to HEAD" };
+  return { advisory: raised.status === 3 };
 }
 
 async function raise(dir: string, plan: Awaited<ReturnType<typeof prepare>>): Promise<Row> {
@@ -185,18 +210,24 @@ async function raise(dir: string, plan: Awaited<ReturnType<typeof prepare>>): Pr
   mkdirSync(join(dir, "node_modules/.cache/scaffolding"), { recursive: true });
   const logPath = join(dir, "node_modules/.cache/scaffolding/raise-all.log");
   const log = openSync(logPath, "w");
-  const raisePins = [process.execPath, "--no-env-file", join(home, "bin/raise-pins.ts")];
-  if ((await run(dir, ["bun", "install", "--frozen-lockfile"], log)).status)
-    return row(
-      "red",
-      `bun install --frozen-lockfile failed before the raise; log ${logPath}`,
-      depth,
-    );
-  if ((await run(dir, [...raisePins, "--commit", "--reset"], log)).status)
-    return row("red", `reset to HEAD; log ${logPath}`, depth);
+  const head = gitOut(dir, ["rev-parse", "HEAD"]);
+  const raised = await raiseIn(dir, log);
+  if ("red" in raised) return row("red", `${raised.red}; log ${logPath}`, depth);
+  const advisory = raised.advisory ? `a high advisory is open; log ${logPath}` : "";
+  const verdict = advisory ? "advisory" : "green";
+  if (gitOut(dir, ["rev-parse", "HEAD"]) === head)
+    return row(advisory ? "advisory" : "current", advisory);
   if (!(await pushRaise(dir, main, log)))
     return row("blocked", `committed, push refused (log ${logPath})`, depth);
-  return row("green", [tags.join(", "), release].filter(Boolean).join("; "), depth);
+  const note = external ? externalNote(plan.before, readPackage(dir)) : [tags.join(", "), release];
+  return row(verdict, [...note, advisory].filter(Boolean).join("; "), depth);
+}
+
+/** The outside packages a raise changed, and whether that calls for a release. */
+function externalNote(before: Package, after: Package) {
+  const specs = changedSpecs(before, after);
+  const names = specs.map((spec) => spec.split(" ")[0] ?? "");
+  return [specs.join(", ") || "lockfile resolutions", releaseNote(before, names)];
 }
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -241,4 +272,4 @@ for (const row of rows)
     `${row.repo.padEnd(width)}  ${row.verdict.padEnd(7)}  ${(row.depth ?? "-").padEnd(10)}  ${String(row.seconds).padStart(5)}  ${row.note}`,
   );
 announce(`done in ${Math.round((performance.now() - started) / 1000)} s`);
-process.exit(rows.some((row) => row.verdict === "red" || row.verdict === "blocked") ? 1 : 0);
+process.exit(rows.some((row) => !["green", "current"].includes(row.verdict)) ? 1 : 0);

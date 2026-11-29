@@ -15,6 +15,7 @@ import {
 } from "../lib/gate-config.ts";
 import * as gatePlan from "../lib/gate-plan.ts";
 import { GateStepRunner, stepConcurrencyLimit } from "../lib/gate-runner.ts";
+import { reportGate } from "../lib/gate-times.ts";
 import { relatedTestCommand } from "../lib/gate-test-selection.ts";
 import { passedOnTree, recordPassed } from "../lib/green-steps.ts";
 import { help } from "../lib/help.ts";
@@ -279,7 +280,7 @@ const localGroups = (config.check ?? []).map((entry) =>
 );
 localGroups.unshift([...full].filter(([name]) => !entries.includes(name) && runs(name)));
 // The hooks after a raise skip the steps its gate passed on the same tree.
-const { memo, fresh } = passedOnTree(root, [sharedSteps, ...localGroups], { env, sync });
+const { memo, fresh, passed } = passedOnTree(root, [sharedSteps, ...localGroups], { env, sync });
 const [freshShared = [], ...freshGroups] = fresh;
 const quick = (name: string) => name !== "test" && name !== "catalog";
 const order = unplacedShared.map(([name]) => name);
@@ -312,8 +313,13 @@ for (const steps of freshGroups) {
   ok = await runner.runParallel(steps);
 }
 recordPassed(memo, runner.results, ok && !scopedPaths);
-const red = order.filter((name) => runner.results.some((r) => r.name === name && r.code));
-console.error(
-  `[scaffolding] ${ok ? "passed" : "failed"} in ${((performance.now() - started) / 1000).toFixed(1)} s${red.length ? `: ${red.join(", ")}` : ""}`,
-);
+reportGate(root, runner, {
+  order,
+  mode: changed ? "changed" : noBrowser ? "no-browser" : "full",
+  load,
+  cores,
+  ok,
+  ms: performance.now() - started,
+  passedOnTree: passed,
+});
 process.exit(ok ? 0 : 1);

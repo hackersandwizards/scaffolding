@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
-import { committedTree, greenSteps, WHOLE_GATE } from "../lib/green-steps.ts";
+import { greenSteps, stagedTree, WHOLE_GATE } from "../lib/green-steps.ts";
 import { renderGuides } from "../lib/guides.ts";
 import { help } from "../lib/help.ts";
 import {
@@ -60,7 +60,7 @@ if (scan.error)
 if (scan.status !== 0) process.exit(1);
 
 const root = repoRoot();
-if (greenSteps(root, committedTree(root)).has(WHOLE_GATE)) {
+if (greenSteps(root, stagedTree(root)).has(WHOLE_GATE)) {
   console.error("[check:staged] the gate passed on this tree, so its staged checks are skipped");
   process.exit(0);
 }

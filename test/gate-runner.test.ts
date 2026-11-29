@@ -162,3 +162,35 @@ test("GateStepRunner.installSignalHandlers reports running steps and re-raises S
     terminateProcessGroup(pid);
   }
 });
+
+test("GateStepRunner.runOrdered stops the slow steps once a quick step fails, and starts none after it", async () => {
+  const lines: string[] = [];
+  const writeSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+  const errorSpy = vi.spyOn(console, "error").mockImplementation((line: string) => {
+    lines.push(line);
+  });
+  try {
+    const runner = new GateStepRunner(process.cwd(), process.env, Infinity);
+    const begun = performance.now();
+    const ok = await runner.runOrdered(
+      [
+        ["quick", "sleep 0.2; exit 1"],
+        ["other", "sleep 0.4"],
+        ["slow", "sleep 30"],
+        ["later", "true"],
+      ],
+      { later: "quick" },
+      new Set(["quick", "other"]),
+    );
+    expect(ok).toBe(false);
+    expect(performance.now() - begun).toBeLessThan(10_000);
+    expect([...runner.stopped].sort()).toEqual(["later", "slow"]);
+    expect(runner.results.find((r) => r.name === "other")?.code).toBe(0);
+    expect(lines).toContain(
+      "[scaffolding] stopped slow: quick failed first. Fix quick, then rerun the same scaffolding check, which runs slow again.",
+    );
+  } finally {
+    writeSpy.mockRestore();
+    errorSpy.mockRestore();
+  }
+});

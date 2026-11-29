@@ -1,6 +1,6 @@
 {
   "name": "@hackersandwizards/scaffolding",
-  "version": "5.51.0",
+  "version": "5.52.0",
   "description": "Repository skeleton, gate commands, shared configs and the catalog shell: scaffold, scaffolding check, check-structure, check-confidential, check-staged, check-pins, check-lock, chrome-mcp, raise-pins, raise-all, and the catalog preset.",
   "keywords": [
     "astro-component"
@@ -134,8 +134,33 @@
       },
       {
         "check": "coupling",
-        "path": "test/checks.test.ts",
+        "path": "test/checks-catalog.test.ts",
+        "reason": "planted catalog fixtures: relative imports out of a fixture folder and installed brand paths the catalog tests feed to the preset"
+      },
+      {
+        "check": "coupling",
+        "path": "test/checks-commands.test.ts",
+        "reason": "planted installed packages the raise-pins fixtures write and read"
+      },
+      {
+        "check": "coupling",
+        "path": "test/checks-fixture.ts",
+        "reason": "the shared helpers' planted installed-package paths for the check fixtures"
+      },
+      {
+        "check": "coupling",
+        "path": "test/checks-gate.test.ts",
+        "reason": "planted relative imports out of the fixture repository that the gate's changed-path tests feed to it"
+      },
+      {
+        "check": "coupling",
+        "path": "test/checks-scaffold.test.ts",
         "reason": "planted cases the coupling tests feed to the check"
+      },
+      {
+        "check": "coupling",
+        "path": "test/checks-staged.test.ts",
+        "reason": "a planted relative import out of the fixture repository that the check-staged tests feed to it"
       },
       {
         "check": "coupling",
