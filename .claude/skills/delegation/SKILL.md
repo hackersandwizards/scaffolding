@@ -21,7 +21,7 @@ Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `a
 - Launch a delegate only while the 1-minute load (`uptime`) is at or below the core count
   (`getconf _NPROCESSORS_ONLN`): hold up to ten minutes, then launch one alone. A whole gate, a
   browser suite or a load run runs one at a time; while one runs, other work runs only focused
-  tests under `nice -n 15`.
+  tests.
 - The landing branch is the branch finished work reaches: the default branch, unless the
   repository's goal item names a shared branch. Each commit merges into it within the hour after its
   review passes, and no lane starts whose result would then wait on another branch. The session

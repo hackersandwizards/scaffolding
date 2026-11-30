@@ -166,7 +166,7 @@ function ciPins(dir: string): Pin[] {
     }));
     return [
       ...actions,
-      ...imagePins(file, /(?:image|container):\s*(?:\n\s*name:\s*)?["']?([^\s"'{}$]+)["']?/g),
+      ...imagePins(file, /(?:image|container):[ \t]*(?:\n\s*name:[ \t]*)?["']?([^\s"'{}$]+)["']?/g),
       ...imagePins(file, /^\s*name:\s*["']?([^\s"'{}$]+:[^\s"']+)["']?\s*$/gm),
       ...tools,
     ];

@@ -29,9 +29,11 @@ export function outdated(pin: string, newest: string) {
   return !!p && !!n && newer(n.slice(0, p.length), p);
 }
 
-/** A registry that refuses, times out or cannot be reached is a pin left unread. */
+/** A registry that refuses, times out, is out of reach or answers without JSON leaves a pin unread. */
 const unreachable = (error: unknown) =>
-  error instanceof TypeError || (error instanceof DOMException && error.name === "TimeoutError");
+  error instanceof TypeError ||
+  error instanceof SyntaxError ||
+  (error instanceof DOMException && error.name === "TimeoutError");
 
 const cache = new Map<string, Promise<string | undefined>>();
 const once = (key: string, read: () => Promise<string | undefined>) => {

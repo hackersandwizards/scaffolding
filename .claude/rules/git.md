@@ -31,8 +31,8 @@ description names.
   principal pushes once it has read the commit.
   A check's exit status decides the commit and push: chain them with `&&`
   (`<check> > <log> 2>&1 && git commit -- <paths>`), never behind `;` or a pipe, which go past a
-  red check. Before a commit that is the repository's check for the changed paths where it offers
-  one, else the focused checks of the touched files. The whole gate runs once per code batch the
+  red check. The check before a commit is the repository's check for the changed paths where it
+  offers one, else the focused checks of the touched files. The whole gate runs once per code batch the
   session lands, and never before a push whose pre-push hook runs it.
   Stay on the current branch unless the user asks for another. In a cloud session
   (`CLAUDE_CODE_REMOTE=true`), commit and push to `main` as on the Mac, whatever branch the
