@@ -208,7 +208,7 @@ finding against its own line, to correct or revert.
 
 ## 6. Report
 
-Re-run the marker scan first: an hourly routine fires mid-run and changes the corpus. Then: runs reviewed, unattended and attended apart, scheduled runs per runner (Claude Desktop, T3)
+Re-run the marker scan first: an hourly routine fires mid-run and changes the corpus. Then: runs reviewed, unattended and attended apart, scheduled runs per runner (T3, and Claude Desktop where the window reaches its old transcripts)
 and missed ones, how many unattended ones a person
 took over, counts of A, B and C, and the
 commits with the finding each one carries. B findings are the closing questions. `12 reviewed, 0 grade-A, 0 commits`

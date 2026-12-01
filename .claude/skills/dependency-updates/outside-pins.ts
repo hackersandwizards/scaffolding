@@ -33,7 +33,7 @@ const readText = (path: string) => readFileSync(path, "utf8");
 const present = (dir: string, names: string[]) =>
   names.map((name) => join(dir, name)).filter((path) => existsSync(path));
 
-/** Checkouts of ours, as raise-all finds them: .git a directory, at most three levels down. */
+/** Checkouts of ours: .git a directory, at most three levels down, with or without a package.json. */
 function checkouts(dir: string, depth: number): string[] {
   const dotGit = join(dir, ".git");
   if (existsSync(dotGit) && statSync(dotGit).isDirectory()) {
@@ -59,7 +59,6 @@ function filesMatching(dir: string, match: RegExp, depth = 4): string[] {
   });
 }
 
-/** packageManager in package.json. */
 function packageManagerPins(dir: string): Pin[] {
   return present(dir, ["package.json"]).flatMap((file) => {
     const pkg = JSON.parse(readText(file)) as { packageManager?: string };
@@ -70,7 +69,6 @@ function packageManagerPins(dir: string): Pin[] {
 }
 
 const GIT_SPEC = /^(?:git\+)?((?:https|ssh|git):\/\/[^#]+|github:[^#]+)#(?:semver:)?(.+)$/;
-/** Git dependencies of others in package.json, pinned to a version tag. */
 function gitDependencyPins(dir: string): Pin[] {
   return present(dir, ["package.json"]).flatMap((file) => {
     const pkg = JSON.parse(readText(file)) as Record<string, Record<string, string> | undefined>;
@@ -86,7 +84,6 @@ function gitDependencyPins(dir: string): Pin[] {
   });
 }
 
-/** The language version files: .nvmrc, .node-version, .python-version, rust-toolchain.toml. */
 function languagePins(dir: string): Pin[] {
   const node = present(dir, [".nvmrc", ".node-version"]).map((file) => ({
     kind: "node",
@@ -107,7 +104,6 @@ function languagePins(dir: string): Pin[] {
   return [...node, ...python, ...rust];
 }
 
-/** The tools .tool-versions and the [tools] table of mise.toml pin. */
 function toolPins(dir: string): Pin[] {
   const asdf = present(dir, [".tool-versions"]).flatMap((file) =>
     readText(file)
@@ -140,7 +136,6 @@ function imagePins(file: string, pattern: RegExp): Pin[] {
   });
 }
 
-/** Actions, images and npm tools pinned inside GitHub and GitLab CI files. */
 function ciPins(dir: string): Pin[] {
   const ci = [
     ...filesMatching(join(dir, ".github"), /\.ya?ml$/),
@@ -166,14 +161,13 @@ function ciPins(dir: string): Pin[] {
     }));
     return [
       ...actions,
-      ...imagePins(file, /(?:image|container):[ \t]*(?:\n\s*name:[ \t]*)?["']?([^\s"'{}$]+)["']?/g),
+      ...imagePins(file, /(?:image|container):[ \t]*["']?([^\s"'{}$]+)["']?/g),
       ...imagePins(file, /^\s*name:\s*["']?([^\s"'{}$]+:[^\s"']+)["']?\s*$/gm),
       ...tools,
     ];
   });
 }
 
-/** The FROM images of Dockerfiles and Containerfiles. */
 const dockerfilePins = (dir: string) =>
   filesMatching(dir, /^Dockerfile|\.Dockerfile$|^Containerfile/).flatMap((file) =>
     imagePins(file, /^FROM\s+(?:--platform=\S+\s+)?(\S+)/gim),

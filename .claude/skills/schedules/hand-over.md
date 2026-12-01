@@ -20,9 +20,8 @@ each scratch path the report lists outside it by its literal path. Where the del
 stopped before reporting, your report says so and names the last step its transcript reached.
 
 To wait: the Agent call returns a launch result at once, and the report arrives later as a task
-notification. Do not end your turn before it arrives: while your turn is open the scheduler holds the
-task's next run (Claude Desktop skips it, T3 queues it). Once it ends, Claude Desktop starts the
-next run beside the delegate, and in T3 the delegate can no longer start a child thread
+notification. Do not end your turn before it arrives: while your turn is open T3 queues the task's
+next run, and once it ends the delegate can no longer start a child thread
 (`Parent run ... is not active`). T3's `t3_background_wait` takes no subagent's id. Take the
 `output_file` path from the launch result and run this foreground Bash command with
 `timeout: 600000`:
