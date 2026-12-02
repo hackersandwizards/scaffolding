@@ -162,7 +162,10 @@ function ciPins(dir: string): Pin[] {
     return [
       ...actions,
       ...imagePins(file, /(?:image|container):[ \t]*["']?([^\s"'{}$]+)["']?/g),
-      ...imagePins(file, /^\s*name:\s*["']?([^\s"'{}$]+:[^\s"']+)["']?\s*$/gm),
+      ...imagePins(
+        file,
+        /^\s*name:[ \t]*["']?([^\s"'{}$]+:[^\s"']+)["']?(?:[ \t]+#[^\r\n]*)?[ \t]*$/gm,
+      ),
       ...tools,
     ];
   });
