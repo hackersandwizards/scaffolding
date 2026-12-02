@@ -73,10 +73,10 @@ const { Plugins } = (await import(new URL("../plugins.js", knipDist).href)) as {
   Plugins: Record<SuppliedPlugin, { config: string[] }>;
 };
 const { _glob: globKnipConfigs } = (await import(new URL("../util/glob.js", knipDist).href)) as {
-  _glob(options: { cwd: string; patterns: string[]; gitignore: boolean }): Promise<string[]>;
+  _glob(options: { cwd: string; patterns: string[]; gitignore: boolean }): Set<string>;
 };
 
-async function enableSuppliedKnipPlugins({ cwd, parsedConfig }: MainOptions) {
+function enableSuppliedKnipPlugins({ cwd, parsedConfig }: MainOptions) {
   const pkg = readPackage(cwd);
   if (!pinsPackage(pkg, "@hackersandwizards/scaffolding")) return;
 
@@ -85,8 +85,8 @@ async function enableSuppliedKnipPlugins({ cwd, parsedConfig }: MainOptions) {
     if (config[name] !== undefined || parsedConfig[name] !== undefined) continue;
     const key = suppliedPlugins[name];
     const patterns = Plugins[name].config.filter((pattern) => !pattern.startsWith("package."));
-    const files = await globKnipConfigs({ cwd, patterns, gitignore: false });
-    if (files.length || (key && pkg[key] !== undefined)) config[name] = true;
+    const files = globKnipConfigs({ cwd, patterns, gitignore: false });
+    if (files.size || (key && pkg[key] !== undefined)) config[name] = true;
   }
 }
 
@@ -151,7 +151,7 @@ export async function runKnipAudit(
       entryDependencies: new Map<string, Set<string>>(),
       pathWorkspaceDirs: [],
     };
-  await enableSuppliedKnipPlugins(options);
+  enableSuppliedKnipPlugins(options);
   const { results, session } = await run(options);
   if (!session) throw new Error("Knip did not return an analysis session");
   const toolEntries = new Set([
