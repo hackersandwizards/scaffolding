@@ -38,6 +38,8 @@ Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `a
   skill's `SKILL.md` file.
 - Prefix every scratch file with its run: delegates share the scratchpad, and a resume guard adopts
   another run's files. Never delete scratch by a glob while a delegate runs.
+- A brief that forbids opening a folder also excludes it from every content search (`git grep`,
+  `rg`) by pathspec or glob: a repository-wide search reads it otherwise.
 - A brief's stop condition names which hits count: the consumer's tracked source
   (`git -C <repo> grep`), never reports or build output.
 - Prod a quiet agent with SendMessage; never spawn a replacement. Where it is gone for good, do its
