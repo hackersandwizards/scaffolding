@@ -166,18 +166,22 @@ esac
       expect(subject(dir)).toBe("deps: raise ext 1.0.0 -> 2.0.0");
     });
 
-    const oneCheckout = () => {
+    const oneCheckout = (manager: "bun" | "npm" = "bun") => {
       const root = temp();
       const base = join(root, "hackersandwizards");
       mkdirSync(base);
       const origin = join(base, "plain.git");
       sh(base, ["init", "-q", "--bare", "-b", "main", origin]);
       mkdirSync(join(root, "area", "plain"), { recursive: true });
-      const pkg = { name: "plain", private: true, scripts: { check: "true" } };
+      const pkg = {
+        name: "plain",
+        private: true,
+        scripts: manager === "bun" ? { check: "true" } : { test: "false" },
+      };
       const dir = repo(
         {
           "package.json": `${JSON.stringify({ ...pkg, dependencies: { ext: "1.0.0" } }, null, 2)}\n`,
-          "bun.lock": "{}\n",
+          [manager === "bun" ? "bun.lock" : "package-lock.json"]: "{}\n",
         },
         true,
         join(root, "area", "plain"),
@@ -199,6 +203,45 @@ esac
         );
         const pushed = sh(dir, ["log", "-1", "--format=%s", "origin/main"]).stdout.toString();
         expect(pushed.trim()).toBe("deps: raise ext 1.0.0 -> 2.0.0");
+      },
+      limit(60_000),
+    );
+
+    test(
+      "raise-all --external preserves the log when npm ci removes node_modules",
+      () => {
+        const { root, dir } = oneCheckout("npm");
+        const npm = join(stubs, "npm");
+        writeFileSync(
+          npm,
+          `#!/bin/sh
+case "$1 $2" in
+  "ci ")
+    echo "npm ci: before deletion"
+    "${process.execPath}" -e 'require("node:fs").rmSync("node_modules", { recursive: true, force: true })' &&
+      mkdir node_modules
+    ;;
+  "outdated --json") echo '{}' ;;
+  "audit fix") echo '{"lockfileVersion":3}' > package-lock.json ;;
+  "audit --audit-level=high") ;;
+  "run test") echo "npm test: failed" >&2; exit 1 ;;
+  *) exit 2 ;;
+esac
+`,
+          { mode: 0o755 },
+        );
+        const env = { ...identity, PATH: `${stubs}:${process.env.PATH}` };
+        const out = run(root, [bin("raise-all"), "--external", "--root", root], env);
+        const logPath = join(dir, "node_modules/.cache/scaffolding/raise-all.log");
+        expect(out.code, out.out).toBe(1);
+        const red = out.out.split("\n").find((line) => line.startsWith("[raise-all] area/plain:"));
+        expect(red).toMatch(/red \(changed\) in \d+ s, reset to HEAD; log /);
+        expect(red).toContain(logPath);
+        expect(existsSync(logPath), red).toBe(true);
+        const log = readFileSync(logPath, "utf8");
+        expect(log).toMatch(
+          /npm ci: before deletion[\s\S]*npm test: failed[\s\S]*npm ci: before deletion[\s\S]*\[raise-pins\] reset to HEAD/,
+        );
       },
       limit(60_000),
     );

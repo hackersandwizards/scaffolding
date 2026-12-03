@@ -1,9 +1,11 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, openSync, readdirSync, statSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { open } from "node:fs/promises";
 import { availableParallelism, loadavg } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { changedSpecs, frozenInstall, managerOf } from "../lib/external-raise.ts";
 import { gateDepth, skeletonPaths, type GateDepth } from "../lib/gate-depth.ts";
 import { help } from "../lib/help.ts";
@@ -207,12 +209,24 @@ async function raise(dir: string, plan: Awaited<ReturnType<typeof prepare>>): Pr
   if ("blocked" in plan) return row("blocked", plan.blocked);
   const { main, tags, depth, release } = plan;
   if (!tags.length) return row("current", "");
-  mkdirSync(join(dir, "node_modules/.cache/scaffolding"), { recursive: true });
-  const logPath = join(dir, "node_modules/.cache/scaffolding/raise-all.log");
-  const log = openSync(logPath, "w");
-  const head = gitOut(dir, ["rev-parse", "HEAD"]);
-  const raised = await raiseIn(dir, log);
-  const push = await pushCommitted({ dir, main, log, head });
+  const logDir = join(dir, "node_modules/.cache/scaffolding");
+  mkdirSync(logDir, { recursive: true });
+  const logPath = join(logDir, "raise-all.log");
+  const log = await open(logPath, "w+");
+  let raised: Awaited<ReturnType<typeof raiseIn>>;
+  let push: Push;
+  try {
+    const head = gitOut(dir, ["rev-parse", "HEAD"]);
+    raised = await raiseIn(dir, log.fd);
+    push = await pushCommitted({ dir, main, log: log.fd, head });
+    // npm ci can unlink the log while child processes still write to its descriptor.
+    if (!existsSync(logPath)) {
+      mkdirSync(logDir, { recursive: true });
+      await pipeline(log.createReadStream({ start: 0 }), createWriteStream(logPath));
+    }
+  } finally {
+    await log.close();
+  }
   if (push === "refused") return row("blocked", `committed, push refused (log ${logPath})`, depth);
   const { verdict, note } = verdictOf(raised, push, logPath);
   if (verdict === "red") return row(verdict, note, depth);
