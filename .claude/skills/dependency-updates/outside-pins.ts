@@ -163,7 +163,7 @@ function ciPins(dir: string): Pin[] {
       ...actions,
       ...imagePins(
         file,
-        /(?:^[ \t]*(?:-[ \t]+)?|[{,][ \t]*)(?:image|container):[ \t]*["']?([^\s"'{}$]+)["']?/gm,
+        /(?:^[ \t]*(?:-[ \t]+)?|[{,][ \t]*)(?:image|container):[ \t]*["']?([^\s"'{}$,]+)["']?/gm,
       ),
       ...imagePins(
         file,

@@ -62,6 +62,9 @@ Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `a
   expectation the run changed, each with its old and new value and the reason. One a review finds
   unlisted is a finding, whatever the suite reports. It also asks that each test the run adds is
   seen red once, the red line quoted.
+- A brief whose delegate calls a client's live interface says: one request at a time, read-only,
+  a pause between calls, no retry loop, stop at the first error; a call that writes waits for the
+  person's go.
 - Before launching on a brief built from a template or a script, search the written file for
   unfilled placeholders (`{name}`, `$VAR`) and empty paths: the delegate improvises a value for
   each, and parallel delegates improvise the same one.
