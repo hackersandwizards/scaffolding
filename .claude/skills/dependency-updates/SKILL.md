@@ -25,7 +25,10 @@ red, blocked or advisory.
    Leave our own `@hackersandwizards/*` pins to "Pins only". Package managers do not report a newer
    tag of any other git dependency (`git+ssh://…#vX`): read the newest tag with
    `git ls-remote --tags <url>` and raise the pin to it. A pin written as a commit with the tag as a trailing comment keeps that form: take
-   the tag's commit from `ls-remote` (its `^{}` line where annotated) and update the comment. Clear every open security advisory, replacing a dependency no release fixes. In a bun repository `bun audit --audit-level=high` lists them; it needs the registry, and a failed call exits 1 like a finding, so read its output before calling a repository clean.
+   the tag's commit from `ls-remote` (its `^{}` line where annotated) and update the comment. A
+   Terraform provider is raised with `terraform providers lock` naming every platform the lock held
+   and the CI runner's: `init -upgrade` writes the `h1:` hash for this Mac alone, and a CI
+   `init -lockfile=readonly` on Linux then fails. Clear every open security advisory, replacing a dependency no release fixes. In a bun repository `bun audit --audit-level=high` lists them; it needs the registry, and a failed call exits 1 like a finding, so read its output before calling a repository clean.
 2. Fix what the updates break until the checks the repository's `CLAUDE.md` names are green. Roll
    back only an update you cannot make green.
 3. Commit the paths the update changed as one commit and push it. Nothing changed means no commit.
