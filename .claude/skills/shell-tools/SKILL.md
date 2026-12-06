@@ -56,7 +56,9 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives, compressed
   Run a command in the foreground wherever its timeout allows. Only a process that must outlive
   the turn goes through `launchctl submit`, writes its output to a log file the run reads for its
   result, exports the real tool paths at its top (launchd's PATH is bare, so `mise` shims are
-  missing) and ends with `launchctl remove <label>`, or launchd restarts it when it exits.
+  missing) and ends with `launchctl remove <label>`, or launchd restarts it when it exits. A server
+  the person uses during an attended session is no such process: start it in the background and
+  stop it by its PID when they are done, never as a launchd job.
 - Where Docker runs on OrbStack and a run needs it, start it with `orb start` and say so, without
   asking; stop it only where your run started it and nothing else uses it.
 
@@ -86,7 +88,7 @@ drops the rest of the command line, and `:r` right after a variable is a modifie
 loses its `r`). Quote separators and write `${var}:`. An unmatched glob fails its own command with
 `no matches found`: quote every glob a command receives as an argument (`--include='*.ts'`), and
 list files with `command ls <dir> | command grep` rather than a bare pattern that may match
-nothing. A function named like an alias of the shell snapshot (`g`, `c`, `t`) fails to parse
+nothing. A function named like an alias of the shell snapshot (`b`, `c`, `e`, `g`, `j`, `t`) fails to parse
 with `defining function based on alias`, and one named `G`, a global alias for `| grep`, fails with
 `parse error near '|'`: give a function a name no alias holds.
 `path`, `fpath`, `cdpath` and `manpath` are tied to their uppercase variables, so a loop variable

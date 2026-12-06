@@ -32,7 +32,11 @@ Never enter a password and never sign in: the person signs in.
 
 - **Claude Desktop:** the person signs in in Desktop's Browser pane.
 - **T3:** an agent opens the site with `preview_open`, and the person takes control of that tab in
-  T3 and signs in there. Later threads of the same T3 service get that login. A login in the T3
+  T3 and signs in there. Later threads of the same T3 service get that login. A sign-in popup,
+  such as Sign in with Google, opens in a tab the panel never shows: before the person clicks, run
+  `preview_evaluate` with `window.open = u => { location.href = u; return null; }` on their tab and
+  tell them not to reload it; a popup already open shows in `preview_status`: load its URL into
+  their tab with `preview_open` and close it with `t3_preview_close`. A login in the T3
   app's own browser panel lands in the desktop app's profile, never the server browser's.
 
 A job that needs a displayed pane, such as a native macOS file panel, is a Claude Desktop job: T3's

@@ -138,10 +138,8 @@ timed event>`.
    Check: where `curl -s http://admin.localhost:4329/` answers, the page lists the item. A batch
    that changes an asset an item's images show, such as a logo, colour or lockup, re-renders those
    images in that batch.
-8. Every message the person types shows them reading now, one that says they are going away again
-   included: in that turn, put the open `decision` items to them in one AskUserQuestion call, options
-   read from the item, and report the rest
-   from the items, all ordered by what each costs if missed.
+8. The questions you put at each message the person types are the open `decision` items, options
+   read from the item; report the rest from the items, all ordered by what each costs if missed.
 
 ## While the person is away
 

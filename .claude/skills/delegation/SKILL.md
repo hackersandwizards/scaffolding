@@ -19,7 +19,8 @@ Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `a
 ## Running a delegate
 
 - Launch a delegate only while the 1-minute load (`uptime`) is at or below the core count
-  (`getconf _NPROCESSORS_ONLN`): hold up to ten minutes, then launch one alone. A whole gate, a
+  (`getconf _NPROCESSORS_ONLN`): hold up to ten minutes, then launch anyway, one delegate at a time. High load delays a delegate,
+  never cancels its step. A whole gate, a
   browser suite or a load run runs one at a time; while one runs, other work runs only focused
   tests.
 - The landing branch is the branch finished work reaches: the default branch, unless the
