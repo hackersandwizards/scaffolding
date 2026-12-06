@@ -10,6 +10,17 @@ export function signalTimedGroup(child: Pick<ChildProcess, "pid">, signal: NodeJ
   }
 }
 
+function forwardTimedSignals(stop: (signal: NodeJS.Signals) => void) {
+  const handlers = SIGNALS.map((signal) => {
+    const forward = () => stop(signal);
+    process.on(signal, forward);
+    return { signal, forward };
+  });
+  return () => {
+    for (const { signal, forward } of handlers) process.off(signal, forward);
+  };
+}
+
 export async function runTimed(
   [command, ...args]: [string, ...string[]],
   {
@@ -18,22 +29,20 @@ export async function runTimed(
     graceMs = 10_000,
     timeoutMessage,
     env,
+    onTimeout,
   }: {
     name: string;
     limitMs: number;
     graceMs?: number;
     timeoutMessage: string;
     env?: NodeJS.ProcessEnv;
+    onTimeout?: () => Promise<void>;
   },
 ): Promise<number> {
   // Signal the subprocess workers as well as the child.
   const child = spawn(command, args, { detached: true, stdio: "inherit", env });
   const stop = (signal: NodeJS.Signals) => signalTimedGroup(child, signal);
-  const handlers = SIGNALS.map((signal) => {
-    const forward = () => stop(signal);
-    process.on(signal, forward);
-    return { signal, forward };
-  });
+  const stopForwarding = forwardTimedSignals(stop);
   let timedOut = false;
   let killTimer: ReturnType<typeof setTimeout> | undefined;
   const timer = setTimeout(() => {
@@ -42,12 +51,12 @@ export async function runTimed(
     killTimer = setTimeout(() => stop("SIGKILL"), graceMs).unref();
     console.error(timeoutMessage);
   }, limitMs);
+  let code: number | null;
   try {
-    const code = await new Promise<number | null>((resolve, reject) => {
+    code = await new Promise<number | null>((resolve, reject) => {
       child.once("exit", resolve);
       child.once("error", reject);
     });
-    return timedOut ? 124 : (code ?? 1);
   } catch (error) {
     console.error(
       `[${name}] Could not start ${command}. Use the error below to correct the executable path or its permissions.`,
@@ -57,6 +66,9 @@ export async function runTimed(
   } finally {
     clearTimeout(timer);
     clearTimeout(killTimer);
-    for (const { signal, forward } of handlers) process.off(signal, forward);
+    stopForwarding();
   }
+  if (!timedOut) return code ?? 1;
+  await onTimeout?.();
+  return 124;
 }

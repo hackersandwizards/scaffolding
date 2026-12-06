@@ -8,6 +8,7 @@ export function eslintIgnorePatterns(root) {
     "coverage/**",
     "**/dist/**",
     "**/.astro/**",
+    ".stryker-tmp/**",
     ...eslintToolIgnorePatterns,
     ...submodulePaths(root).map((path) => `${path}/**`),
   ];

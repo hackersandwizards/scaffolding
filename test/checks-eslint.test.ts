@@ -18,6 +18,7 @@ import { runOxlint, oxlintFiles } from "../lib/oxlint.ts";
 import { jsonObject } from "../lib/repo.ts";
 import { ESLint } from "eslint";
 import { activeSeverity } from "../lib/lint-rule-overlaps.ts";
+import { eslintIgnorePatterns } from "../config/eslint-ignores.js";
 import { testDirectory } from "./test-directory.ts";
 import {
   containingText,
@@ -538,7 +539,10 @@ describe("shared eslint config", () => {
       "src/unused.ts",
     ]);
     const eslint = join(import.meta.dirname, "..", "node_modules", ".bin", "eslint");
-    expect(spawnSync(eslint, ["."], { cwd: dir }).status).toBe(0);
+    expect({
+      status: spawnSync(eslint, ["."], { cwd: dir }).status,
+      ignoresSandbox: eslintIgnorePatterns(dir).includes(".stryker-tmp/**"),
+    }).toEqual({ status: 0, ignoresSandbox: true });
     write(dir, { "outside.ts": "export const a = 1;\n" });
     const outside = check();
     expect({ status: outside.status, stderr: outside.stderr }).toEqual({

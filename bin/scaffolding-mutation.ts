@@ -1,6 +1,8 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
 import { readFileSync, statSync } from "node:fs";
+import { rm } from "node:fs/promises";
+import { resolve } from "node:path";
 import type { MutationTestResult } from "mutation-testing-report-schema";
 import { help } from "../lib/help.ts";
 import { formatMutationSummary } from "../lib/mutation-summary.ts";
@@ -23,10 +25,18 @@ export function runMutation(
   limitMs = 15 * 60_000,
   env?: NodeJS.ProcessEnv,
 ) {
+  const sandbox = resolve(".stryker-tmp");
   return runTimed(command, {
     name: "scaffolding-mutation",
     limitMs,
     env,
+    onTimeout: () =>
+      rm(sandbox, { recursive: true, force: true }).catch((error: unknown) => {
+        console.error(
+          `[scaffolding-mutation] Could not remove ${sandbox} after the timeout.`,
+          error,
+        );
+      }),
     timeoutMessage:
       "Mutation testing reached its 15-minute wall limit. Narrow the run with --mutate <files>.",
   });

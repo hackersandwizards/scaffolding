@@ -34,23 +34,45 @@ const nativeNodePath = process.env.PATH?.split(delimiter)
   })
   .join(delimiter);
 
-test("stops a hung mutation command at the wall limit and tells the caller how to narrow it", async () => {
+test("cleans the sandbox at the wall limit and tells the caller how to narrow the run", async () => {
+  const cwd = process.cwd();
+  const dir = mkdtempSync(join(tmpdir(), "scaffolding-mutation-test-"));
   const stderr = vi.spyOn(console, "error").mockImplementation(() => undefined);
   try {
+    process.chdir(dir);
+    mkdirSync(".stryker-tmp/sandbox-x", { recursive: true });
+    writeFileSync(".stryker-tmp/sandbox-x/file", "sandbox copy");
     expect(await runMutation([process.execPath, "-e", "setInterval(() => {}, 1000)"], 25)).toBe(
       124,
     );
     expect(stderr).toHaveBeenCalledWith(
       expect.stringMatching(/15-minute wall limit.*--mutate <files>/),
     );
+    expect(existsSync(".stryker-tmp")).toBe(false);
   } finally {
     stderr.mockRestore();
+    process.chdir(cwd);
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("returns the mutation command's exit status when it finishes before the limit", async () => {
-  expect(await runMutation([process.execPath, "-e", "process.exit(7)"])).toBe(7);
-});
+test.each([7, 124])(
+  "returns exit status %i and preserves the sandbox when the command finishes before the limit",
+  async (code) => {
+    const cwd = process.cwd();
+    const dir = mkdtempSync(join(tmpdir(), "scaffolding-mutation-test-"));
+    try {
+      process.chdir(dir);
+      mkdirSync(".stryker-tmp/sandbox-x", { recursive: true });
+      writeFileSync(".stryker-tmp/sandbox-x/file", "sandbox copy");
+      expect(await runMutation([process.execPath, "-e", `process.exit(${code})`])).toBe(code);
+      expect(readFileSync(".stryker-tmp/sandbox-x/file", "utf8")).toBe("sandbox copy");
+    } finally {
+      process.chdir(cwd);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  },
+);
 
 test(
   "the shared Stryker and Vitest configs run a consumer property in a Node dry run",
