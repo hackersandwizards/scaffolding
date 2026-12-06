@@ -5,6 +5,7 @@ import {
   rmSync,
   existsSync,
   readdirSync,
+  lstatSync,
   statSync,
   mkdirSync,
   mkdtempSync,
@@ -32,7 +33,30 @@ export const member = (value: unknown, ...path: (string | number)[]): unknown =>
 export const bin = (name: string) => join(import.meta.dirname, "..", "bin", `${name}.ts`);
 export const PREVIEW = 'ASTRO_PREVIEW_BACKGROUND=1 bun --bun astro preview --root "$PWD/catalog"';
 export const made: string[] = [];
-export const removeFixture = (dir: string) => rmSync(dir, { recursive: true, force: true });
+function restoreFixturePermissions(dir: string): void {
+  try {
+    chmodSync(dir, 0o700);
+    for (const entry of readdirSync(dir, { withFileTypes: true }))
+      if (entry.isDirectory()) restoreFixturePermissions(join(dir, entry.name));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
+}
+
+export function removeFixture(dir: string): void {
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    // Bun can report ENOTEMPTY after failing to remove files in a read-only directory.
+    if (code !== "EACCES" && code !== "EPERM" && code !== "ENOTEMPTY") throw error;
+    const entry = lstatSync(dir, { throwIfNoEntry: false });
+    if (!entry) return;
+    if (!entry.isDirectory()) throw error;
+    restoreFixturePermissions(dir);
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 export const cache = join(import.meta.dirname, "..", "node_modules", ".cache", "scaffolding");
 // A stopped run skips afterAll: the next run removes its folders once an hour old, so a run still
@@ -42,8 +66,7 @@ export function sweepFixtures(root: string) {
     if (name.startsWith("scaffolding-test-"))
       try {
         const dir = join(root, name);
-        if (Date.now() - statSync(dir).mtimeMs > 3_600_000)
-          rmSync(dir, { recursive: true, force: true });
+        if (Date.now() - statSync(dir).mtimeMs > 3_600_000) removeFixture(dir);
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }

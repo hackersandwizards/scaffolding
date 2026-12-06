@@ -1,6 +1,6 @@
 {
   "name": "@hackersandwizards/scaffolding",
-  "version": "5.54.8",
+  "version": "5.54.9",
   "description": "Repository skeleton, gate commands, shared configs and the catalog shell: scaffold, scaffolding check, check-structure, check-confidential, check-staged, check-pins, check-lock, chrome-mcp, raise-pins, raise-all, and the catalog preset.",
   "keywords": [
     "astro-component"
@@ -206,7 +206,7 @@
     "globals": "17.15.0",
     "jscpd": "5.4.3",
     "jsonc-parser": "3.3.1",
-    "knip": "6.51.1",
+    "knip": "6.52.0",
     "markdownlint-cli2": "0.24.2",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
@@ -217,7 +217,6 @@
     "typescript-eslint": "8.74.0",
     "vitest": "5.1.2"
   },
-  "prettier": "./config/prettier.js",
   "overrides": {
     "katex": "0.19.1",
     "minimatch": "11.0.10",

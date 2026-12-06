@@ -18,11 +18,29 @@ import {
   parsePdfImagePages,
   unzipArchive,
 } from "./confidential-archive.ts";
+import { CONFIDENTIAL_DICTIONARY, readConfidentialDictionary } from "./confidential-input.ts";
 import type { Finding } from "./repo.ts";
 
 export type BinaryFile = { where: string; data: Buffer };
 export type BinaryReportHandler = (where: string, entry: string, message: string) => void;
 type PendingImage = { file: string; where: string; entry: string; why: string };
+type ReadText = { text?: string; ocr?: string };
+
+function joinOcrWordFragments(text: string, dictionary: ReadonlySet<string>): string {
+  const pairs = /(?<![\p{L}\p{M}\p{N}_])(\p{Lu}+)[\t\p{Zs}]+(?=(\p{Lu}+)(?![\p{L}\p{M}\p{N}_]))/gu;
+  let joined = "";
+  let end = 0;
+  for (const match of text.matchAll(pairs)) {
+    const [prefix, first, second] = match;
+    if (match.index < end) continue;
+    const word = (first + second).toLowerCase();
+    if (!dictionary.has(word) && !(word.endsWith("s") && dictionary.has(word.slice(0, -1))))
+      continue;
+    joined += text.slice(end, match.index) + first + second;
+    end = match.index + prefix.length + second.length;
+  }
+  return joined + text.slice(end);
+}
 
 // A review page's images may sit under docs/agent-work once read clean. A CI audit reads none, so
 // there they stay refused rather than pass unread.
@@ -56,7 +74,7 @@ export function computeReaderCachePaths(
   cacheDir: string,
   sourcePaths: readonly string[],
 ): string[] {
-  const reader = createHash("sha256").update("reader-cache-v2\0");
+  const reader = createHash("sha256").update("reader-cache-v3\0");
   for (const source of sourcePaths) reader.update(readFileSync(source)).update("\0");
   return files.map(({ where, data }) => {
     const digest = reader.copy().update(where).update("\0").update(data).digest("hex");
@@ -178,7 +196,7 @@ export class BinaryContentScanner {
   private readonly cacheDir: string;
   private readonly onRefuse: BinaryReportHandler;
   private readonly onMissingTool: BinaryReportHandler;
-  private readonly texts = new Map<string, string>();
+  private readonly texts = new Map<string, ReadText>();
   private readonly images: PendingImage[] = [];
   // Only a file read whole is kept as read: one not read is tried again.
   private readonly unread = new Set<string>();
@@ -191,8 +209,10 @@ export class BinaryContentScanner {
     this.onMissingTool = onMissingTool;
   }
 
-  appendText(where: string, text: string): void {
-    this.texts.set(where, `${this.texts.get(where) ?? ""}\n${text}`);
+  appendText(where: string, text: string, kind: keyof ReadText = "text"): void {
+    const read = this.texts.get(where) ?? {};
+    read[kind] = `${read[kind] ?? ""}\n${text}`;
+    this.texts.set(where, read);
   }
 
   refuse(where: string, entry: string, message: string): void {
@@ -226,12 +246,20 @@ export class BinaryContentScanner {
       const kept = computeReaderCachePaths(files, this.cacheDir, readerSources);
       files.forEach(({ where, data }, index) =>
         existsSync(kept[index])
-          ? this.appendText(where, readFileSync(kept[index], "utf8"))
+          ? this.texts.set(where, JSON.parse(readFileSync(kept[index], "utf8")) as ReadText)
           : new FileContentReader(this, where).read(where, data),
       );
       this.applyOcr(ocrSource);
       this.writeReadCache(files, kept);
-      return this.texts;
+      const dictionary = [...this.texts.values()].some(({ ocr }) => ocr?.trim())
+        ? readConfidentialDictionary(CONFIDENTIAL_DICTIONARY)
+        : undefined;
+      return new Map(
+        [...this.texts].map(([where, { text = "", ocr = "" }]) => [
+          where,
+          text + (dictionary ? joinOcrWordFragments(ocr, dictionary) : ocr),
+        ]),
+      );
     } finally {
       rmSync(this.scratch, { recursive: true, force: true });
     }
@@ -242,7 +270,7 @@ export class BinaryContentScanner {
     const blocks = this.runOcrBinary(ocr);
     for (const { file, where, entry, why } of this.images) {
       const text = blocks.get(file);
-      if (text !== undefined) this.appendText(where, text);
+      if (text !== undefined) this.appendText(where, text, "ocr");
       else this.markToolMissing(where, entry, why);
     }
   }
@@ -264,7 +292,7 @@ export class BinaryContentScanner {
     files.forEach(({ where }, index) => {
       if (this.unread.has(where) || existsSync(kept[index])) return;
       // Renamed into place, so a killed run leaves no part of a text that later reads as whole.
-      writeFileSync(`${kept[index]}.${process.pid}`, this.texts.get(where) ?? "");
+      writeFileSync(`${kept[index]}.${process.pid}`, JSON.stringify(this.texts.get(where) ?? {}));
       renameSync(`${kept[index]}.${process.pid}`, kept[index]);
     });
   }

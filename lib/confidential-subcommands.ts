@@ -9,7 +9,12 @@ import {
   parsePrepushRefs,
   type PurgedHashList,
 } from "./confidential-git.ts";
-import { parsePurgedList, PurgedListFormatError } from "./confidential-input.ts";
+import {
+  CONFIDENTIAL_DICTIONARY,
+  parsePurgedList,
+  PurgedListFormatError,
+  readConfidentialDictionary,
+} from "./confidential-input.ts";
 import {
   collectPublishedGrams,
   createTermHasher,
@@ -161,7 +166,7 @@ function fetchRemotePurgedList(
 export function buildTermListJson(
   argv: readonly string[],
   stdin: string,
-  dictFile = "/usr/share/dict/words",
+  dictFile = CONFIDENTIAL_DICTIONARY,
 ): CommandResult {
   const neverFlag = argv.includes("--never");
   const neverFile = neverFlag ? (cliFlagValue(argv, "--never") ?? "") : undefined;
@@ -173,13 +178,13 @@ export function buildTermListJson(
   const neverError = neverFile !== undefined ? validateNeverBuildNames(names) : undefined;
   if (neverError) return { stderr: neverError, exitCode: 1 };
   // Without the dictionary every common word on the list would refuse ordinary text everywhere.
-  if (!existsSync(dictFile)) {
+  const dictionary = readConfidentialDictionary(dictFile);
+  if (!dictionary) {
     return {
       stderr: `[check-confidential] no ${dictFile} on this machine: not building. Run \`check-confidential build\` on macOS or install a wordlist package (such as wamerican/words) providing ${dictFile}`,
       exitCode: 1,
     };
   }
-  const dictionary = new Set(readFileSync(dictFile, "utf8").toLowerCase().split("\n"));
   const publicFile = cliFlagValue(argv, "--public");
   const published = publicFile
     ? collectPublishedGrams(readFileSync(publicFile, "utf8"))

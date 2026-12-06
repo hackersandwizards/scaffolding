@@ -1,4 +1,16 @@
+import { readFileSync } from "node:fs";
 import { isObject, isStrings } from "./json.ts";
+
+export const CONFIDENTIAL_DICTIONARY = "/usr/share/dict/words";
+
+export function readConfidentialDictionary(file: string): Set<string> | undefined {
+  try {
+    return new Set(readFileSync(file, "utf8").toLowerCase().split("\n"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return undefined;
+  }
+}
 
 export class PurgedListFormatError extends Error {}
 

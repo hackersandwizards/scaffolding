@@ -140,7 +140,8 @@ test("BinaryContentScanner reuses pre-populated read cache without re-reading ra
     const file = { where: "opaque.bin", data: Buffer.from([0, 1, 2, 3]) };
     const [cachePath] = computeReaderCachePaths([file], dir, [src]);
     mkdirSync(join(dir, "read"), { recursive: true });
-    writeFileSync(cachePath, "cached-text");
+    const cachedText = JSON.stringify({ text: "\ncached-text" });
+    writeFileSync(cachePath, cachedText);
 
     const refused: string[] = [];
     const scanner = new BinaryContentScanner(
@@ -151,7 +152,7 @@ test("BinaryContentScanner reuses pre-populated read cache without re-reading ra
     const texts = scanner.scanAll([file], [src], ocr);
     expect(texts.get("opaque.bin")).toBe("\ncached-text");
     expect(refused).toEqual([]);
-    expect(readFileSync(cachePath, "utf8")).toBe("cached-text");
+    expect(readFileSync(cachePath, "utf8")).toBe(cachedText);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
