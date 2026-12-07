@@ -19,7 +19,7 @@ Runs live in Claude Code transcripts under `~/.claude/projects/<escaped-cwd>/*.j
 object per line, session id in the filename. The window covers this repository's runs: the project
 directories whose escaped path is this checkout or one of its worktrees, and the routines whose
 schedule names this repository as working directory. The argument `all` reads every project
-directory. A T3 thread on Codex or agy,
+directory. A T3 thread on Codex, pi or agy,
 started by hand or as a child of another thread, has no Claude transcript: its record is T3's
 database `~/.t3/userdata/statev2.sqlite`, tables `orchestration_v2_projection_threads` (provider,
 title, `$.lineage.parentThreadId` in `payload_json`), `orchestration_v2_projection_runs` (status
