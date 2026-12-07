@@ -117,9 +117,16 @@ export function* oxlintRestrictionFindings(config: Record<string, unknown>) {
   }
 }
 
+function hasOxlintFormat(args: readonly string[]) {
+  const separator = args.indexOf("--");
+  const flags = separator < 0 ? args : args.slice(0, separator);
+  return flags.some((arg) => arg.startsWith("-f") || arg.startsWith("--format"));
+}
+
 export function runOxlint(root: string, args: string[], capture = false) {
   const manifest = fileURLToPath(import.meta.resolve("oxlint/package.json"));
   const cli = join(dirname(manifest), "bin/oxlint");
+  const format = hasOxlintFormat(args) ? [] : ["-f", "agent"];
   const command = [
     "--no-env-file",
     "--bun",
@@ -127,6 +134,7 @@ export function runOxlint(root: string, args: string[], capture = false) {
     "--disable-nested-config",
     "-c",
     oxlintConfig,
+    ...format,
     ...args,
   ];
   const run = (stdio: "inherit" | ["ignore", number, number]) =>
@@ -268,7 +276,7 @@ if (import.meta.main) {
     await requireTypeScriptProjects(root, oxlintFiles(root, args));
     const options = process.argv.slice(2);
     const command = [...options, ...args];
-    process.exitCode = options.some((arg) => arg.startsWith("-f") || arg.startsWith("--format"))
+    process.exitCode = hasOxlintFormat(options)
       ? (runOxlint(root, command).status ?? 1)
       : runOxlintWithGuides(root, command);
   } catch (error) {

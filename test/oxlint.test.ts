@@ -4,9 +4,11 @@ import { expect, test } from "vitest";
 import {
   importRestrictionGuidance,
   oxlintConfiguration,
+  runOxlint,
   syntaxRestrictionGuidance,
   validateOxlintRuntimeOptions,
 } from "../lib/oxlint.ts";
+import { jsonObject } from "../lib/repo.ts";
 import template from "../template/.oxlintrc.json";
 import { runTool } from "./preloaded-check.ts";
 import { testDirectory } from "./test-directory.ts";
@@ -129,3 +131,26 @@ test.each([[[{ selector: 9 }, { selector: "NewExpression", message: " " }], '"Ne
     ).toEqual([expected]);
   },
 );
+
+test("runOxlint defaults to agent format and keeps an explicit format", () => {
+  using dir = testDirectory();
+  writeFileSync(
+    join(dir.folder, ".oxlintrc.json"),
+    JSON.stringify({ rules: { "no-debugger": "error" } }),
+  );
+  writeFileSync(join(dir.folder, "probe.js"), "debugger;\n");
+  writeFileSync(join(dir.folder, "-f.js"), "debugger;\n");
+
+  const agent = runOxlint(dir.folder, ["probe.js"], true);
+  expect(agent.status).toBe(1);
+  expect(agent.stdout).toMatch(/^probe\.js:1:1: error eslint\(no-debugger\):/m);
+
+  const longFlag = runOxlint(dir.folder, ["--format=json", "probe.js"], true);
+  expect(jsonObject(longFlag.stdout).diagnostics).toHaveLength(1);
+
+  const shortFlag = runOxlint(dir.folder, ["-f", "json", "probe.js"], true);
+  expect(jsonObject(shortFlag.stdout).diagnostics).toHaveLength(1);
+
+  const afterSeparator = runOxlint(dir.folder, ["--", "-f.js"], true);
+  expect(afterSeparator.stdout).toMatch(/^-f\.js:1:1: error eslint\(no-debugger\):/m);
+});

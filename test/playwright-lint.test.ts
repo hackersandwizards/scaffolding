@@ -1,9 +1,9 @@
-import { spawnSync } from "node:child_process";
 import { ESLint } from "eslint";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { lintOverlaps } from "../lib/lint-disjoint.ts";
+import { runOxlint } from "../lib/oxlint.ts";
 import { testDirectory } from "./test-directory.ts";
 
 const playwrightImports = 'import { test, expect } from "@playwright/test";\n\n';
@@ -126,7 +126,6 @@ test("reports a focused test on a Playwright fixture extended in the spec", asyn
   ]);
 });
 
-const lintOxlint = join(import.meta.dirname, "../node_modules/oxlint/bin/oxlint");
 const playwrightOverlapSource = `
 test.describe("feature", () => {
   test.beforeEach(() => { console.log(1); });
@@ -162,13 +161,10 @@ test("the structure check and Oxlint leave Playwright constructs to ESLint", asy
   for (const [file, source] of Object.entries(files))
     writeFileSync(join(directory.folder, file), source);
   expect(await lintOverlaps(directory.folder)).toEqual([]);
-  const run = spawnSync(
-    process.execPath,
-    ["--bun", lintOxlint, "direct.prop.test.js", "extended.spec.js", "unit.spec.js"],
-    {
-      cwd: directory.folder,
-      encoding: "utf8",
-    },
+  const run = runOxlint(
+    directory.folder,
+    ["direct.prop.test.js", "extended.spec.js", "unit.spec.js"],
+    true,
   );
   const nativeFindings = run.stdout.split("\n").filter((line) => line.includes("vitest("));
   expect(nativeFindings).toEqual([
