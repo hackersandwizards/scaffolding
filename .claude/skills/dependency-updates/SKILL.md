@@ -41,7 +41,8 @@ red, blocked or advisory.
 
 Keep one version per tool on the machine, the newest, an older one only for a named regression: a
 tool several repositories of ours pin, Playwright included, is raised in all of them in one pass,
-and each browser build in a shared cache that no installed version still pins is then deleted.
+and each browser build in a shared cache that no installed version still pins, another session's
+worktree included, and no running process uses is then deleted.
 
 Report per repository: the commit hash or "nothing to update", and each dependency or advisory left
 behind, with the failing check or advisory ID.
