@@ -1421,14 +1421,12 @@ describe("scaffold and check-structure", () => {
   });
 
   const agentPaths = [
+    ".pi/mcp.json",
     ".agents/plugins/repo/plugin.json",
     ".agents/plugins/repo/mcp_config.json",
     ".agents/hooks.json",
     ".codex/hooks.json",
   ];
-  test("scaffold leaves no Pi config", () => {
-    expect(lstatSync(join(dir, ".pi"), { throwIfNoEntry: false })).toBeUndefined();
-  });
 
   test.each(agentPaths)("scaffold copies %s from the skeleton", (path) => {
     const starter = join(import.meta.dirname, "..", "template", path);
@@ -1436,21 +1434,28 @@ describe("scaffold and check-structure", () => {
   });
 
   describe("scaffolded agent config customizations", () => {
-    const changed = ".agents/plugins/repo/mcp_config.json";
-    const removed = agentPaths.filter((path) => path !== changed);
+    const changed = [".pi/mcp.json", ".agents/plugins/repo/mcp_config.json"];
+    const removed = agentPaths.filter((path) => !changed.includes(path));
     let consumer: string;
-    let content: string;
+    let files: Record<string, string>;
     beforeAll(() => {
-      const settings = jsonObject(readFileSync(join(dir, changed)));
-      const servers = settings.mcpServers;
-      assert(isObject(servers), `${changed}: missing mcpServers`);
-      content = JSON.stringify({ ...settings, mcpServers: { ...servers, own: { command: "x" } } });
-      consumer = copyScaffoldFixture("agent-configs", {}, { [changed]: content });
+      files = Object.fromEntries(
+        changed.map((path) => {
+          const settings = jsonObject(readFileSync(join(dir, path)));
+          const servers = settings.mcpServers;
+          assert(isObject(servers), `${path}: missing mcpServers`);
+          return [
+            path,
+            JSON.stringify({ ...settings, mcpServers: { ...servers, own: { command: "x" } } }),
+          ];
+        }),
+      );
+      consumer = copyScaffoldFixture("agent-configs", {}, files);
       for (const path of removed) rmSync(join(consumer, path));
       install(consumer);
     });
     afterEach(() => {
-      write(consumer, { [changed]: content });
+      write(consumer, files);
       for (const path of removed) rmSync(join(consumer, path), { force: true });
     });
 
@@ -1459,7 +1464,11 @@ describe("scaffold and check-structure", () => {
     });
     test("does not rewrite or restore optional agent configs in fix mode", () => {
       expect(run(consumer, [bin("check-structure"), "--fix"])).toEqual({ code: 0, out: "" });
-      expect(readFileSync(join(consumer, changed), "utf8"), changed).toBe(content);
+      expect(
+        Object.fromEntries(
+          changed.map((path) => [path, readFileSync(join(consumer, path), "utf8")]),
+        ),
+      ).toEqual(files);
       expect(removed.filter((path) => existsSync(join(consumer, path)))).toEqual([]);
     });
   });
