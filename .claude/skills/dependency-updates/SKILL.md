@@ -39,7 +39,9 @@ red, blocked or advisory.
 5. After the last repository, run "Pins only" once, so every release of the run reaches its
    consumers in one pass.
 
-Keep one version per tool on the machine, the newest; an older one only for a named regression.
+Keep one version per tool on the machine, the newest, an older one only for a named regression: a
+tool several repositories of ours pin, Playwright included, is raised in all of them in one pass,
+and each browser build in a shared cache that no installed version still pins is then deleted.
 
 Report per repository: the commit hash or "nothing to update", and each dependency or advisory left
 behind, with the failing check or advisory ID.
