@@ -30,10 +30,10 @@ next run, and once it ends the delegate can no longer start a child thread
 m=$(readlink "<output_file>"); m=${m%.jsonl}.meta.json; n=0; if [ ! -f "$m" ]; then echo ERROR; else until jq -e '.finished == true' "$m" >/dev/null 2>&1 || [ $n -ge 48 ]; do sleep 10; n=$((n+1)); done; jq -e '.finished == true' "$m" >/dev/null 2>&1 && echo finished || echo running; fi
 ```
 
-Repeat it while it prints `running`, at most six times; a result saying the command was moved to
-the background counts as `running`, and you run it again in the foreground. On `finished`, the
-report follows as the notification. After the sixth `running`, report that the delegate is still
-running and end with outcome deferred. On `ERROR`, the wait cannot be read: end the turn and relay
+Repeat it while it prints `running`, at most six times unless the schedule file names another
+count; a result saying the command was moved to the background counts as `running`, and you run it
+again in the foreground. On `finished`, the report follows as the notification. After the last
+`running` allowed, report that the delegate is still running and end with outcome deferred. On `ERROR`, the wait cannot be read: end the turn and relay
 the report when the notification arrives after it.
 
 In T3, a `user` line starting `Delegated task node:` is T3's notice of a child thread's result, not
