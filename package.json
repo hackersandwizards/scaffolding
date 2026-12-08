@@ -190,8 +190,8 @@
     }
   },
   "dependencies": {
-    "@astrojs/astro2tsx": "0.1.5",
-    "@astrojs/compiler-rs": "0.5.3",
+    "@astrojs/astro2tsx": "0.1.6",
+    "@astrojs/compiler-rs": "0.6.0",
     "@eslint/js": "10.0.1",
     "@fast-check/vitest": "0.5.0",
     "@stryker-mutator/api": "10.1.1",
@@ -208,13 +208,13 @@
     "jsonc-parser": "3.3.1",
     "knip": "6.53.0",
     "markdownlint-cli2": "0.24.2",
-    "oxlint": "1.96.0",
+    "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "postcss-html": "2.0.1",
     "prettier-plugin-astro": "1.1.2",
     "stylelint-config-recommended": "19.1.0",
     "stylelint-value-no-unknown-custom-properties": "7.0.0",
-    "typescript-eslint": "8.74.0",
+    "typescript-eslint": "8.75.0",
     "vitest": "5.1.2"
   },
   "overrides": {
