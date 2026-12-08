@@ -35,6 +35,9 @@ Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `a
 - A brief tells the delegate that context, not output, is its cost: several tool calls per turn,
   no unchanged file read twice, and no wait on a file another agent holds (it names the file, does
   the rest and stops).
+- A brief tells the delegate to stay in its turn until every run it started or queued has ended,
+  then report the result: a turn that ends on a queued or progress line delivers nothing, and the
+  run can die with it.
 - A brief for work in another repository tells the delegate to read a skill it needs there as that
   skill's `SKILL.md` file.
 - Prefix every scratch file with its run: delegates share the scratchpad, and a resume guard adopts
