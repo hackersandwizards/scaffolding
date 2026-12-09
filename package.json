@@ -1,6 +1,6 @@
 {
   "name": "@hackersandwizards/scaffolding",
-  "version": "5.54.12",
+  "version": "5.54.13",
   "description": "Repository skeleton, gate commands, shared configs and the catalog shell: scaffold, scaffolding check, check-structure, check-confidential, check-staged, check-pins, check-lock, chrome-mcp, raise-pins, raise-all, and the catalog preset.",
   "keywords": [
     "astro-component"
