@@ -24,7 +24,7 @@ What leads and the person section hold where that mail cannot be reached.
 - Closing line before the sign-off on a mail that hands a thread to other people, a trainer
   introduction above all: `Bei Fragen meldet ihr euch gerne jederzeit bei mir!`, verbatim, `gerne`
   included.
-- Address: `du` throughout. Zero `Sie` in 5,509 messages.
+- Address: `du` throughout, in Benedikt's name a first contact included. Zero `Sie` in 5,509 messages.
 - Length: three to five short sentences, one for one fact; past about 125 words, a call instead.
 - Last sentence before the sign-off, outside the hand-off line above: the point or the ask, which a
   longer mail or a dated ask also states first. A trailing thank-you already said, a wish, or a fact
