@@ -29,6 +29,7 @@ import {
   readlinkSync,
 } from "node:fs";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { rejection } from "../lib/rejection.js";
 import { spawnSync } from "node:child_process";
 import { runOxlint, oxlintConfiguration, oxlintRestrictionFindings } from "../lib/oxlint.ts";
@@ -121,7 +122,7 @@ test("ordinary Node property tests still enforce the coverage threshold", () => 
     encoding: "utf8",
     env: { ...process.env, PATH: path },
   });
-  const output = control.stdout + control.stderr;
+  const output = stripVTControlCharacters(control.stdout + control.stderr);
   expect(control.status, output).toBe(1);
   expect(output).toMatch(/Tests\s+2 passed/);
   expect(output).toMatch(/Coverage for lines .* does not meet global threshold/);
@@ -142,8 +143,8 @@ describe.each([
       config = readFileSync(join(dir, "vitest.config.mjs"), "utf8");
     });
     afterEach(() => write(dir, { [property]: source, "vitest.config.mjs": config }));
-    const explore = () =>
-      spawnSync(process.execPath, ["run", "explore", "--seed", "-188"], {
+    const explore = () => {
+      const result = spawnSync(process.execPath, ["run", "explore", "--seed", "-188"], {
         cwd: dir,
         encoding: "utf8",
         env: {
@@ -156,6 +157,12 @@ describe.each([
           SCAFFOLDING_TEST_TIMEOUT_MS: "6000",
         },
       });
+      return {
+        status: result.status,
+        stdout: stripVTControlCharacters(result.stdout),
+        stderr: stripVTControlCharacters(result.stderr),
+      };
+    };
     test("reports the search plan and passes without coverage", () => {
       const result = explore();
       expect(result.status, result.stdout + result.stderr).toBe(0);
