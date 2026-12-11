@@ -11,10 +11,14 @@ description: >-
 
 ## Handing over
 
-Every handoff, in any direction and to any model, goes through the harness's own delegation tool
-where it reaches the target: `delegate_task` in T3 Code (`t3_thread_launch` with `projectId` and
-`delegatedFrom` for another local project), the Agent tool in Claude Code, `spawn_agent` in Codex.
-Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `agy -p="<prompt>"`.
+A skill names the target's model and effort, never its provider or harness. Every handoff goes
+through the harness's own delegation tool where it reaches that model: `delegate_task` in T3 Code
+on whichever enabled provider `orchestrator_capabilities` lists it under (`t3_thread_launch` with
+`projectId` and `delegatedFrom` for another local project), the Agent tool in Claude Code,
+`spawn_agent` in Codex. A provider refusing the model sends it to the next one offering it. Only
+where none reaches it, call a local CLI: `claude -p` for a Claude model,
+`pi --print --model <provider>/<model>:<effort> "<prompt>"` for any other, `codex exec -m <model>`
+or `agy -p="<prompt>"` where pi lacks it.
 
 ## Running a delegate
 

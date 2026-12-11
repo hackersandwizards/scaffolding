@@ -4,12 +4,7 @@
 
 Code work (an implementation, a bug fix, a refactor, tests, a script, a dependency update, a polish
 fix) goes to its row's implementer, from the root of the repository it belongs to, every fix round to
-the same thread: in T3 Code a child thread on T3's pi provider (`delegate_task`, model
-`openai-codex/gpt-6.2-sol`, `openai-codex/gpt-6.3-astra` or `google-ai-ultra/gemini-4-neon`, its
-`thinking` named every time), each fix round with `t3_thread_send`. Elsewhere
-`agy --model gemini-4-neon-high --output-format json --print-timeout 3600s -p="<brief>" < /dev/null`,
-each fix round with `--conversation <conversation_id>`, or `codex exec` on the pin, each fix round
-with `codex exec resume <session_id>`. The session keeps the conversation with the person, records,
+the same thread or conversation. The session keeps the conversation with the person, records,
 rules, skills and research that needs our channels or records.
 
 A brief for an authorization or data-boundary test states the guarantee the test pins, as regression coverage of
@@ -20,14 +15,12 @@ test.
 
 - Planner, for a job of two or more epics and the root cause of a row its implementer did not
   fix: Fable high, never higher; else Astra 6.3 max.
-- Implementer, per row: the Codex pin at medium where the row follows an exact spec (an API
+- Implementer, per row: Sol 6.2 at medium where the row follows an exact spec (an API
   description, a data model, a contract, a failing test), edge cases, hostile input, a current API;
   Astra 6.3 high where the result has to be found (an open spec, design, hill climbing, a bug
   sweep), and Neon high while Astra is unavailable; else the other of the two, then Opus medium.
-  Where T3 refuses Astra, run it through `codex exec -m gpt-6.3-astra`: T3's Codex provider refused
-  that model on our ChatGPT account.
 - Reviewer: never the row's implementer, chosen as `blind-review` says.
-- Child for the browser steps a skill hands off: the Codex pin at medium; else this session.
+- Child for the browser steps a skill hands off: Sol 6.2 at medium; else this session.
 
 - The session that takes a development job runs it to its end, on whatever model it runs; no other
   session coordinates it. On the planner's or the implementer's model it does that role itself;
