@@ -22,8 +22,9 @@ test.
 - Implementer, per row: the Codex pin at medium where the row follows an exact spec (an API
   description, a data model, a contract, a failing test), edge cases, hostile input, a current API;
   Neon high where the result has to be found (an open spec, design, hill climbing, a bug sweep),
-  Astra 6.3 high (`gpt-6.3-astra`) through Codex while Neon is unavailable; else the other of the
-  two, then Opus medium.
+  Astra 6.3 high while Neon is unavailable, through `codex exec -m gpt-6.3-astra`, never T3's Codex
+  provider, which refuses that model on our ChatGPT account; else the other of the two, then Opus
+  medium.
 - Reviewer: never the row's implementer, chosen as `blind-review` says.
 - Child for the browser steps a skill hands off: the Codex pin at medium; else this session.
 
