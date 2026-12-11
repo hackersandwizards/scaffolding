@@ -37,7 +37,7 @@ Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `a
 - A fast phase holds from the start of every build of a deployed product with a test environment
   and CI, recorded in its goal item, and only the person ends it, with no end date of ours; before a
   security test or a first release to users, ask once whether it ends. While it holds, it replaces review before landing above and
-  relaxes nothing else: a commit with green focused checks goes at once into the next candidate (a
+  relaxes nothing else, the trackers the goal item names updated after each deploy included: a commit with green focused checks goes at once into the next candidate (a
   commit of the landing branch plus every such commit), about every 30 minutes, and the candidate
   deploys to the test environment before CI; the landing branch advances only on the candidate's
   green CI run, and a red is fixed in the next candidate or its commit reverted. Every commit is
