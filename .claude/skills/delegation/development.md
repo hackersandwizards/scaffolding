@@ -4,7 +4,8 @@
 
 Code work (an implementation, a bug fix, a refactor, tests, a script, a dependency update, a polish
 fix) goes to its row's implementer, from the root of the repository it belongs to, every fix round to
-the same thread or conversation. The session keeps the conversation with the person, records,
+the same thread or conversation: on the command line `pi --print --session-id <id>` with one id per
+implementer, or `codex exec resume <session_id>`. The session keeps the conversation with the person, records,
 rules, skills and research that needs our channels or records.
 
 A brief for an authorization or data-boundary test states the guarantee the test pins, as regression coverage of
@@ -20,7 +21,7 @@ test.
   Astra 6.3 high where the result has to be found (an open spec, design, hill climbing, a bug
   sweep), and Neon high while Astra is unavailable; else the other of the two, then Opus medium.
 - Reviewer: never the row's implementer, chosen as `blind-review` says.
-- Child for the browser steps a skill hands off: Sol 6.2 at medium; else this session.
+- Child for the browser steps a skill hands off: Sol 6.2 at medium on Codex; else this session.
 
 - The session that takes a development job runs it to its end, on whatever model it runs; no other
   session coordinates it. On the planner's or the implementer's model it does that role itself;
