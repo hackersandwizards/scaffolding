@@ -8,7 +8,7 @@ writes itself: its own conversation
 with the person, records, run reports, pre-reads, a reply of one or two sentences, and a text a
 template fixes; a quote's prices, scope and terms come from the records.
 
-One writer per run, on Neon high, every later text sent to the same thread or conversation. The brief
+One writer per run, on Neon high, every later text sent to the same thread or conversation, in T3 Code with `t3_thread_send`. The brief
 tells it to write no file and to read itself the `voice` skill, the channel's skill and any approved
 example text that skill points to; the session does not summarise them. The brief hands over facts
 only, every text the run already knows under `=== <id> ===`, each with sender and signature,

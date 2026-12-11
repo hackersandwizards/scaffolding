@@ -4,7 +4,7 @@
 
 Code work (an implementation, a bug fix, a refactor, tests, a script, a dependency update, a polish
 fix) goes to its row's implementer, from the root of the repository it belongs to, every fix round to
-the same thread or conversation: on the command line `pi --print --session-id <id>` with one id per
+the same thread or conversation: in T3 Code each fix round with `t3_thread_send` to that child thread; on the command line `pi --print --session-id <id>` with one id per
 implementer, or `codex exec resume <session_id>`. The session keeps the conversation with the person, records,
 rules, skills and research that needs our channels or records.
 

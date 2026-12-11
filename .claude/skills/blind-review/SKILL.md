@@ -117,12 +117,13 @@ Run each reviewer read-only, the prompt naming each artifact by absolute path. S
 fresh through the harness's own delegation tool where it reaches the reviewer's model
 (`delegate_task` in T3 Code, the Agent tool in Claude Code, `spawn_agent` in Codex), told to change
 no file, never a fork, which carries the conversation; the command below only where none does,
-`codex exec -s read-only` where pi lacks the model. Codex takes images with `-i <file>`, placed
+`codex exec -c model_reasoning_effort="high" --skip-git-repo-check --ephemeral -s read-only` where pi
+lacks the model. Codex takes images with `-i <file>`, placed
 after the prompt: `-i` is variadic, and a prompt after it is read as an image and Codex answers "No
 prompt provided via stdin". Check: every reviewer output is non-empty.
 
 ```bash
-pi --print --tools read,grep,find,ls --model <provider>/<model>:<effort> "<prompt>" < /dev/null
+pi --print --no-mcp --tools read,grep,find,ls --model <provider>/<model>:<effort> "<prompt>" < /dev/null
 ```
 
 The reviewer is never the model that authored the work: code Sol or Astra wrote goes to Opus at medium, never to the other of the two, at high for a medium or large review and for security, code Neon wrote, and code a Claude model wrote, to Sol 6.2 at high for a small review and to Astra 6.3 at high for a medium or large review and for security, a change against this repository's rules and a text Neon wrote to Opus, and a long document Claude wrote to Neon. Neon reviews nothing else, and never security. Where only the author's family is left, a fresh session
