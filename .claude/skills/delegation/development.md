@@ -21,8 +21,9 @@ test.
   fix: Fable high, never higher; else Opus high.
 - Implementer, per row: the Codex pin at medium where the row follows an exact spec (an API
   description, a data model, a contract, a failing test), edge cases, hostile input, a current API;
-  Neon high where the result has to be found (an open spec, design, hill climbing, a bug sweep);
-  else the other of the two, then Opus medium.
+  Neon high where the result has to be found (an open spec, design, hill climbing, a bug sweep),
+  Astra 6.3 high (`gpt-6.3-astra`) through Codex while Neon is unavailable; else the other of the
+  two, then Opus medium.
 - Reviewer: never the row's implementer, chosen as `blind-review` says.
 - Child for the browser steps a skill hands off: the Codex pin at medium; else this session.
 
@@ -50,8 +51,7 @@ test.
   landing line says, or at a blocker only the person can lift. The report gives each row's status, every finding left open and
   every fallback taken. A finding the review raised in two rows, and the root cause of a row the planner had to
   fix, go to `agent-feedback` before the report.
-- Probe each model with one cheap call before its first handover; on an error, take the next
-  fallback.
+- On an error from a model, a quota message included, take the next fallback.
 
 Measured November 2026, index points from Artificial Analysis:
 
