@@ -18,13 +18,13 @@ test.
 ## Roles and models
 
 - Planner, for a job of two or more epics and the root cause of a row its implementer did not
-  fix: Fable high, never higher; else Opus high.
+  fix: Fable high, never higher; else Astra 6.3 max through `codex exec -m gpt-6.3-astra`.
 - Implementer, per row: the Codex pin at medium where the row follows an exact spec (an API
   description, a data model, a contract, a failing test), edge cases, hostile input, a current API;
-  Neon high where the result has to be found (an open spec, design, hill climbing, a bug sweep),
-  Astra 6.3 high while Neon is unavailable, through `codex exec -m gpt-6.3-astra`, never T3's Codex
-  provider, which refuses that model on our ChatGPT account; else the other of the two, then Opus
-  medium.
+  Astra 6.3 high where the result has to be found (an open spec, design, hill climbing, a bug
+  sweep), through `codex exec -m gpt-6.3-astra`, never T3's Codex provider, which refuses that model
+  on our ChatGPT account, and Neon high while Astra is unavailable; else the other of the two, then
+  Opus medium.
 - Reviewer: never the row's implementer, chosen as `blind-review` says.
 - Child for the browser steps a skill hands off: the Codex pin at medium; else this session.
 
@@ -62,6 +62,7 @@ Measured November 2026, index points from Artificial Analysis:
 | Opus 5.5  | repository questions, our rules, agents and memory, text in our voice | 48 at medium                                          |
 | Neon      | long context, 60 at high at about half Opus's cost per task           | stale API knowledge, hostile-input cases, short tasks |
 | Sol 6.2   | well-cut implementation tasks at about $1 each, edge cases            | records, summaries, repository questions              |
+| Astra 6.3 | 61 at high at about half Neon's cost per task, 64 at max (Dec 2026)   | no coding-agent score measured yet                    |
 
 The Codex pin is whatever `.codex/config.toml` sets, a repository's own before
 `~/.codex/config.toml`. Read the value there.
