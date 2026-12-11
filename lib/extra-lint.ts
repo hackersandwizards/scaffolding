@@ -4,24 +4,29 @@ import { join } from "node:path";
 import { renderGuides } from "./guides.ts";
 import { scaffoldingCache } from "./pinned-binary.ts";
 import { pathChunks, repoRoot, withoutEnvFile } from "./repo.ts";
-import { regularInput, trackedInputs } from "./tracked-inputs.ts";
+import { stagedDiff, stagedPaths } from "./staged-paths.ts";
+import { inNodeModules, regularInput, trackedInputs } from "./tracked-inputs.ts";
 
 type LintSpec = {
   step: string;
   input: (path: string) => boolean;
   description: string;
+  staged?: boolean;
 };
 
 export async function runTrackedLint(
-  { step, input, description }: LintSpec,
+  { step, input, description, staged }: LintSpec,
   check: (root: string, files: string[]) => Promise<number>,
 ) {
   withoutEnvFile(step);
   try {
     const root = realpathSync(repoRoot());
-    const files = trackedInputs(root).filter(input);
+    const paths = staged
+      ? stagedPaths(stagedDiff(root)).regularPaths.filter((path) => !inNodeModules(path))
+      : trackedInputs(root);
+    const files = paths.filter(input);
     if (!files.length) {
-      console.log(`[${step}] no tracked ${description}`);
+      if (!staged) console.log(`[${step}] no tracked ${description}`);
       return 0;
     }
     return await check(root, files);

@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
+import { pythonInput } from "../lib/extra-lint-inputs.ts";
 import { greenSteps, stagedTree, WHOLE_GATE } from "../lib/green-steps.ts";
 import { renderGuides } from "../lib/guides.ts";
 import { help } from "../lib/help.ts";
@@ -231,6 +232,7 @@ const stagedInputs = regularPaths.filter((path) => !inNodeModules(path));
 for (const [step, matches] of [
   ["shell", (path: string) => !otherScript.test(path)],
   ["markdown", (path: string) => path.endsWith(".md")],
+  ["python", pythonInput],
 ] as const)
   if (!isReason(skip[step]) && stagedInputs.some(matches))
     runs.push(

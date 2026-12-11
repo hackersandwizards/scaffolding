@@ -1,7 +1,7 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join } from "node:path";
 import { pythonInput } from "../lib/extra-lint-inputs.ts";
 import {
   lintChunks,
@@ -10,8 +10,13 @@ import {
   runTrackedLint,
 } from "../lib/extra-lint.ts";
 import { ruffPin } from "../lib/pinned-binary-assets.ts";
-import { pinnedBinary, scaffoldingCache } from "../lib/pinned-binary.ts";
-import { regularInput, trackedInputs } from "../lib/tracked-inputs.ts";
+import { pinnedBinary, pinnedBinaryScratch, scaffoldingCache } from "../lib/pinned-binary.ts";
+import { reader } from "../lib/repo.ts";
+import { indexInputs, regularInput, trackedInputs } from "../lib/tracked-inputs.ts";
+
+const staged = process.argv[2] === "--staged";
+const standaloneConfigs = [".ruff.toml", "ruff.toml"];
+const projectConfig = "pyproject.toml";
 
 function ruffTargetVersion(requiresPython: unknown) {
   if (typeof requiresPython !== "string") return "py39";
@@ -33,25 +38,25 @@ function ruffTargetVersion(requiresPython: unknown) {
 }
 
 function ruffConfig(root: string) {
-  const standalone = relativeLintConfig(root, [".ruff.toml", "ruff.toml"]);
+  const standalone = relativeLintConfig(root, standaloneConfigs);
   if (standalone) return ["--config", standalone];
-  const pyproject = join(root, "pyproject.toml");
+  const pyproject = join(root, projectConfig);
   let requiresPython: unknown;
-  if (regularInput(root, "pyproject.toml")) {
+  if (regularInput(root, projectConfig)) {
     const parsed = Bun.TOML.parse(readFileSync(pyproject, "utf8")) as {
       tool?: { ruff?: unknown };
       project?: { "requires-python"?: unknown };
     };
     if (parsed.tool?.ruff !== undefined) return ["--config", pyproject];
-    if (trackedInputs(root, "pyproject.toml").length) {
+    if (staged || trackedInputs(root, projectConfig).length) {
       requiresPython = parsed.project?.["requires-python"];
     }
   }
   return ["--isolated", "--target-version", ruffTargetVersion(requiresPython)];
 }
 
-async function lintPython(root: string, files: string[]) {
-  const config = ruffConfig(root);
+async function lintPython(root: string, files: string[], cwd = root) {
+  const config = ruffConfig(cwd);
   const binary = await pinnedBinary(root, "ruff", ruffPin);
   const env = lintEnvironment(root);
   const flags = [
@@ -61,7 +66,7 @@ async function lintPython(root: string, files: string[]) {
     scaffoldingCache(root, ["ruff-cache"], "Ruff"),
   ];
   const fix = process.argv[2] === "--fix";
-  const command = { binary, cwd: root, env };
+  const command = { binary, cwd, env };
   const lint = lintChunks(
     command,
     [
@@ -82,9 +87,49 @@ async function lintPython(root: string, files: string[]) {
   return lint || format;
 }
 
+function snapshotPythonInputs(root: string, snapshot: string, files: string[]) {
+  const tracked = new Set(indexInputs(root));
+  const read = reader(root, true);
+  const copy = (path: string) => {
+    const content = read(path);
+    const target = join(snapshot, path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, content);
+    return content;
+  };
+
+  for (const file of files) copy(file);
+
+  let config = standaloneConfigs.find((path) => tracked.has(path)) ?? projectConfig;
+  while (tracked.delete(config)) {
+    const parsed = Bun.TOML.parse(copy(config).toString()) as {
+      extend?: string;
+      tool?: { ruff?: { extend?: string } };
+    };
+    const extend = config === projectConfig ? parsed.tool?.ruff?.extend : parsed.extend;
+    if (typeof extend !== "string" || isAbsolute(extend)) break;
+    config = join(dirname(config), extend);
+  }
+}
+
+async function checkPythonInputs(root: string, files: string[]) {
+  if (!staged) return lintPython(root, files);
+
+  const snapshot = pinnedBinaryScratch(
+    scaffoldingCache(root, ["ruff", ruffPin.release], "Ruff"),
+    "staged",
+  );
+  try {
+    snapshotPythonInputs(root, snapshot, files);
+    return await lintPython(root, files, snapshot);
+  } finally {
+    rmSync(snapshot, { recursive: true, force: true });
+  }
+}
+
 process.exit(
   await runTrackedLint(
-    { step: "python", input: pythonInput, description: "Python files" },
-    lintPython,
+    { step: "python", input: pythonInput, description: "Python files", staged },
+    checkPythonInputs,
   ),
 );

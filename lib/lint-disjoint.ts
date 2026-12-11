@@ -9,7 +9,8 @@ import {
   type ESLintConfig,
   type Rules,
 } from "./lint-rule-overlaps.ts";
-import { oxlintFiles, oxlintOutput, oxlintSource } from "./oxlint.ts";
+import { oxlintFiles, oxlintOutput } from "./oxlint.ts";
+import { oxlintSource } from "./production-code.ts";
 import { jsonObject, type Finding } from "./repo.ts";
 
 type OxlintOverride = {

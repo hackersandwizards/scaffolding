@@ -163,8 +163,8 @@ codes and the gate follows findings with a repair guide.
 The workflows check adds `ubuntu-26.04` and `ubuntu-26.04-arm` to a temporary actionlint config that preserves any repository settings.
 
 Run `bun run scaffolding <step>` on demand for `python`, `terraform`, `dockerfile` and
-`workflows`. The gate and pre-push hook run all four where selected. Pre-commit continues to
-run Stylelint on staged CSS and Astro. Ruff, Terraform, TFLint, Hadolint and actionlint run
+`workflows`. The gate and pre-push hook run all four where selected. Pre-commit runs Stylelint
+on staged CSS and Astro and Ruff on staged Python. Ruff, Terraform, TFLint, Hadolint and actionlint run
 with isolated user configuration and keep their default storage under
 `node_modules/.cache/scaffolding/`. Set `scaffolding.skip.<step>` with a reason to skip a
 gate step.
@@ -201,12 +201,12 @@ Both fix commands use the same rules. File-level and inline overrides are disabl
 | MD041           | Accept a top-level YAML `title` or `name` because content records carry their title in frontmatter.   |
 | MD025           | Allow one H1 in the body, including when frontmatter supplies the document title.                     |
 
-At pre-commit, `check-staged` checks only the staged shell scripts and Markdown files, using
-their content from the index. ShellCheck's snapshot also includes all tracked shell scripts,
-the root `.shellcheckrc` and tracked files referenced by literal source commands or
-`source=` directives. The snapshot follows those references recursively through index files.
-The hook reads the corresponding `skip.shell` and `skip.markdown` reasons and the Markdown content
-folders from the staged package manifest.
+At pre-commit, `check-staged` reads staged shell, Markdown and Python files from the index.
+ShellCheck's snapshot also includes all tracked shell scripts, the root `.shellcheckrc` and
+tracked files referenced by literal source commands or `source=` directives. The snapshot
+follows those references recursively through index files. Ruff uses the root configuration
+and its tracked extensions from the index. The hook reads `skip.shell`, `skip.markdown`,
+`skip.python` and the Markdown content folders from the staged package manifest.
 
 ## Changed paths
 

@@ -1,4 +1,4 @@
-import { oxlintSource } from "./oxlint.ts";
+import { oxlintSource } from "./production-code.ts";
 import { git } from "./repo.ts";
 
 export const stagedDiff = (root: string) =>

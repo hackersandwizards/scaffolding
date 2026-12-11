@@ -16,6 +16,8 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { limit } from "@hackersandwizards/scaffolding/test-timeout";
 import { defined } from "../lib/defined.js";
+import { ruffPin } from "../lib/pinned-binary-assets.ts";
+import { pinnedBinary } from "../lib/pinned-binary.ts";
 import { pathWithoutBunNode } from "./bun-node.ts";
 import {
   bin,
@@ -92,6 +94,66 @@ describe("check-staged", () => {
       expect(result.code, result.out).toBe(0);
       expect(result.out).not.toContain(markdownRepair);
       expect(readFileSync(join(dir, "new.md"), "utf8")).toBe("An unstaged edit.\n");
+    });
+  });
+
+  describe("Ruff checks staged Python", () => {
+    const clean = "value = 1\n";
+    const lintError = "import os\n";
+    let env: Record<string, string>;
+
+    beforeAll(async () => {
+      const ruff = await pinnedBinary(join(import.meta.dirname, ".."), "ruff", ruffPin);
+      env = {
+        BUN_OPTIONS: `--preload=${join(import.meta.dirname, "extra-lint-preload.ts")}`,
+        SCAFFOLDING_TEST_BINARIES: JSON.stringify({ ruff }),
+      };
+    }, 90_000);
+
+    test.each([
+      {
+        name: "rejects a lint error",
+        staged: lintError,
+        current: lintError,
+        code: 1,
+        message: "F401",
+      },
+      {
+        name: "rejects a formatting error",
+        staged: "value=1\n",
+        current: "value=1\n",
+        code: 1,
+        message: "File would be reformatted",
+      },
+      {
+        name: "accepts a clean file",
+        staged: clean,
+        current: clean,
+        code: 0,
+        message: "All checks passed!",
+      },
+      {
+        name: "rejects a staged error fixed in the working tree",
+        staged: lintError,
+        current: clean,
+        code: 1,
+        message: "F401",
+      },
+      {
+        name: "accepts a clean staged file with unstaged errors",
+        staged: clean,
+        current: lintError,
+        code: 0,
+        message: "All checks passed!",
+      },
+    ])("$name", ({ staged, current, code, message }) => {
+      const dir = repo({ "package.json": lintPkg, "main.py": "value = 0\n" });
+      write(dir, { "main.py": staged });
+      prepareGit(dir, ["add", "--", "main.py"]);
+      write(dir, { "main.py": current });
+      const result = run(dir, [bin("check-staged")], env);
+      expect(result.code, result.out).toBe(code);
+      expect(result.out).toContain(message);
     });
   });
 

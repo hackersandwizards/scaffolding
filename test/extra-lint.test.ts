@@ -38,8 +38,15 @@ function runLintFixture(cwd: string, step: string, binaries?: Record<string, str
     mkdirSync(binDir, { recursive: true });
     symlinkSync(join(root, "node_modules/stylelint/bin/stylelint.mjs"), join(binDir, "stylelint"));
   }
-  const script = step === "styles" ? "check-styles.ts" : "scaffolding.ts";
-  const args = step === "styles" ? [] : [step];
+  const args = step === "styles" ? ["check-styles.ts"] : ["scaffolding.ts", step];
+  return runLintFixtureCommand(cwd, args, binaries);
+}
+
+function runLintFixtureCommand(
+  cwd: string,
+  [script, ...args]: string[],
+  binaries?: Record<string, string>,
+) {
   const result = spawnSync(
     process.execPath,
     ["--no-env-file", join(root, "bin", script), ...args],
@@ -271,6 +278,21 @@ describe("python target version", () => {
     const olderTarget = runLintFixture(repo.folder, "python", binaries);
     expect(olderTarget.code, olderTarget.output).toBe(0);
   });
+});
+
+test("staged Python uses Ruff exclusions from the index", async () => {
+  using repo = testDirectory();
+  lintFixtureGit(repo.folder, ["init", "-q"]);
+  addLintFixture(repo.folder, ".ruff.toml", 'extend = "config/ruff.toml"\n');
+  addLintFixture(repo.folder, "config/ruff.toml", 'extend-exclude = ["excluded.pyi"]\n');
+  addLintFixture(repo.folder, "excluded.pyi", "import os\n");
+  writeFileSync(join(repo.folder, ".ruff.toml"), "# No exclusions.\n");
+  const ruff = await pinnedBinary(root, "ruff", ruffPin);
+
+  const full = runLintFixture(repo.folder, "python", { ruff });
+  expect(full.output).toContain("F401");
+  const staged = runLintFixtureCommand(repo.folder, ["check-python.ts", "--staged"], { ruff });
+  expect(staged.code, staged.output).toBe(0);
 });
 
 describe("workflows runner labels", () => {

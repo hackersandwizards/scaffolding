@@ -25,7 +25,6 @@ import {
 import { isObject, isReason, isStrings, jsonObject, submodulePaths } from "./repo.ts";
 
 export { oxlintConfig, parseOxlintConfig } from "./oxlint-restrictions.ts";
-export const oxlintSource = /\.(?:[cm]?[jt]s|[jt]sx|astro)$/;
 
 export function oxlintExtends(root: string) {
   const own = fileURLToPath(new URL("..", import.meta.url));
