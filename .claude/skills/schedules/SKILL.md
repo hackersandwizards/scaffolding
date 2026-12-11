@@ -59,7 +59,7 @@ out.` Commit and push schedule file changes in the `~/.claude` repository.
    the trigger's model, at the effort the file's hand-over names where it names one.
    - **T3 task.** Create it through `schedule_task` from a thread started on the trigger's model
      and effort (`t3 thread start . - --provider <harness> --model <model> --option effort=<level>`,
-     for Codex `reasoningEffort=<level>`): the task takes both from that thread. The form in
+     for Codex `reasoningEffort=<level>`, for pi `thinking=<level>`): the task takes both from that thread. The form in
      Settings > Scheduled tasks has no effort field, and a model changed there loses its effort.
      Change an existing task's model and effort in its row's `model_selection_json` in
      `~/.t3/userdata/statev2.sqlite`, then save the task once through `schedule_task` with
