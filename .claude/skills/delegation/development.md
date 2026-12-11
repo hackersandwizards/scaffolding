@@ -22,6 +22,9 @@ test.
   sweep), and Neon high while Astra is unavailable; else the other of the two, then Opus medium.
 - Reviewer: never the row's implementer, chosen as `blind-review` says.
 - Child for the browser steps a skill hands off: Sol 6.2 at medium on Codex; else this session.
+- A job on a Claude model of many related tool calls (a refactoring, a performance pass) runs in
+  Code Mode, which only an interactive `claude` session in a terminal has: the session proposes one
+  to the person, who starts it there; T3, the Agent tool and `claude -p` run without it.
 
 - The session that takes a development job runs it to its end, on whatever model it runs; no other
   session coordinates it. On the planner's or the implementer's model it does that role itself;
