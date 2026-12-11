@@ -8,8 +8,8 @@ writes itself: its own conversation
 with the person, records, run reports, pre-reads, a reply of one or two sentences, and a text a
 template fixes; a quote's prices, scope and terms come from the records.
 
-One writer per run, on Neon high. In T3 Code it is a child thread on T3's Antigravity provider
-(`delegate_task`), every later text sent with `t3_thread_send` to that thread. Elsewhere:
+One writer per run, on Neon high. In T3 Code it is a child thread on T3's pi provider
+(`delegate_task`, model `google-ai-ultra/gemini-4-neon`, thinking `high`), every later text sent with `t3_thread_send` to that thread. Elsewhere:
 `agy --model gemini-4-neon-high --output-format json --print-timeout 600s -p="<brief>"`. The brief
 tells it to write no file and to read itself the `voice` skill, the channel's skill and any approved
 example text that skill points to; the session does not summarise them. The brief hands over facts
