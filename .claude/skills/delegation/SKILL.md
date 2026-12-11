@@ -16,9 +16,8 @@ through the harness's own delegation tool where it reaches that model: `delegate
 on whichever enabled provider `orchestrator_capabilities` lists it under (`t3_thread_launch` with
 `projectId` and `delegatedFrom` for another local project), the Agent tool in Claude Code,
 `spawn_agent` in Codex. A provider refusing the model sends it to the next one offering it. Only
-where none reaches it, call a local CLI: `claude -p` for a Claude model,
-`pi --print --model <provider>/<model>:<effort> "<prompt>"` for any other, `codex exec -m <model>`
-or `agy -p="<prompt>"` where pi lacks it.
+where none reaches it, call a local CLI: `pi --print --model <provider>/<model>:<effort> "<prompt>"`,
+and only where pi lacks the model `codex exec -m <model>`, `agy -p="<prompt>"` or `claude -p`.
 
 ## Running a delegate
 
