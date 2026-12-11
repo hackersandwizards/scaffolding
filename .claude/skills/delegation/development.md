@@ -14,7 +14,7 @@ test.
 ## Roles and models
 
 - Planner, for a job of two or more epics and the root cause of a row its implementer did not
-  fix: Fable high, never higher; else Astra 6.3 max.
+  fix: Fable high, never higher; else Astra 6.3 high.
 - Implementer, per row: Sol 6.2 at medium where the row follows an exact spec (an API
   description, a data model, a contract, a failing test), edge cases, hostile input, a current API;
   Astra 6.3 high where the result has to be found (an open spec, design, hill climbing, a bug

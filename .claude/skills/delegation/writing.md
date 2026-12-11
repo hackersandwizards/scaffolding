@@ -16,7 +16,8 @@ names, dates, links, recipients, the reader's role and what they know of the sub
 with its thread, for a mail subject and body; it asks for the texts only, under their ids. It
 carries no phrasing, tone, style, structure, example sentence or word list of the session's: where
 a skill holds the rule, the brief names that skill. Every later text
-and every revision goes to the same writer. Measured: about 30 s
+and every revision goes to the same writer: on the command line, every call carries the same
+`pi --print --session-id <id>`, an id the session picks for the writer. Measured: about 30 s
 for the first text and 25 s for each later one.
 
 Check facts (names, dates, links, recipients, language, signature), content correctness, length,
