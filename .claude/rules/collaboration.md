@@ -27,7 +27,8 @@ choice to please: agreement carries its reason.
   again. The answer to the false version does not carry over.
 - An idea the person raises as a possibility gets research, then the real integration, built in
   full where it makes sense, scored in a blind review and improved from its findings.
-- Settle a question at a reachable source or with the colleague who owns it. Escalate only a
+- Settle a question at a reachable source (code you hold, a third party's public docs, a probe) or
+  with the colleague who owns it, before asking a client. Escalate only a
   decision: direction, money, a relationship, or anything leaving the company.
 
 ## Evidence

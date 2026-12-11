@@ -1,8 +1,10 @@
 # Shared checkout or worktree
 
-The shared checkout is the default. Give a delegate a worktree only where the shared index costs
-more than the worktree: several delegates committing in one repo at once, or a long run changing
-app code that the full gate checks. Short record and document edits stay in the shared checkout.
+The shared checkout is the default, for several delegates committing in one repo at once too:
+each commits only its own paths, a red commit leaves by `git revert`, and each builds into its own
+output folder and runs its own server port and test database where it needs one. A worktree costs a cold install,
+caches and scans on a loaded machine: one goes only to a separate stream of work on its own branch,
+never one per row or fix round.
 A release (version bump and tag) while another session works in the same checkout goes from a
 hand-made worktree, so it carries none of that session's unpushed work.
 

@@ -84,8 +84,8 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives, compressed
   come from records, never from the transcript.
 
 The Bash tool runs zsh. A bare word starting with `=` (`echo =====`) is a failed command lookup that
-drops the rest of the command line, and `:r` right after a variable is a modifier (`$sha:refs/...`
-loses its `r`). Quote separators and write `${var}:`. An unmatched glob fails its own command with
+drops the rest of the command line, and a colon and a letter right after a variable form a modifier
+(`$sha:refs/...` loses its `r`, `"$tree:web/..."` its `w`, quoted or not). Write `${var}:`. An unmatched glob fails its own command with
 `no matches found`: quote every glob a command receives as an argument (`--include='*.ts'`), and
 list files with `command ls <dir> | command grep` rather than a bare pattern that may match
 nothing. A function named like an alias of the shell snapshot (`b`, `c`, `e`, `g`, `j`, `t`) fails to parse

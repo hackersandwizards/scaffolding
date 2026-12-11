@@ -22,16 +22,31 @@ Only where none reaches it, call the target's CLI: `claude -p`, `codex exec`, `a
   (`getconf _NPROCESSORS_ONLN`): hold up to ten minutes, then launch anyway, one delegate at a time. High load delays a delegate,
   never cancels its step. A whole gate, a
   browser suite or a load run runs one at a time; while one runs, other work runs only focused
-  tests.
+  tests. A hold on load stops only runs not yet started: a started long run finishes.
 - The landing branch is the branch finished work reaches: the default branch, unless the
   repository's goal item names a shared branch. Each commit merges into it within the hour after its
-  review passes, and no lane starts whose result would then wait on another branch. The session
+  review passes, and no lane starts while a finished commit waits unlanded, nor one whose result
+  would then wait on another branch. A cadence time (a daily deploy, a freeze) is the latest point, never
+  a wait: a green batch lands at once, and a lane with nothing in flight gets its next row. The session
   runs the whole gate once per landed batch, never once per lane; where the landing branch's push
   hook runs it, the push is that run. A red run goes back only to the delegate whose files fail, and
-  the other commits land in the next run without the red ones. A result is reported done once
+  the other commits land in the next run without the red ones, never a rerun of the unchanged sha. A result is reported done once
   pushed to the landing branch, and where that push deploys, once the deploy succeeded; where a
   schedule deploys, the report names when it ships. Check: no branch or worktree holds a commit
   whose review passed, no red run sent back, and the landing branch lacks.
+- A fast phase holds only where the person's answer starting it stands in the goal item, and only
+  the person ends it, with no end date of ours; before a security test or a first release to users,
+  ask once whether it ends. When the build of a deployed product with a test environment and CI
+  starts, offer it as one question. While it holds, it replaces review before landing above and
+  relaxes nothing else: a commit with green focused checks goes at once into the next candidate (a
+  commit of the landing branch plus every such commit), about every 30 minutes, and the candidate
+  deploys to the test environment before CI; the landing branch advances only on the candidate's
+  green CI run, and a red is fixed in the next candidate or its commit reverted. Every commit is
+  still reviewed, beside the deploy, and before the candidate where it writes to an outside system
+  or touches sign-in, roles, data-access rules or tenant separation. Browser suites run after the
+  deploy, against it. Golden, snapshot and inventory comparisons warn, and a cleanup row settles
+  every warning before the first release; behaviour, contract, migration and security checks still
+  block.
 - A brief tells the delegate that context, not output, is its cost: several tool calls per turn,
   no unchanged file read twice, and no wait on a file another agent holds (it names the file, does
   the rest and stops).

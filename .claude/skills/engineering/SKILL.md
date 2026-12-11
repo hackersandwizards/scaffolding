@@ -29,7 +29,10 @@ handling that prevents data loss, security measures, or accessibility basics.
   on a breach, or say that review is its only catch. Check: every rule names a check file that
   exists, or says review.
 - Verify each change with the checks that fit it, from the commands the repository's CLAUDE.md
-  lists. You choose which; nothing requires the full gate on every commit. Before a code batch
+  lists. You choose which; nothing requires the full gate on every commit. They include the tests the
+  gate adds whatever the diff and every browser or snapshot test rendering a changed component or
+  screen, found from the commit's own diff, never copied from an earlier round, and run on its
+  final state. Before a code batch
   reaches the shared branch, the full gate runs once, whether or not that push deploys: by the
   pre-push hook where the repository's configuration makes it run there, else by you. It takes at
   most 15 minutes, a deploy's tests included: a longer gate is a defect to fix, its time measured
@@ -82,9 +85,11 @@ handling that prevents data loss, security measures, or accessibility basics.
 - A trial of a forward-looking automation over past items gives each item only the data that
   existed when the automation would have acted: records from git history as of then, mail before
   then. Items still ahead run as the real test, and the brief states the cutoff.
-- A build brief for a screen in a proof of concept forking a reference app names the reference
-  screen, forbids hand-built substitutes for library components, and lists the reference app's UI
-  audits as gates from the first wave.
+- A build brief for a screen with a reference app (one a proof of concept forks, or a proof of
+  concept the build ports) names the reference screen and makes its walkthrough step, passing on
+  the build with the same content, order, click path and loading states, the row's check: port,
+  never redesign. It forbids hand-built substitutes for library components and lists the reference
+  app's UI audits as gates from the first wave.
 - Every repository with a UI links its design-system catalogue in the UI, guarded by a coverage
   test and named in its `CLAUDE.md`. A catalogue shows what its repository adds to or changes
   from the packages it builds on and one tile per brand element it draws, which no brand check

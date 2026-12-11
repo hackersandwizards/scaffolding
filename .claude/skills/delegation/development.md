@@ -11,6 +11,10 @@ each fix round with `--conversation <conversation_id>`, or `codex exec` on the p
 with `codex exec resume <session_id>`. The session keeps the conversation with the person, records,
 rules, skills and research that needs our channels or records.
 
+A brief for an authorization or data-boundary test states the guarantee the test pins, as regression coverage of
+the code we build. A brief that asks to show, reproduce or expose a suspected disclosure gets a Codex refusal and no
+test.
+
 ## Roles and models
 
 - Planner, for a job of two or more epics and the root cause of a row its implementer did not

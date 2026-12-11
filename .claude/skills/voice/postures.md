@@ -198,6 +198,8 @@ everything else the message keeps whichever posture above it is otherwise in.
 
 ## Pitch and positioning
 
+- An invitation to an event names the role the person is invited in (guest, speaker) and links
+  each event it names.
 - First contact closes on an interest question and nothing else: no named slots, no booking link,
   no request to hold time. Named slots (posture 6) belong once they have engaged or asked to meet.
 - An unavailability window is a plain fact carrying a de-escalation (`no rush at all`), never an

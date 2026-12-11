@@ -118,7 +118,7 @@ and `order` of what it costs if missed against the open items.
    conflict. Each delegate gets one batch with its write paths and a completion check that includes
    the goal's standing duties, and ends when that batch is committed. A fix round of the batch goes back to its implementer thread; other work goes to a fresh
    delegate briefed from paths, commits and open findings, never to a running one. A delegate
-   messages only a result, a blocker or a question.
+   messages only a result, a blocker or a question, each once and without a list of what is still open.
 4. A finished work item is deleted in the commit that finishes it. An item the person decided
    takes `status: decided`, `decision` and `by`, then is deleted: in the commit that carries the
    decision out, or, where work remains, replaced by a `work` item naming the `id`.

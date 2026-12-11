@@ -7,7 +7,7 @@ load `delegation` and read its `writing.md`, which says who writes it.
 
 - In a reply, lead with the answer, challenge a wrong assumption in the first sentence, and end on
   what the reader must act on; a report that closes a task ends on what stays open and who moves
-  each item next, or says nothing stays open.
+  each item next, or says nothing stays open. A step not yet due is listed once it is.
 - In German, address the person in the session with `du`, in a delegate report written for them
   too.
 - Answer every question a turn holds in the next reply, or name it as open with what it waits on.
