@@ -18,7 +18,7 @@ Before syncing, run the sync script with `--dry-run` on the committed hub: it ch
 prints an `update` line for every mirrored file or skill directory that differs from the hub in each repository it visits, never in a held or missing one or a pair `FORKS` or `OMITTED` names. A line for a file you did not change is a hub change
 not yet synced or a mirror carrying edits the hub lacks: read its diff, and copy a mirror's own
 edits to the hub first, or the sync deletes them in every repo at once. A declared fork drifting
-from the hub is the fork working: leave it, and never lift it into the hub.
+from the hub is the fork working: leave it, and never lift it into the hub. A client repository's forks are refreshed from the hub at each milestone of its build, as a commit on its delivery branch, keeping what is the client's own.
 
 The hub is a git repository of its own: commit each hub copy there with its paths named, one unit
 per commit, and run the sync script once per batch, after the session's last hub commit, or at once
