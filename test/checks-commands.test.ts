@@ -114,14 +114,19 @@ describe("raise-pins", () => {
   );
 
   describe("--external raises the outside packages", () => {
-    // A stand-in for bun: `update --latest` raises ext to 2.0.0, `audit` answers STUB_AUDIT, and
-    // every other call goes to the real bun.
+    // A stand-in for bun: `update --latest` raises ext and ok to 2.0.0, or those it names,
+    // `audit` answers STUB_AUDIT, and every other call goes to the real bun.
     const stubs = temp();
     writeFileSync(
       join(stubs, "bun"),
       `#!/bin/sh
 case "$1 $2" in
-  "update --latest") perl -pi -e 's/"ext": "1.0.0"/"ext": "2.0.0"/' package.json && echo raised >> bun.lock && exit "\${STUB_UPDATE:-0}" ;;
+  "update --latest")
+    shift 2
+    for name in ext ok; do
+      case " $* " in *" $name "*|"  ") perl -pi -e "s/\\"$name\\": \\"1.0.0\\"/\\"$name\\": \\"2.0.0\\"/" package.json ;; esac
+    done
+    echo raised >> bun.lock && exit "\${STUB_UPDATE:-0}" ;;
   "audit fix") exit "\${STUB_FIX:-0}" ;;
   "install --frozen-lockfile") ;;
   "install ") perl -pi -e 's/^raised\\n//' bun.lock ;;
@@ -131,13 +136,17 @@ esac
 `,
     );
     chmodSync(join(stubs, "bun"), 0o755);
-    // Each option but hold is an environment variable for the stand-in, such as STUB_AUDIT.
-    const external = (check: string, { hold = {}, ...stub }: Record<string, unknown> = {}) => {
+    // Each option but hold and dependencies is an environment variable for the stand-in, such as
+    // STUB_AUDIT.
+    const external = (
+      check: string,
+      { hold = {}, dependencies = { ext: "1.0.0" }, ...stub }: Record<string, unknown> = {},
+    ) => {
       const pkg = {
         name: "c",
         private: true,
         scripts: { check, render: "echo rendered > rendered.txt" },
-        dependencies: { ext: "1.0.0" },
+        dependencies,
         scaffolding: { afterRaise: { render: ["ext"] }, hold },
       };
       const dir = repo({ "package.json": `${JSON.stringify(pkg, null, 2)}\n`, "bun.lock": "{}\n" });
@@ -166,7 +175,12 @@ esac
       expect(subject(dir)).toBe("deps: raise ext 1.0.0 -> 2.0.0");
     });
 
-    const oneCheckout = (manager: "bun" | "npm" = "bun") => {
+    // Green while ext stays on 1.0.0.
+    const extBreaks = `grep -q '"ext": "1.0.0"' package.json || { echo 'TypeError: ext 2 breaks' >&2; exit 1; }`;
+    const oneCheckout = (
+      manager: "bun" | "npm" = "bun",
+      { check = "true", dependencies = { ext: "1.0.0" } as Record<string, string> } = {},
+    ) => {
       const root = temp();
       const base = join(root, "hackersandwizards");
       mkdirSync(base);
@@ -176,11 +190,11 @@ esac
       const pkg = {
         name: "plain",
         private: true,
-        scripts: manager === "bun" ? { check: "true" } : { test: "false" },
+        scripts: manager === "bun" ? { check } : { test: "false" },
       };
       const dir = repo(
         {
-          "package.json": `${JSON.stringify({ ...pkg, dependencies: { ext: "1.0.0" } }, null, 2)}\n`,
+          "package.json": `${JSON.stringify({ ...pkg, dependencies }, null, 2)}\n`,
           [manager === "bun" ? "bun.lock" : "package-lock.json"]: "{}\n",
         },
         true,
@@ -262,6 +276,25 @@ esac
       limit(60_000),
     );
 
+    test(
+      "raise-all --external names each held package with its red line on a green row",
+      () => {
+        const { root, dir } = oneCheckout("bun", {
+          check: extBreaks,
+          dependencies: { ext: "1.0.0", ok: "1.0.0" },
+        });
+        const env = { ...identity, PATH: `${stubs}:${process.env.PATH}` };
+        const out = run(root, [bin("raise-all"), "--external", "--root", root], env);
+        expect(out.code, out.out).toBe(0);
+        expect(out.out).toMatch(
+          /\[raise-all\] area\/plain: green \(changed\) in \d+ s, ok 1\.0\.0 -> 2\.0\.0; held ext 1\.0\.0 -> 2\.0\.0: TypeError: ext 2 breaks/,
+        );
+        const pushed = sh(dir, ["log", "-1", "--format=%s", "origin/main"]).stdout.toString();
+        expect(pushed.trim()).toBe("deps: raise ok 1.0.0 -> 2.0.0; hold ext 1.0.0");
+      },
+      limit(60_000),
+    );
+
     test("commits a green raise whose audit fix found nothing it could fix", () => {
       const { dir, out } = external("true", { STUB_FIX: "1" });
       expect(out.code, out.out).toBe(0);
@@ -286,6 +319,20 @@ esac
       const { dir, out } = external("true", { hold: { ext: "1.5.0" } });
       expect(out.code, out.out).toBe(0);
       expect(subject(dir)).toBe("deps: raise ext 1.0.0 -> 2.0.0");
+    });
+
+    test("holds the package that reds the gate and commits the rest of the raise", () => {
+      const { dir, out } = external(extBreaks, { dependencies: { ext: "1.0.0", ok: "1.0.0" } });
+      expect(out.code, out.out).toBe(0);
+      expect(out.out).toContain("[raise-pins] held ext 1.0.0 -> 2.0.0: TypeError: ext 2 breaks");
+      expect(subject(dir)).toBe("deps: raise ok 1.0.0 -> 2.0.0; hold ext 1.0.0");
+      expect(
+        jsonObject(sh(dir, ["show", "HEAD:package.json"]).stdout.toString()).dependencies,
+      ).toEqual({
+        ext: "1.0.0",
+        ok: "2.0.0",
+      });
+      expect(sh(dir, ["status", "--porcelain"]).stdout.toString()).toBe("");
     });
 
     test("puts a red raise back on HEAD", () => {

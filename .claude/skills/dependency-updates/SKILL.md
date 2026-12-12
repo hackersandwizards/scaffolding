@@ -54,8 +54,10 @@ behind, with the failing check or advisory ID.
    under the load limit, it merges `origin/<default branch>`, raises each outside package to its
    newest release (`bun update --latest`, or npm for a checkout with only `package-lock.json`),
    fixes the advisories a release fixes, runs one gate as deep as the change reaches, commits and
-   pushes. It resets a red checkout to `HEAD`; an `advisory` row committed its raise, but a high
-   advisory is still open. Both leave the log in `node_modules/.cache/scaffolding/raise-all.log`.
+   pushes. From v5.55.0, where the gate is red it holds each raised package that reds it at its
+   installed version, commits the rest, and names each held package with its red line in the row;
+   the next run tries it again. It resets a checkout red with every package held to `HEAD`; an
+   `advisory` row committed its raise, but a high advisory is still open. Both leave the log in `node_modules/.cache/scaffolding/raise-all.log`.
 2. Release each package the table marks `release due`, as its `CLAUDE.md` says, where the run's
    approval covers a release.
 3. Per red or advisory row, one thread for the implementer `delegation` names, which runs steps 1

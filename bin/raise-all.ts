@@ -1,7 +1,14 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
 import { spawn, spawnSync } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+} from "node:fs";
 import { open } from "node:fs/promises";
 import { availableParallelism, loadavg } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -230,11 +237,16 @@ async function raise(dir: string, plan: Awaited<ReturnType<typeof prepare>>): Pr
   if (push === "refused") return row("blocked", `committed, push refused (log ${logPath})`, depth);
   const { verdict, note } = verdictOf(raised, push, logPath);
   if (verdict === "red") return row(verdict, note, depth);
-  if (push === "none") return row(verdict, note);
+  // Each package the raise held because it reds the gate, with its red line.
+  const held = readFileSync(logPath, "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith("[raise-pins] held "))
+    .map((line) => line.slice("[raise-pins] ".length));
+  if (push === "none") return row(verdict, [...held, note].filter(Boolean).join("; "));
   const raisedNote = external
     ? externalNote(plan.before, readPackage(dir))
     : [tags.join(", "), release];
-  return row(verdict, [...raisedNote, note].filter(Boolean).join("; "), depth);
+  return row(verdict, [...raisedNote, ...held, note].filter(Boolean).join("; "), depth);
 }
 
 type Push = "none" | "pushed" | "refused";

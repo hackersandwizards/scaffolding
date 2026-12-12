@@ -1,15 +1,18 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   changedSpecs,
+  findHolds,
   frozenInstall,
+  keepHeldReleases,
   lockfileOf,
   managerOf,
   ownChecks,
   raiseExternal,
+  redLine,
 } from "../lib/external-raise.ts";
 import { depthArgs, gateDepth, skeletonPaths } from "../lib/gate-depth.ts";
 import { help } from "../lib/help.ts";
@@ -61,11 +64,12 @@ const read = (path: string) =>
   statSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, "utf8") : undefined;
 const external = args.includes("--external");
 // Our own pins install with bun; the external raise also takes a checkout npm installs.
-const manager = external ? managerOf(root) : existsSync("bun.lock") ? "bun" : undefined;
-if (!manager) {
+const detected = external ? managerOf(root) : existsSync("bun.lock") ? "bun" : undefined;
+if (!detected) {
   say(`no ${external ? "bun.lock or package-lock.json" : "bun.lock"}: install and commit it first`);
   process.exit(1);
 }
+const manager = detected;
 const MANIFESTS = ["package.json", lockfileOf(manager)] as const;
 if (MANIFESTS.some((path) => changed().has(path))) {
   say(`${MANIFESTS.join(" or ")} holds an uncommitted change: commit or revert it first`);
@@ -165,22 +169,14 @@ for (const [at, { name, spec, url, from }] of ordered.entries()) {
 }
 
 let advisory = false;
-if (external) {
-  const result = raiseExternal(root, manager, succeeds);
+/** Raises the outside packages but `held` and adds what rose to the raise. */
+function raiseOutside(held: string[]) {
+  const result = raiseExternal({ root, manager, held }, succeeds);
   advisory = result.advisory;
   if (!result.ok) failed = true;
-  // A hold names the release that broke: the raise skips that one and takes the next.
   const raisedPkg = readPackage(root);
-  const kept: string[] = [];
-  for (const [name, release] of Object.entries(pkg.scaffolding?.hold ?? {}))
-    for (const field of FIELDS) {
-      const was = (pkg[field] as Record<string, string> | undefined)?.[name];
-      const now = (raisedPkg[field] as Record<string, string> | undefined)?.[name];
-      if (was === undefined || now?.replace(/^[\^~]/, "") !== release) continue;
-      (raisedPkg[field] as Record<string, string>)[name] = was;
-      kept.push(name);
-      say(`${name}: ${release} held (scaffolding.hold), kept ${was}`);
-    }
+  const kept = keepHeldReleases(pkg, raisedPkg);
+  for (const line of kept) say(line);
   if (kept.length) {
     writeFileSync("package.json", `${JSON.stringify(raisedPkg, null, 2)}\n`);
     if (!succeeds([manager, "install"])) failed = true;
@@ -195,43 +191,115 @@ if (external) {
 
 // A script the repository names for a raised package writes what the package's new version
 // changes, such as pages rendered with it, and its files join the raise.
-for (const [script, names] of Object.entries(pkg.scaffolding?.afterRaise ?? {}))
-  if (names.some((name) => raisedNames.has(name))) writing(["bun", "run", script]);
+const afterRaise = () => {
+  for (const [script, names] of Object.entries(pkg.scaffolding?.afterRaise ?? {}))
+    if (names.some((name) => raisedNames.has(name))) writing(["bun", "run", script]);
+};
+/** Writes each path back from HEAD by content: `git checkout` would install what another session
+ * staged. A path HEAD lacks is removed. */
+const restore = () => {
+  // A trial's gate staged its raise: the index goes back too, or a path HEAD lacks still shows.
+  if (args.includes("--commit")) git(["reset", "-q", "--", ...paths], root);
+  for (const path of paths) {
+    const listed = git(["ls-tree", "HEAD", "--", path], root).length > 0;
+    if (listed) writeFileSync(path, git(["show", `HEAD:${path}`], root));
+    else if (existsSync(path)) unlinkSync(path);
+  }
+};
+
+if (external) raiseOutside([]);
+afterRaise();
 
 if (!raised.length) {
   say("nothing raised, so the gate did not run");
   process.exit(failed ? 1 : advisory ? 3 : 0);
 }
-const list = [...paths];
+// A path a trial wrote and the kept raise does not hold is no longer there to stage.
+const list = () =>
+  [...paths].filter(
+    (path) => existsSync(path) || git(["ls-tree", "HEAD", "--", path], root).length,
+  );
 const commit = args.includes("--commit") && !blocked;
 const branch = git(["branch", "--show-current"], root).toString().trim();
 const depth = gateDepth({
   deploy: (pkg.scaffolding?.deploy ?? []).includes(branch),
-  paths: list,
+  paths: list(),
   before: readPackage(root, "HEAD"),
   after: readPackage(root),
   skeleton: skeletonPaths(join(import.meta.dir, "..")),
 });
-// Staged first, so the gate passes the tree the commit holds and the hooks skip what it ran.
-const staged = commit && succeeds(["git", "add", "--", ...list]);
-const green =
-  external && !pkg.scripts?.check
-    ? ownChecks(pkg, manager).every((command) => succeeds(command))
-    : succeeds(["bun", "run", "check", ...(ownGate(pkg) ? depthArgs(depth) : [])]);
+/** Runs a command whose output shows as it comes and is kept for the red line. */
+const teed = ([command, ...commandArgs]: [string, ...string[]]) =>
+  new Promise<{ green: boolean; out: string }>((done) => {
+    const child = spawn(command, commandArgs, { stdio: ["inherit", "pipe", "pipe"] });
+    let out = "";
+    child.stdout.on("data", (chunk: Buffer) => ((out += chunk), process.stdout.write(chunk)));
+    child.stderr.on("data", (chunk: Buffer) => ((out += chunk), process.stderr.write(chunk)));
+    child.on("error", (error) => done({ green: false, out: String(error) }));
+    child.on("close", (code) => done({ green: code === 0, out }));
+  });
+const gate = async () => {
+  // Staged first, so the gate passes the tree the commit holds and the hooks skip what it ran.
+  if (commit) succeeds(["git", "add", "--", ...list()]);
+  if (external && !pkg.scripts?.check) {
+    for (const command of ownChecks(pkg, manager)) {
+      const result = await teed(command);
+      if (!result.green) return result;
+    }
+    return { green: true, out: "" };
+  }
+  return teed(["bun", "run", "check", ...(ownGate(pkg) ? depthArgs(depth) : [])]);
+};
+let outcome = await gate();
+let green = outcome.green;
 say(`gate ${green ? "green" : "red (above)"} (${depth}) with ${raised.join(", ")}`);
-const message = `${external ? "deps" : "pins"}: raise ${raised.join(", ")}`;
-if (staged && green && succeeds(["git", "commit", "-qm", message, ...trailerArgs, "--", ...list]))
+// A red outside raise holds each package that breaks the gate at the version HEAD installs and
+// keeps the rest; the next run tries each held package's newest release again.
+const rise = new Map(
+  changedSpecs(pkg, readPackage(root)).map((spec) => [spec.split(" ")[0] ?? "", spec]),
+);
+const held: string[] = [];
+if (!green && external && !blocked && rise.size) {
+  let tree = "";
+  const raiseHolding = (holding: string[]) => {
+    restore();
+    raised.length = 0;
+    raisedNames.clear();
+    raiseOutside(holding);
+    afterRaise();
+    tree = [...holding].sort().join(" ");
+  };
+  const found = await findHolds([...rise.keys()], redLine(outcome.out), async (holding) => {
+    raiseHolding(holding);
+    say(`gate with ${holding.join(", ")} held`);
+    outcome = await gate();
+    return outcome.green ? undefined : redLine(outcome.out);
+  });
+  if (found) {
+    if (tree !== [...found.keys()].sort().join(" ")) raiseHolding([...found.keys()]);
+    for (const [name, line] of found) {
+      say(`held ${rise.get(name)}: ${line}`);
+      held.push(rise.get(name)?.replace(/ -> .*/, "") ?? name);
+    }
+    green = true;
+    say(`gate green with ${raised.join(", ") || "nothing raised"}`);
+  } else if (tree) raiseHolding([]);
+}
+if (!raised.length) {
+  say("nothing raised but the held packages, so nothing to commit");
+  // The index still holds a trial's raise.
+  if (commit) succeeds(["git", "add", "--", ...list()]);
+  process.exit(advisory ? 3 : 0);
+}
+const message = `${external ? "deps" : "pins"}: raise ${raised.join(", ")}${held.length ? `; hold ${held.join(", ")}` : ""}`;
+const staged = commit && succeeds(["git", "add", "--", ...list()]);
+if (staged && green && succeeds(["git", "commit", "-qm", message, ...trailerArgs, "--", ...list()]))
   say(`committed "${message}"`);
 else if (args.includes("--commit") || !green) {
   // Staged paths left behind would go into another session's next commit.
-  if (staged) succeeds(["git", "restore", "--staged", "--", ...list]);
+  if (staged) succeeds(["git", "restore", "--staged", "--", ...list()]);
   if (args.includes("--reset")) {
-    // Back to HEAD by content: `git checkout` would install what another session staged.
-    for (const path of list) {
-      const listed = git(["ls-tree", "HEAD", "--", path], root).length > 0;
-      if (listed) writeFileSync(path, git(["show", `HEAD:${path}`], root));
-      else if (existsSync(path)) unlinkSync(path);
-    }
+    restore();
     const back = succeeds(frozenInstall(manager));
     say(back ? "reset to HEAD" : "reset to HEAD, but node_modules not put back (above)");
   } else if (args.includes("--commit"))
