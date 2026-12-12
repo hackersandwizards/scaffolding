@@ -135,15 +135,19 @@ export async function findHolds(
   return undefined;
 }
 
-/** The line of a gate's output that names its failure: the first error, else the last line. */
+/** The line of a gate's output that names its failure, else its last line. */
 export function redLine(out: string) {
   const lines = stripVTControlCharacters(out)
     .split("\n")
     .map((line) => line.trim())
     // `$ <script>` is bun echoing the command it runs.
     .filter((line) => line && !line.startsWith("$ "));
+  // The cause a test runner names, then an error with its message, then any line naming an error.
+  const first = (pattern: RegExp) => lines.find((line) => pattern.test(line));
   return (
-    lines.find((line) => /\b[A-Za-z]*Error\b|\berror\b/.test(line)) ??
+    first(/^Caused by: /) ??
+    first(/\b[A-Za-z]*Error: \S/) ??
+    first(/\b[A-Za-z]*Error\b|\berror\b/) ??
     lines.at(-1) ??
     "no output"
   ).slice(0, 200);

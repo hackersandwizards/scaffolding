@@ -54,3 +54,15 @@ test("the red line is the first error line, colour codes and error counts aside"
   expect(redLine("$ test || echo Error\nfailed\n")).toBe("failed");
   expect(redLine("")).toBe("no output");
 });
+
+test("the red line under a test runner's banner is the cause it names", () => {
+  const vitest = [
+    "⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯",
+    "Error: [vitest-pool]: Failed to start forks worker",
+    "Caused by: TypeError: decompress is not a function",
+  ].join("\n");
+  expect(redLine(vitest)).toBe("Caused by: TypeError: decompress is not a function");
+  expect(redLine("⎯ Unhandled Error ⎯\nError: [vitest-pool]: failed")).toBe(
+    "Error: [vitest-pool]: failed",
+  );
+});
