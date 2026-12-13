@@ -152,7 +152,9 @@ Measured so far: signed-in reads from a Claude Haiku thread and a Codex Sol thre
 - An `aria-ref` dies on navigation, on a new snapshot and on a handoff: take a fresh
   `preview_snapshot` before each `preview_act`.
 - A `preview_evaluate` result over 64 KB does not come back: keep the value on `window` and read
-  it in slices.
+  it in slices. A call whose script runs longer than 15 s fails with `evaluate timed out after
+  15000ms`: start a longer script without awaiting it, have it store its result on `window`, and
+  read that in a later call.
 - At most 8 tabs per agent session and 32 per server: close your own with `t3_preview_close`.
 
 ## Headless Chrome from the command line

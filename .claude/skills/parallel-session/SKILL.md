@@ -43,8 +43,9 @@ checks the item files, and `admin-serve` serves the page across all repos at
   writes item data and images, never review HTML. The folder goes with its item.
 
 Work that waits on a decision keeps its `work` item, whose body names the decision's `id` instead
-of repeating the question. The open points for the person's return are the items in
-`docs/agent-work/items/`. No second list exists.
+of repeating the question. The items in `docs/agent-work/items/` record the open points, and
+no second list exists; each open decision still goes to the person in the AskUserQuestion call of
+the turn answering their next message, one saying they leave included.
 
 ## Item fields
 

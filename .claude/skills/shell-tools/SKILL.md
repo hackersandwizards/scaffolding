@@ -88,9 +88,10 @@ drops the rest of the command line, and a colon and a letter right after a varia
 (`$sha:refs/...` loses its `r`, `"$tree:web/..."` its `w`, quoted or not). Write `${var}:`. An unmatched glob fails its own command with
 `no matches found`: quote every glob a command receives as an argument (`--include='*.ts'`), and
 list files with `command ls <dir> | command grep` rather than a bare pattern that may match
-nothing. A function named like an alias of the shell snapshot (`b`, `c`, `e`, `g`, `j`, `t`) fails to parse
-with `defining function based on alias`, and one named `G`, a global alias for `| grep`, fails with
-`parse error near '|'`: give a function a name no alias holds.
+nothing. Name every shell function with three or more letters (`gws_get`, never `b` or `j`): a
+single-letter name such as `b`, `c`, `e`, `g`, `j` or `t` is an alias of the shell snapshot and fails
+to parse with `defining function based on alias`, and `G`, a global alias for `| grep`, fails with
+`parse error near '|'`.
 `path`, `fpath`, `cdpath` and `manpath` are tied to their uppercase variables, so a loop variable
 named `path` empties the search path and every later command fails with `command not found`. An
 unquoted `$list` stays one word: `for x in $list` runs once and `git commit -- $files` passes one
