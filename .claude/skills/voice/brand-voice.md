@@ -5,7 +5,10 @@ emails, Slack to clients, speaker outreach, talks.
 
 ## Brand positioning principles
 
-- The four values and their lines are `values` in `verbal.json`, quoted verbatim.
+- The four values and their lines are `values` in `verbal.json`, quoted verbatim. Every text
+  lets them show in how it is written and what it tells, so the reader meets the company they
+  describe; how is the writer's call in each text. Work with a client is shared work, and the text
+  tells it so.
 - First-person plural authority. Use "we" to ground claims. Name the employers the founders led
   engineering at, as their public bios list them, in client-facing proposals, About copy, conference
   bios and podcast intros; not in internal Slack, code reviews or casual replies.
