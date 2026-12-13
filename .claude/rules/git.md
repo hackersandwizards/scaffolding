@@ -41,7 +41,7 @@ description names.
   push, never `git pull`. A read-only run only fetches and reads `origin/<default branch>` with
   `git show`. Where `pgrep -x claude`, which skips your own session, finds no process whose working
   directory, read with `lsof -a -d cwd -p <pid>`, lies inside this repository, commit every change
-  while the gate passes. Otherwise commit only your own, never stash, and ask the person in plain
+  while the gate passes. Otherwise commit only your own and a file `polish` adopts as abandoned, never stash, and ask the person in plain
   words only where another session's file blocks the merge. In a conflict keep both sides'
   additions, the later change winning where they contradict. A rejected push repeats the update.
   Where the merge fails, read each record you act on from `origin/<default branch>` with `git show`.

@@ -24,8 +24,8 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives, compressed
   `grep -F -e '-de-DE' f` and a relative path as `./-name`. The error goes to stderr, so a run
   discarding stderr and testing only for empty output reads the failure as zero hits, and a
   `grep -q … || <act>` test acts on every item.
-- `jq`'s `strftime` renders UTC, while `date` renders local time. Bucketing an epoch timestamp
-  into a day through `jq` puts everything before local 02:00 on the previous day.
+- `jaq`'s `strftime` renders UTC, while `date` renders local time. Bucketing an epoch timestamp
+  into a day through `jaq` puts everything before local 02:00 on the previous day.
 - `rg` skips dot-directories, so `rg <pattern> .` reports zero hits across every skill, rule, agent and memory under `.claude/`. Pass `--hidden`, name the directory, or use `git grep`. A "no references remain" sweep run without it cannot fail.
 - `rg` with no path argument searches stdin wherever stdin is a pipe or a file, a tool call included, and hangs until the timeout, leaving an empty result file that reads as zero hits. Pass a path (`.`) and `</dev/null`. An `rg` meant to filter a pipe keeps its stdin: `</dev/null` there replaces the pipe and also reads as zero hits. It also skips binary files, so count PDFs by file name with `git ls-files` or `fd`.
 - Judge a content-search hit by its matching line (`rg -n`), never by its file's name: a topic's
@@ -34,6 +34,8 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives, compressed
 
 **HTTP and data:**
 
+- `gws` writes a keyring line to stderr: pipe it as `gws … 2>/dev/null | jaq`, never `2>&1`, which
+  breaks the parse like a failed call.
 - `xh` reads a non-terminal stdin as the request body and waits for it to close, past `--timeout` (12 s with stdin held open, 0 s with the flag): pass `--ignore-stdin` in a script or tool call. `-q` prints nothing, the body included: a loop
   polling a page through `grep` reads it with `-b`.
 

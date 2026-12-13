@@ -80,7 +80,7 @@ verb. Where a site skill names a tool of one surface, use that verb's row for th
 - **`javascript_tool` dies at 30 seconds.** Keep an accumulator on `window` and page work into
   calls well under that, so a refusal or a timeout costs one call.
 - **A result above the inline limit is saved to a file** under the session's `tool-results/`
-  directory and the tool answers with its path. Read it with `jq -r '.[0].text'`, drop the
+  directory and the tool answers with its path. Read it with `jaq -r '.[0].text'`, drop the
   trailing `(captured at origin ...)` line, and parse the rest.
 - **AdGuard filters this browser.** Its cosmetic rules reach no stylesheet the page can list. A
   control that exists but computes `display: none` with no inline style is an AdGuard rule only

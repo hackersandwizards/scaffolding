@@ -71,7 +71,9 @@ finished PNG to <absolute target>. Do only that: no git, no other files.' < /dev
   (`git -C <repo> grep`), never reports or build output.
 - Prod a quiet agent with SendMessage; never spawn a replacement. Where it is gone for good, do its
   phase yourself.
-- Stop a finished delegate's task before the process it left, or it wakes to re-report everything.
+- Before a run ends without a delegate's result, stop that delegate (`task_cancel` in T3 Code,
+  `TaskStop` in Claude Code), or it wakes days later inside an unrelated run. Stop a finished
+  delegate's task before the process it left, or it wakes to re-report everything.
   Stop a process by its PID after reading its command line, never by pattern.
 - Before telling the person a background run is still working, read its log's last lines and its
   process in that turn: a monitor that ended without an event is no evidence, and a log ending in an

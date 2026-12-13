@@ -35,7 +35,9 @@ carrying file, lines and change in full: that executor has none of the review sk
 
 Once the repository is updated, run `git status` and record every file it reports as modified, staged, or untracked. That list is this run's exclusion set. A dirty tree does not stop the run.
 
-Review and fix committed changes only. Never edit a file in the exclusion set: polish commits what it edits, and committing one would sweep in its author's uncommitted work. Report those files as deferred, for the next run once their author has committed.
+Review and fix committed changes only. Never edit a file in the exclusion set other than an abandoned one: polish commits what it edits, and committing one would sweep in its author's uncommitted work. Report those files as deferred, for the next run once their author has committed.
+
+A file in the exclusion set is abandoned when its last change is more than 24 hours old and no session holds it: before any delegate starts, `find ~/.claude/projects ~/.codex/sessions ~/.pi/agent/sessions -type f -mtime -1 -not -path "*$CLAUDE_CODE_SESSION_ID*" -exec grep -lF '<path>' {} +` prints nothing. Read each abandoned file's diff whole. Where it is coherent work whose focused checks pass, commit it alone with its paths named and push it; otherwise discard it, `git show HEAD:<path> > <path>` for a tracked file and deletion for an untracked one. The report lists each abandoned file with its verdict and the reason.
 
 Run the repo's own checks once and record the result: this baseline separates a pre-existing failure from one the sweep caused. Where the push of the starting commit ran the whole gate in its pre-push hook, that run's result is the baseline, and this phase runs no second one.
 
