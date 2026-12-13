@@ -81,7 +81,8 @@ Each runs through `bun run`, and [Commands](docs/commands.md) has the detail of 
 - `check-lock <command>`: runs the command once no other locked command runs in the checkout.
 - `chrome-mcp`: the chrome-devtools MCP server on Chrome for Testing, for `.mcp.json`.
 - `raise-pins [--external] [--commit] [--reset] [--trailer <line>]...`: raises every Git pin on a `hackersandwizards` repository to its newest tag, or with `--external` every outside package and its advisories, then runs the gate a push would need. `--trailer` applies only with `--commit`; `--reset` puts a red raise back on `HEAD`.
-- `raise-all [--external] [--root <dir>] [--jobs <n>]`: after a release, raises, commits and pushes every consumer checkout on the machine side by side, with `--external` the outside packages of every checkout, and ends on a table of green, red, blocked, current and advisory.
+- `push-own <commit>...`: pushes only the named commits to `origin`'s default branch, retaining other local commits. Its push hook runs in a detached worktree on the outgoing commit.
+- `raise-all [--external] [--root <dir>] [--jobs <n>]`: after a release, raises and pushes only its own commits from consumer checkouts side by side, with `--external` the outside packages of every checkout. It ends on a table of green, red, blocked, current and advisory.
 - `with-server [--timeout <seconds>] [--limit <seconds>] [--stderr] "<server command>" -- <check> [args...]` runs a check against a server it starts on a free port. `--limit` sets the check’s wall limit on an idle machine (120 seconds by default). The limit increases with machine load.
 - `check-links` checks the internal links and redirects of a running site by pathname using the first URL seen for each path, including its query string.
 

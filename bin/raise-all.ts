@@ -1,22 +1,16 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
 import { spawn, spawnSync } from "node:child_process";
-import {
-  createWriteStream,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  statSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readdirSync, statSync, writeSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { availableParallelism, loadavg } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
-import { pipeline } from "node:stream/promises";
 import { changedSpecs, frozenInstall, managerOf } from "../lib/external-raise.ts";
 import { gateDepth, skeletonPaths, type GateDepth } from "../lib/gate-depth.ts";
 import { help } from "../lib/help.ts";
 import { ourPins } from "../lib/pin-floors.ts";
+import { pushFreshRaise, pushOwn, withDetached } from "../lib/push-own.ts";
+import { summarizeRaise, type RaiseResult } from "../lib/raise-result.ts";
 import {
   newestTag,
   ourRepository,
@@ -122,36 +116,35 @@ const newest = new Map(
 const skeleton = skeletonPaths(home);
 const pinnedByOthers = new Set([...pinsOf.values()].flatMap((pins) => [...pins.keys()]));
 
-function unpushedWork(out: string) {
-  const subjects = out
-    .split("\n")
-    .slice(0, -1)
-    .filter((subject) => !/^(pins|deps): raise /.test(subject));
-  if (!subjects.length) return "";
-  const commits = subjects.length === 1 ? "commit" : "commits";
-  return `${subjects.length} unpushed ${commits}, not pushed: ${subjects[0] || "(no subject)"}`;
-}
+const RAISE_KEY = "Scaffolding-Raise-All";
+const RAISE_TRAILER = `${RAISE_KEY}: yes`;
 
-/** Merges origin's default branch into a checkout that stands on it, else names why it is blocked. */
-async function mergeDefault(dir: string): Promise<{ main: string } | { blocked: string }> {
+type DefaultPlan = { main: string; base: string; pending: string[] };
+async function prepareDefault(dir: string): Promise<DefaultPlan | { blocked: string }> {
   const branch = gitOut(dir, ["branch", "--show-current"]);
   const head = gitOut(dir, ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]);
   const main = head.replace(/^origin\//, "") || "main";
   if (branch !== main) return { blocked: `on branch ${branch || "(detached)"}, not ${main}` };
-  if (gitOut(dir, ["status", "--porcelain", "--", "package.json", "bun.lock"]))
-    return { blocked: "package.json or bun.lock holds an uncommitted change" };
+  const dirty = await run(dir, ["git", "status", "--porcelain"]);
+  if (dirty.status || dirty.out)
+    return { blocked: "checkout holds uncommitted changes or status is unreadable" };
   if ((await run(dir, ["git", "fetch", "-q", "origin"])).status)
     return { blocked: "git fetch failed" };
-  const range = `origin/${main}..HEAD`;
-  const history = await run(dir, ["git", "log", "--no-merges", "--format=%s", range, "--"]);
-  const blocked = history.status
-    ? `cannot read commits ahead of origin/${main}`
-    : unpushedWork(history.out);
-  if (blocked) return { blocked };
-  if (!(await run(dir, ["git", "merge", "-q", "--no-edit", `origin/${main}`])).status)
-    return { main };
-  await run(dir, ["git", "merge", "--abort"]);
-  return { blocked: `merging origin/${main} failed` };
+  const base = gitOut(dir, ["rev-parse", "--verify", `origin/${main}`]);
+  if (!base) return { blocked: `cannot read origin/${main}` };
+  const history = await run(dir, [
+    "git",
+    "log",
+    "--no-merges",
+    `--format=%H%x09%(trailers:key=${RAISE_KEY},valueonly,unfold=true,separator=%x2c)`,
+    `${base}..HEAD`,
+    "--",
+  ]);
+  if (history.status) return { blocked: `cannot read commits ahead of origin/${main}` };
+  const pending = history.out
+    .split("\n")
+    .flatMap((line) => (line.endsWith("\tyes") ? [line.split("\t", 1)[0] ?? ""] : []));
+  return { main, base, pending };
 }
 
 /** A package other consumers pin ships a release only where a pin it installs with rose: a peer
@@ -172,10 +165,10 @@ function prepareExternal(main: string, pkg: Package) {
 
 /** The pins a raise lifts in the merged checkout and the gate it then needs. */
 async function prepare(dir: string) {
-  const merged = await mergeDefault(dir);
-  if ("blocked" in merged) return merged;
-  const pkg = readPackage(dir);
-  if (external) return prepareExternal(merged.main, pkg);
+  const ready = await prepareDefault(dir);
+  if ("blocked" in ready) return ready;
+  const pkg = readPackage(dir, ready.base);
+  if (external) return { ...ready, ...prepareExternal(ready.main, pkg) };
   const after = structuredClone(pkg);
   const raised = [...ourPins(pkg)]
     .filter(([name, version]) => Bun.semver.order(newest.get(name) ?? "0.0.0", version) > 0)
@@ -185,42 +178,42 @@ async function prepare(dir: string) {
       const deps = after[field] as Record<string, string> | undefined;
       if (deps?.[name]) deps[name] = deps[name].replace(/#v.*$/, `#v${newest.get(name)}`);
     }
-  const deploy = (pkg.scaffolding?.deploy ?? []).includes(merged.main);
+  const deploy = (pkg.scaffolding?.deploy ?? []).includes(ready.main);
   const paths = ["package.json", "bun.lock", ...skeleton];
   const depth = gateDepth({ deploy, paths, before: pkg, after, skeleton });
   const tags = raised.map(
     (name) => `${name.replace(/^@hackersandwizards\//, "")} v${newest.get(name)}`,
   );
-  return { main: merged.main, tags, depth, release: releaseNote(pkg, raised), before: pkg };
-}
-
-/** Pushes the raise; a push the remote turns away takes the newer commits in and goes once more. */
-async function pushRaise(dir: string, main: string, log: number) {
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    if (!(await run(dir, ["git", "push", "-q", "origin", `HEAD:refs/heads/${main}`], log)).status)
-      return true;
-    if (attempt === 2 || (await run(dir, ["git", "fetch", "-q", "origin"], log)).status) break;
-    if ((await run(dir, ["git", "merge", "-q", "--no-edit", `origin/${main}`], log)).status) break;
-  }
-  return false;
+  return { ...ready, tags, depth, release: releaseNote(pkg, raised), before: pkg };
 }
 
 /** Installs the committed lockfile, then raises and gates under raise-pins. */
-async function raiseIn(dir: string, log: number): Promise<{ red: string } | { advisory: boolean }> {
+async function raiseIn(dir: string, main: string, log: number): Promise<RaiseResult> {
   const manager = managerOf(dir);
   if (!manager) return { red: "no bun.lock or package-lock.json" };
   const install = frozenInstall(manager);
   if ((await run(dir, install, log)).status)
     return { red: `${install.join(" ")} failed before the raise` };
-  const raisePins = [process.execPath, "--no-env-file", join(home, "bin/raise-pins.ts")];
+  const raisePins = [
+    "env",
+    `SCAFFOLDING_RAISE_BRANCH=${main}`,
+    process.execPath,
+    "--no-env-file",
+    join(home, "bin/raise-pins.ts"),
+  ];
   const mode = external ? ["--external"] : [];
-  const raised = await run(dir, [...raisePins, ...mode, "--commit", "--reset"], log);
+  const raised = await run(
+    dir,
+    [...raisePins, ...mode, "--commit", "--reset", "--trailer", RAISE_TRAILER],
+    log,
+  );
   // 3: committed, with a high advisory left for an agent.
   if (raised.status && raised.status !== 3) return { red: "reset to HEAD" };
   return { advisory: raised.status === 3 };
 }
 
-async function raise(dir: string, plan: Awaited<ReturnType<typeof prepare>>): Promise<Row> {
+type RaisePlan = Awaited<ReturnType<typeof prepare>>;
+async function raise(dir: string, plan: RaisePlan): Promise<Row> {
   const started = performance.now();
   const row = (verdict: Row["verdict"], note: string, depth?: GateDepth): Row => ({
     repo: relative(root, dir),
@@ -230,73 +223,52 @@ async function raise(dir: string, plan: Awaited<ReturnType<typeof prepare>>): Pr
     note,
   });
   if ("blocked" in plan) return row("blocked", plan.blocked);
-  const { main, tags, depth, release } = plan;
-  if (!tags.length) return row("current", "");
+  const { main, base, pending, tags, depth } = plan;
+  if (!tags.length && !pending.length) return row("current", "");
   const logDir = join(dir, "node_modules/.cache/scaffolding");
   mkdirSync(logDir, { recursive: true });
   const logPath = join(logDir, "raise-all.log");
   const log = await open(logPath, "w+");
-  let raised: Awaited<ReturnType<typeof raiseIn>>;
-  let push: Push;
+  const at = { dir, print: (line: string) => writeSync(log.fd, line) };
   try {
-    const head = gitOut(dir, ["rev-parse", "HEAD"]);
-    raised = await raiseIn(dir, log.fd);
-    push = await pushCommitted({ dir, main, log: log.fd, head });
-    // npm ci can unlink the log while child processes still write to its descriptor.
-    if (!existsSync(logPath)) {
-      mkdirSync(logDir, { recursive: true });
-      await pipeline(log.createReadStream({ start: 0 }), createWriteStream(logPath));
+    if (pending.length) {
+      await pushOwn(at, pending);
+      return row("green", "pushed pending raise", depth);
     }
+    const result = await withDetached(at, base, async (isolated) => ({
+      raised: await raiseIn(isolated, main, log.fd),
+      commit: gitOut(isolated, ["rev-parse", "HEAD"]),
+    }));
+    const pushed = result.commit !== base;
+    if (pushed) await pushFreshRaise(at, result.commit);
+    const summary = summarizeRaise({
+      result: result.raised,
+      pushed,
+      logPath,
+      publishedNote: () => publishedRaise(dir, plan),
+    });
+    return row(summary.verdict, summary.note, summary.showDepth ? depth : undefined);
+  } catch (error) {
+    return row(
+      "blocked",
+      `${error instanceof Error ? error.message : String(error)}; log ${logPath}`,
+      depth,
+    );
   } finally {
     await log.close();
   }
-  if (push === "refused") return row("blocked", `committed, push refused (log ${logPath})`, depth);
-  const { verdict, note } = verdictOf(raised, push, logPath);
-  if (verdict === "red") return row(verdict, note, depth);
-  // Each package the raise held because it reds the gate, with its red line.
-  const held = readFileSync(logPath, "utf8")
-    .split("\n")
-    .filter((line) => line.startsWith("[raise-pins] held "))
-    .map((line) => line.slice("[raise-pins] ".length));
-  if (push === "none") return row(verdict, [...held, note].filter(Boolean).join("; "));
-  const raisedNote = external
-    ? externalNote(plan.before, readPackage(dir))
-    : [tags.join(", "), release];
-  return row(verdict, [...raisedNote, ...held, note].filter(Boolean).join("; "), depth);
 }
 
-type Push = "none" | "pushed" | "refused";
-/** Pushes a raise that committed, its gate green whether or not a later call failed. */
-async function pushCommitted(at: { dir: string; main: string; log: number; head: string }) {
-  if (gitOut(at.dir, ["rev-parse", "HEAD"]) === at.head) return "none";
-  return (await pushRaise(at.dir, at.main, at.log)) ? "pushed" : "refused";
-}
-
-/** The verdict of a raise that ran, from its result and whether its commit went out. */
-function verdictOf(
-  raised: Awaited<ReturnType<typeof raiseIn>>,
-  push: Push,
-  logPath: string,
-): { verdict: Row["verdict"]; note: string } {
-  if ("red" in raised) {
-    const what = push === "pushed" ? "committed and pushed" : raised.red;
-    return { verdict: "red", note: `${what}; log ${logPath}` };
-  }
-  const advisory = raised.advisory ? `a high advisory is open; log ${logPath}` : "";
-  if (advisory) return { verdict: "advisory", note: advisory };
-  return { verdict: push === "none" ? "current" : "green", note: "" };
-}
-
-/** The outside packages a raise changed, and whether that calls for a release. */
-function externalNote(before: Package, after: Package) {
-  const specs = changedSpecs(before, after);
+function publishedRaise(dir: string, plan: Exclude<RaisePlan, { blocked: string }>) {
+  if (!external) return [plan.tags.join(", "), plan.release];
+  const specs = changedSpecs(plan.before, readPackage(dir, `origin/${plan.main}`));
   const names = specs.map((spec) => spec.split(" ")[0] ?? "");
-  return [specs.join(", ") || "lockfile resolutions", releaseNote(before, names)];
+  return [specs.join(", ") || "lockfile resolutions", releaseNote(plan.before, names)];
 }
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 let running = 0;
-type Plan = { dir: string; plan: Awaited<ReturnType<typeof prepare>> };
+type Plan = { dir: string; plan: RaisePlan };
 async function lane(queue: Plan[], width: number, rows: Row[]) {
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
@@ -318,7 +290,8 @@ async function lane(queue: Plan[], width: number, rows: Row[]) {
 const started = performance.now();
 const plans = await Promise.all(consumers.map(async (dir) => ({ dir, plan: await prepare(dir) })));
 // A full gate in a deployment repository runs its browser tests, one such gate at a time.
-const full = ({ plan }: Plan) => "depth" in plan && plan.depth === "full" && plan.tags.length > 0;
+const full = ({ plan }: Plan) =>
+  "depth" in plan && plan.depth === "full" && (plan.tags.length > 0 || plan.pending.length > 0);
 const rows: Row[] = [];
 await Promise.all([
   lane(plans.filter(full), 1, rows),

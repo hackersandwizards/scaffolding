@@ -1,7 +1,7 @@
 {
   "name": "@hackersandwizards/scaffolding",
-  "version": "5.56.0",
-  "description": "Repository skeleton, gate commands, shared configs and the catalog shell: scaffold, scaffolding check, check-structure, check-confidential, check-staged, check-pins, check-lock, chrome-mcp, raise-pins, raise-all, and the catalog preset.",
+  "version": "5.57.0",
+  "description": "Repository skeleton, gate commands, shared configs and the catalog shell: scaffold, scaffolding check, check-structure, check-confidential, check-staged, check-pins, check-lock, chrome-mcp, push-own, raise-pins, raise-all, and the catalog preset.",
   "keywords": [
     "astro-component"
   ],
@@ -20,6 +20,7 @@
     "scaffolding-explore": "bin/scaffolding-explore.ts",
     "raise-pins": "bin/raise-pins.ts",
     "raise-all": "bin/raise-all.ts",
+    "push-own": "bin/push-own.ts",
     "with-server": "bin/with-server.ts",
     "check-links": "bin/check-links.ts"
   },
@@ -103,6 +104,7 @@
     "scaffolding-explore": "bun --no-env-file bin/scaffolding-explore.ts",
     "check:staged": "bun --no-env-file bin/check-staged.ts",
     "raise-all": "bun --no-env-file bin/raise-all.ts",
+    "push-own": "bun --no-env-file bin/push-own.ts",
     "fix": "bun --no-env-file bin/scaffolding.ts fix",
     "check-confidential": "bun --no-env-file bin/check-confidential.ts",
     "check-lock": "bun --no-env-file template/.githooks/check-lock.ts",

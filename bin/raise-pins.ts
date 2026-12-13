@@ -220,7 +220,10 @@ const list = () =>
     (path) => existsSync(path) || git(["ls-tree", "HEAD", "--", path], root).length,
   );
 const commit = args.includes("--commit") && !blocked;
-const branch = git(["branch", "--show-current"], root).toString().trim();
+const branch =
+  git(["branch", "--show-current"], root).toString().trim() ||
+  process.env.SCAFFOLDING_RAISE_BRANCH ||
+  "";
 const depth = gateDepth({
   deploy: (pkg.scaffolding?.deploy ?? []).includes(branch),
   paths: list(),
