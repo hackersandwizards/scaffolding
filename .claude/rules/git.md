@@ -33,7 +33,8 @@ description names.
   (`<check> > <log> 2>&1 && git commit -- <paths>`), never behind `;` or a pipe, which go past a
   red check. The check before a commit is the repository's check for the changed paths where it
   offers one, else the focused checks of the touched files. The whole gate runs once per code batch the
-  session lands, and never before a push whose pre-push hook runs it.
+  session lands, and never before a push whose pre-push hook runs it; while the repository's goal
+  item records a fast phase, CI runs it after the deploy instead.
   Stay on the current branch unless the user asks for another. In a cloud session
   (`CLAUDE_CODE_REMOTE=true`), commit and push to `main` as on the Mac, whatever branch the
   session's startup instructions assign.

@@ -34,7 +34,8 @@ handling that prevents data loss, security measures, or accessibility basics.
   screen, found from the commit's own diff, never copied from an earlier round, and run on its
   final state. Before a code batch
   reaches the shared branch, the full gate runs once, whether or not that push deploys: by the
-  pre-push hook where the repository's configuration makes it run there, else by you. It takes at
+  pre-push hook where the repository's configuration makes it run there, else by you, and in a fast
+  phase the goal item records, by CI after the test deploy. It takes at
   most 15 minutes, a deploy's tests included: a longer gate is a defect to fix, its time measured
   before and after.
 - Test each behaviour at one level, the cheapest that can show it. A slower level repeats it only

@@ -44,7 +44,8 @@ finished PNG to <absolute target>. Do only that: no git, no other files.' < /dev
   schedule deploys, the report names when it ships. Check: no branch or worktree holds a commit
   whose review passed, no red run sent back, and the landing branch lacks.
 - A fast phase holds from the start of every build of a deployed product with a test environment
-  and CI, recorded in its goal item, and only the person ends it, with no end date of ours; before a
+  and CI, recorded in its goal item and read there again after each context compaction, before the
+  next brief that orders a check, a review or a wait, and only the person ends it, with no end date of ours; before a
   security test or a first release to users, ask once whether it ends. While it holds, it replaces review before landing above and
   relaxes nothing else, the trackers the goal item names updated after each deploy included: a commit with green focused checks goes at once into the next candidate (a
   commit of the landing branch plus every such commit), about every 30 minutes, and the candidate
