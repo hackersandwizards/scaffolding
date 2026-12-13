@@ -222,6 +222,36 @@ esac
     );
 
     test(
+      "raise-all --external blocks unpushed work without changing the checkout or origin",
+      () => {
+        const { root, dir } = oneCheckout();
+        const upstream = prepareGit(dir, ["rev-parse", "origin/main"]);
+        for (const subject of ["older local work", "newer local work", "pins: raise a v1.2.0"])
+          prepareGit(dir, ["commit", "-qm", subject, "--allow-empty"]);
+        prepareGit(dir, ["switch", "-qc", "pending-raise"]);
+        prepareGit(dir, ["commit", "-qm", "deps: raise ok 1.0.0 -> 2.0.0", "--allow-empty"]);
+        prepareGit(dir, ["switch", "-q", "main"]);
+        prepareGit(dir, ["merge", "-q", "--no-ff", "pending-raise"]);
+        const head = prepareGit(dir, ["rev-parse", "HEAD"]);
+        const env = { ...identity, PATH: `${stubs}:${process.env.PATH}` };
+        const out = run(root, [bin("raise-all"), "--external", "--root", root], env);
+        expect(out.code, out.out).toBe(1);
+        expect(out.out).toMatch(
+          /\[raise-all\] area\/plain: blocked in \d+ s, 2 unpushed commits, not pushed: newer local work/,
+        );
+        expect(prepareGit(dir, ["rev-parse", "HEAD"])).toBe(head);
+        expect(prepareGit(dir, ["ls-remote", "origin", "refs/heads/main"])).toBe(
+          `${upstream}\trefs/heads/main`,
+        );
+        expect({
+          status: prepareGit(dir, ["status", "--porcelain"]),
+          installed: existsSync(join(dir, "node_modules")),
+        }).toEqual({ status: "", installed: false });
+      },
+      limit(60_000),
+    );
+
+    test(
       "raise-all --external preserves the log when npm ci removes node_modules",
       () => {
         const { root, dir } = oneCheckout("npm");
@@ -374,6 +404,7 @@ esac
         return dir;
       };
       green = checkout("green", "true");
+      prepareGit(green, ["commit", "-qm", "pins: raise a v1.0.0", "--allow-empty"]);
       red = checkout("red", "false");
       redManifest = readFileSync(join(red, "package.json"), "utf8");
       out = run(root, [bin("raise-all"), "--root", root, "--jobs", "2"], identity);

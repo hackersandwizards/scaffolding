@@ -122,6 +122,16 @@ const newest = new Map(
 const skeleton = skeletonPaths(home);
 const pinnedByOthers = new Set([...pinsOf.values()].flatMap((pins) => [...pins.keys()]));
 
+function unpushedWork(out: string) {
+  const subjects = out
+    .split("\n")
+    .slice(0, -1)
+    .filter((subject) => !/^(pins|deps): raise /.test(subject));
+  if (!subjects.length) return "";
+  const commits = subjects.length === 1 ? "commit" : "commits";
+  return `${subjects.length} unpushed ${commits}, not pushed: ${subjects[0] || "(no subject)"}`;
+}
+
 /** Merges origin's default branch into a checkout that stands on it, else names why it is blocked. */
 async function mergeDefault(dir: string): Promise<{ main: string } | { blocked: string }> {
   const branch = gitOut(dir, ["branch", "--show-current"]);
@@ -132,6 +142,12 @@ async function mergeDefault(dir: string): Promise<{ main: string } | { blocked: 
     return { blocked: "package.json or bun.lock holds an uncommitted change" };
   if ((await run(dir, ["git", "fetch", "-q", "origin"])).status)
     return { blocked: "git fetch failed" };
+  const range = `origin/${main}..HEAD`;
+  const history = await run(dir, ["git", "log", "--no-merges", "--format=%s", range, "--"]);
+  const blocked = history.status
+    ? `cannot read commits ahead of origin/${main}`
+    : unpushedWork(history.out);
+  if (blocked) return { blocked };
   if (!(await run(dir, ["git", "merge", "-q", "--no-edit", `origin/${main}`])).status)
     return { main };
   await run(dir, ["git", "merge", "--abort"]);
