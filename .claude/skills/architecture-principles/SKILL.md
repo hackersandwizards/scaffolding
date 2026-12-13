@@ -26,9 +26,10 @@ description: >-
 
 ## Architecture Principles
 
-- **Bounded Contexts and Vertical Systems**: DDD-aligned. Own data, business logic, and UI per context. Communication via domain events.
-- **Non-Blocking Communication**: events over synchronous calls. Design for eventual consistency.
-- **Small and Simple**: microservices sized to team capacity, not nano-services. Every new service is tech debt until proven otherwise.
+- **Bounded Contexts and Vertical Systems**: DDD-aligned. Own data, business logic, and UI per context. Between systems, communication via domain events and replicated data (feeds and snapshots); inside a system, calls through declared module ports.
+- **Streams by Target Group**: cut each stream from the domain so it serves one target group and optimises one KPI, never from code coupling; name it by the verb of that group's activity (discover, decide, buy), a module by the thing one switches on or off.
+- **Non-Blocking Communication**: between systems, events over synchronous calls. Design for eventual consistency.
+- **Small and Simple**: one system per team, sized to team capacity, not nano-services; inside it, modules with checked boundaries. Extract a stream into its own system once it needs its own team, deploys, failure boundary or scaling. Every new service is tech debt until proven otherwise.
 - **Evolutionary Architecture**: defer accidental complexity. Sacrificial architecture is a valid pattern.
 - **Cloud Native**: 12-factor apps, infrastructure as code, immutable deployments.
 - **Scale Horizontally**: stateless services, shared-nothing, scale via instances not bigger machines.
@@ -47,7 +48,7 @@ contaminates interface, vague names, hard to pick names, hard to describe, nonob
 ## Diagnostic patterns
 
 **Architecture anti-patterns:** tight coupling between systems, missing test environments, manual
-deployments, shared databases across team boundaries, monolithic frontends, no domain events.
+deployments, shared databases across team boundaries, monolithic frontends across team boundaries, no domain events between systems.
 
 **Process waste:** missing focus, excessive context switching, long wait times, heroism culture,
 knowledge silos, meeting overload, approval bottlenecks, oversized work packages, unfinished

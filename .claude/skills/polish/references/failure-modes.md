@@ -19,7 +19,9 @@ finished, never re-argued on a fresh objection.
 - Sweep `#`, `<!-- -->` and `/* */` as well as `//`, and the banner blocks that label the section
   below them.
 - Keep public API docstrings, license headers and directive comments, and any comment a check
-  reads: grep the repository's check scripts and installed scanners for the comment's text first.
+  reads: grep the repository's check scripts and installed scanners for the comment's text and for
+  each class or identifier it names first, since a scan can count a name in a comment as the file
+  holding it.
 
 ## Instruction prose that justifies instead of instructing
 
