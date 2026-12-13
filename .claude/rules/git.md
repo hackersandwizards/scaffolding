@@ -25,8 +25,10 @@ description names.
   transcripts (`grep -rl "<sha or subject>" ~/.claude/projects/*/`) for the person's decision.
 - Commit and push each finished batch without being asked, a push that deploys included: one
   coherent unit whose checks pass. A hold on a repository's deploy lives in its goal item
-  (`docs/agent-work/items/goal.md`), never in a rule. A hold that names its end lifts then: read the
-  goal item again before calling a repository held. In a client's repository, whose `origin` lies
+  (`docs/agent-work/items/goal.md`), never in a rule. Beside a hold on named or unreleased
+  commits, push only your own by hash with scaffolding's `push-own <commit>...`, which replays the
+  rest locally on top; a hold on every push stops yours too. A hold that names its end lifts then:
+  read the goal item again before calling a repository held. In a client's repository, whose `origin` lies
   outside our own organisation, a delegate commits without pushing, from a worktree too, and its
   principal pushes once it has read the commit.
   A check's exit status decides the commit and push: chain them with `&&`
