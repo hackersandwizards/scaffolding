@@ -50,13 +50,13 @@ function refuseCommit(message: string): never {
 
 // Fail closed: a missing scanner would let every secret through without a word.
 const scan = spawnSync(
-  "gitleaks",
+  "betterleaks",
   ["git", "--pre-commit", "--staged", "--redact", "--no-banner", "--log-level", "warn"],
   { stdio: "inherit" },
 );
 if (scan.error)
   refuseCommit(
-    "gitleaks could not run, so the staged files were not scanned for secrets. Install gitleaks on PATH (brew install gitleaks on macOS) and retry the commit.",
+    "betterleaks could not run, so the staged files were not scanned for secrets. Install betterleaks on PATH (brew install betterleaks on macOS) and retry the commit.",
   );
 if (scan.status !== 0) process.exit(1);
 

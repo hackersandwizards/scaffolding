@@ -670,7 +670,7 @@ test.each([
   ).toEqual(expected);
 });
 
-// Before anything else runs: in an empty folder outside a repository, with neither gitleaks nor a
+// Before anything else runs: in an empty folder outside a repository, with neither betterleaks nor a
 // Chrome to find.
 describe("command help", () => {
   let dir: string;

@@ -61,7 +61,7 @@ describe("check-staged", () => {
     const result = run(dir, [bin("check-staged")], { PATH: dir });
     expect(result.code).toBe(1);
     expect(result.out).toBe(
-      "[check:staged] gitleaks could not run, so the staged files were not scanned for secrets. Install gitleaks on PATH (brew install gitleaks on macOS) and retry the commit.\n",
+      "[check:staged] betterleaks could not run, so the staged files were not scanned for secrets. Install betterleaks on PATH (brew install betterleaks on macOS) and retry the commit.\n",
     );
   });
 
