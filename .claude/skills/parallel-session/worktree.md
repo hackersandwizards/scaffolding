@@ -4,7 +4,9 @@ The shared checkout is the default, for several delegates committing in one repo
 each commits only its own paths, a red commit leaves by `git revert`, and each builds into its own
 output folder and runs its own server port and test database where it needs one. A worktree costs a cold install,
 caches and scans on a loaded machine: one goes only to a separate stream of work on its own branch,
-never one per row or fix round.
+never one per row or fix round. Work a person reviews before it may be pushed or deployed stays in the
+shared checkout too: commit it on the default branch, push nothing, and write the push hold into the
+repository's goal item, which every other session reads.
 A release (version bump and tag) while another session works in the same checkout goes from a
 hand-made worktree, so it carries none of that session's unpushed work.
 
