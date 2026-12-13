@@ -15,11 +15,11 @@ function refuseCommit(message: string): never {
 
 // Fail closed: a missing scanner would let every secret through without a word.
 const scan = spawnSync(
-  "gitleaks",
+  "betterleaks",
   ["git", "--pre-commit", "--staged", "--redact", "--no-banner", "--log-level", "warn"],
   { stdio: "inherit" },
 );
-if (scan.error) refuseCommit("gitleaks not found: brew install gitleaks");
+if (scan.error) refuseCommit("betterleaks not found: brew install betterleaks");
 if (scan.status !== 0) process.exit(1);
 
 function jsonMember(value: unknown, key: string): unknown {
