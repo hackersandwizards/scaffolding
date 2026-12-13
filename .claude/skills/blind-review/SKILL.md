@@ -39,9 +39,13 @@ none, because receipt".
    work "breathing room, not cramped", "visual calm" and "ours: made for this company, could not be
    any other's" are criteria of their own. Check: the criteria list is written before any score
    exists.
-3. Brief unprimed: each reviewer gets only its role, the artifacts and the same criteria, with no
-   score, rationale, hypothesis, preference, rule text under test, or hint of which version is current, new or whose.
-   Use neutral labels, in file paths and names too, and a shuffled order per reviewer. Score the unchanged current state
+3. Brief blind: each reviewer gets only its persona (the role, with the traits and questions that
+   role brings), the situation in which it meets the artifact (why the artifact exists and how it
+   reaches the reader, such as a mail answering a request), the artifacts and the same criteria.
+   Nothing of how the result came about: no conversation, decision, ruling or discussion, no score,
+   rationale, hypothesis, preference, rule text under test, or hint of which version is current, new or whose.
+   Use neutral labels, in file paths and names too, and a shuffled order per reviewer. An artifact carrying such content itself (a decision log,
+   a review record, the reasons for a ruling) goes to the reviewer as a copy without it. Score the unchanged current state
    alongside, where one exists. Quote one reviewer prompt verbatim in the report. Check: no prompt names an author or
    a version's age.
    A reviewer of a text (a document, brief, plan or offer) opens with a paraphrase in its own words
@@ -113,8 +117,12 @@ none, because receipt".
 
 ## Reviewer commands
 
-Run each reviewer read-only, the prompt naming each artifact by absolute path. Start each reviewer
-fresh through the harness's own delegation tool where it reaches the reviewer's model
+Run each reviewer read-only, the prompt naming each artifact by absolute path. A persona reviewer
+starts without any repository's instructions, which record rulings: through the command below,
+pi with `--no-context-files`, Codex with `-C <scratch folder>`, since the harness's delegation tool
+hands every child the session's `CLAUDE.md` and rules. Check: every persona reviewer
+command carries one of the two flags. Start a reviewer of code or of a change against a repository's rules, whose
+criteria those instructions are, fresh through the harness's own delegation tool where it reaches the reviewer's model
 (`delegate_task` in T3 Code, the Agent tool in Claude Code, `spawn_agent` in Codex), told to change
 no file, never a fork, which carries the conversation; the command below only where none does,
 `codex exec -c model_reasoning_effort="high" --skip-git-repo-check --ephemeral -s read-only` where pi

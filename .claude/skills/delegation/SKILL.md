@@ -84,6 +84,9 @@ finished PNG to <absolute target>. Do only that: no git, no other files.' < /dev
   constraints, never the channel's draft script: a brief naming only the voice skill reads as
   complete, and naming the script overrides the skill's choices. A brief whose result feeds a reply
   names that reply's thread.
+- Before accepting a build that followed research or a review, have a delegate that built none of
+  it check each recommendation the research confirmed and each review finding against the result:
+  built, or dropped with a reason the person sees. The author's done claim is not that check.
 - After a stall, timeout or resume, reconcile the delegate's commits and working tree against its
   report and hand back any contradiction. Before relaying a defect as fixed, sweep every repository
   the same change reached for its class.
