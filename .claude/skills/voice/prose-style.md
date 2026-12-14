@@ -39,6 +39,10 @@ the counterparty already uses in the thread.
 - "Daraus machen wir einen Festpreis" -> "Daraus macht h&w einen Festpreis"
 - Joint, so it stays: "Den Überschuss teilen wir."
 
+Where the recipient is the client alone, the sender's own firm, with everyone delivering for it, a
+subcontractor included, stays `wir` for its position, its limits and its offers. `ich` stays for
+what the sender himself received or will do.
+
 ## Filler
 
 In authored prose, delete each word and each sentence the reader loses no fact by. Epistemic
