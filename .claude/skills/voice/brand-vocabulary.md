@@ -54,7 +54,7 @@ with AI-coding tools:
 
 - Tooling layer: Ona (formerly Gitpod), Blitzy, Cognition Devin, GitHub Copilot Workspace, Claude
   Code, OpenAI Codex, Cursor, sovereign models (Qwen, DeepSeek, Llama).
-- h&w layer: pre-configured blueprints, training, embedded mentoring, community.
+- h&w layer: pre-configured blueprints, training, embedded mentoring.
 - Strategy layer, complementary: they build strategy, h&w executes operationally.
 
 The real competitor is the client's in-house team trying to build the setup themselves; tools are

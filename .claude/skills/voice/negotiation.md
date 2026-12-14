@@ -65,7 +65,7 @@ starten und nach drei Monaten schauen."*
 
 *"Geht natürlich in beide Richtungen. Falls du Themen einbringen willst, eigene Leute auf der Bühne
 platzieren oder reverse Intros in unser Netzwerk brauchst, sehr gern."* Name what you have
-(community, stage slots, network), not "synergies".
+(stage slots, network), not "synergies".
 
 ### Anchor-setting, when going first
 
