@@ -39,7 +39,7 @@ role no repair there, the edit is theirs, in a scheduled review too: report the 
 
 Edit the canonical artifact, never a plugin cache or customer-specific copy. Add
 only a new reusable invariant. Never add the concrete customer, work product, wording, answer, or
-outcome. Forward-test only when it cannot
+outcome to a rule or skill line; a case file a skill names for worked examples holds them. Forward-test only when it cannot
 mutate live systems or require new approval.
 
 ## Without a correction

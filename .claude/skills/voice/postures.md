@@ -43,14 +43,6 @@ müssen wir noch mal gucken`) only where the addition changes their decision.
 A number the other side did not budget for names the agreement it came from in the sentence before
 it (*"Wir hatten ja verabredet, dass X aus dem Kontingent läuft."*) and why it is that size in the
 sentence after it. Both facts sit in our own records; read them before sending the number bare.
-Where the addition leaves the recipient a decision, the decision stays theirs: our routes appear as
-possibilities beside their own ideas, never as the proposal the message leads with, and one open
-question at the end hands it back.
-
-Written step-back: a message that takes the sender out of something the recipient set up (a
-meeting, a role, a step) opens on that thing and what the recipient did for it, then gives the
-sender's reason in terms of the recipient's own people, then leaves the door open. Without that
-frame the reader cannot place the message, however short it is.
 
 Live: agreement token first. 45.3% of his replies to an objection open with `ja`, `genau`, `yeah`,
 `klar` or `stimmt`, against a 9.5% baseline across all turns. `Wobei` is the concede-then-contradict
@@ -170,13 +162,9 @@ Median 118 characters.
 - Then the ask, in 1-2 sentences.
 - Vouching: rank the person, then hand over control. Credit the source of a lead.
 - Frequently carries a `PS.:` with a private in-joke.
-- An introduction one side asked for is written to the side that knows nothing yet: that person
-  in To, the asker in Cc, the mail read as that person opening it cold. It opens on who the asker
-  is, then what they work on, how the recipient's own work came into it, and the ask, and it
-  never tells either side what they already know or how the introduction came about (who
-  recommended what first, what the sender told whom in chat). What they work on is the asker's
-  current problem at the level of their work, read from the recent meetings with them, not from
-  the message that asked for the intro.
+- Introducing two people is a different mail from the note above: it is written for the one who
+  did not ask for it, opening it cold, and says who the other person is, what they are working on
+  now and why the two should talk. None of the lengths or openers above apply.
 
 ## 8. Status update
 
@@ -257,9 +245,10 @@ client did, ask the practical clarification, skip the why. When the client cause
 it is fine. This holds for feedback asks: ask open and stop, rather than naming the shortfall you
 suspect.
 
-Anything that constrains the other side or contradicts what they want closes by offering to settle
-it together, whatever the age of the relationship. Offer the decision, not the channel: *"lass uns
-das zusammen abstimmen"* over *"lass uns telefonieren"*.
+Anything that constrains the other side or contradicts what they want closes by handing them the
+decision, whatever the age of the relationship: an open question or *"lass uns das zusammen
+abstimmen"*, never a channel (*"lass uns telefonieren"*). Our routes stand beside their own ideas as
+possibilities, and where we only infer what they want, the question comes before the routes.
 Where the message is his to send, that offer goes in it. Where the point needs him in the room,
 hand it to him as a call item instead of drafting it for him to strike.
 

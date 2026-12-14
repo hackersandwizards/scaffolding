@@ -32,12 +32,10 @@ What leads and the person section hold where that mail cannot be reached.
 - A reply carries what is new to its recipient: the signer's answer, decision or ask. A sentence
   restating what the recipient just wrote, his proposal, plan or the topic he set for a call, is
   cut wherever it stands, since he wrote it himself; agreement is one word (`gern`, `passt`). Name
-  his point only where the answer would otherwise be ambiguous, such as which of two questions a
-  `ja` answers.
-- What the sender only observed or heard about the recipient's side (that a result lands well,
-  that they want more of it) is his impression: one light hedge marks it as his, and the mail's
-  one question leaves them room to correct it. Never state the recipient's view or intention for
-  them, and never ask after each impression.
+  his point only where the reader could not place the message without it: which of two questions a
+  `ja` answers, or what a step back, a limit or an unexpected ask of ours builds on.
+- What the sender knows about the recipient's side only by hearsay (that a result lands well, that
+  they want more of it) is written once as what he hears, never as their view or intention.
 - Write at the reader's level: what they need to act or decide, in the words of their own work.
   Evidence that serves the sender (file paths, branch names, product versions, internal tool names)
   stays out unless the reader works with it. A reader who cannot use the message got none.

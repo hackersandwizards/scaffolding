@@ -7,7 +7,7 @@ for the person's return.
   to ask.
 - Delegating never widens scope. Name the work in the prompt; anything the delegate judges to need
   more comes back as a decision for the principal.
-- Carry the person's request into the brief in their own words and mark your own framing: a
+- Carry the person's request into the brief in their own words, a writer's brief excepted (`delegation`), and mark your own framing: a
   delegate answers the question the brief asks.
 - Before a brief states what a file, release or checkout holds, or repeats a point from an earlier
   report, run the command that shows it in the turn that writes the brief. What you did not check
