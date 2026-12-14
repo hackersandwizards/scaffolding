@@ -43,9 +43,9 @@ müssen wir noch mal gucken`) only where the addition changes their decision.
 A number the other side did not budget for names the agreement it came from in the sentence before
 it (*"Wir hatten ja verabredet, dass X aus dem Kontingent läuft."*) and why it is that size in the
 sentence after it. Both facts sit in our own records; read them before sending the number bare.
-Where the addition leaves the recipient a decision, ask first whether they want the thing at all.
-Our routes follow that question as open possibilities beside their own ideas, never as the
-proposal the message leads with.
+Where the addition leaves the recipient a decision, the decision stays theirs: our routes appear as
+possibilities beside their own ideas, never as the proposal the message leads with, and one open
+question at the end hands it back.
 
 Written step-back: a message that takes the sender out of something the recipient set up (a
 meeting, a role, a step) opens on that thing and what the recipient did for it, then gives the

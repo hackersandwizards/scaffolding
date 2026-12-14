@@ -35,8 +35,9 @@ What leads and the person section hold where that mail cannot be reached.
   his point only where the answer would otherwise be ambiguous, such as which of two questions a
   `ja` answers.
 - What the sender only observed or heard about the recipient's side (that a result lands well,
-  that they want more of it) is his impression: write it as his and ask whether they see it so.
-  Never state the recipient's view or intention for them.
+  that they want more of it) is his impression: one light hedge marks it as his, and the mail's
+  one question leaves them room to correct it. Never state the recipient's view or intention for
+  them, and never ask after each impression.
 - Write at the reader's level: what they need to act or decide, in the words of their own work.
   Evidence that serves the sender (file paths, branch names, product versions, internal tool names)
   stays out unless the reader works with it. A reader who cannot use the message got none.
