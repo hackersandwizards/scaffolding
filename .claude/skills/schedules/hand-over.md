@@ -27,7 +27,7 @@ next run, and once it ends the delegate can no longer start a child thread
 `timeout: 600000`:
 
 ```bash
-m=$(readlink "<output_file>"); m=${m%.jsonl}.meta.json; n=0; if [ ! -f "$m" ]; then echo ERROR; else until jaq -e '.finished == true' "$m" >/dev/null 2>&1 || [ $n -ge 48 ]; do sleep 10; n=$((n+1)); done; jaq -e '.finished == true' "$m" >/dev/null 2>&1 && echo finished || echo running; fi
+m=$(readlink "<output_file>"); m=${m%.jsonl}.meta.json; n=0; if [ ! -f "$m" ] || ! command -v jaq >/dev/null; then echo ERROR; else until jaq -e '.finished == true' "$m" >/dev/null 2>&1 || [ $n -ge 48 ]; do sleep 10; n=$((n+1)); done; jaq -e '.finished == true' "$m" >/dev/null 2>&1 && echo finished || echo running; fi
 ```
 
 Repeat it while it prints `running`, at most six times unless the schedule file names another
