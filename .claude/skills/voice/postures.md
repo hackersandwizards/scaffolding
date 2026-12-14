@@ -44,6 +44,11 @@ A number the other side did not budget for names the agreement it came from in t
 it (*"Wir hatten ja verabredet, dass X aus dem Kontingent läuft."*) and why it is that size in the
 sentence after it. Both facts sit in our own records; read them before sending the number bare.
 
+Written step-back: a message that takes the sender out of something the recipient set up (a
+meeting, a role, a step) opens on that thing and what the recipient did for it, then gives the
+sender's reason in terms of the recipient's own people, then leaves the door open. Without that
+frame the reader cannot place the message, however short it is.
+
 Live: agreement token first. 45.3% of his replies to an objection open with `ja`, `genau`, `yeah`,
 `klar` or `stimmt`, against a 9.5% baseline across all turns. `Wobei` is the concede-then-contradict
 pivot (27 in writing): *"Ja. Bin bei dir. Wobei ..."*
@@ -162,6 +167,13 @@ Median 118 characters.
 - Then the ask, in 1-2 sentences.
 - Vouching: rank the person, then hand over control. Credit the source of a lead.
 - Frequently carries a `PS.:` with a private in-joke.
+- An introduction one side asked for is written to the side that knows nothing yet: that person
+  in To, the asker in Cc, the mail read as that person opening it cold. It opens on who the asker
+  is, then what they work on, how the recipient's own work came into it, and the ask, and it
+  never tells either side what they already know or how the introduction came about (who
+  recommended what first, what the sender told whom in chat). What they work on is the asker's
+  current problem at the level of their work, read from the recent meetings with them, not from
+  the message that asked for the intro.
 
 ## 8. Status update
 
