@@ -204,7 +204,7 @@
     "chrome-devtools-mcp": "1.16.0",
     "dependency-cruiser": "18.9.1",
     "eslint-config-prettier": "10.2.0",
-    "eslint-plugin-playwright": "2.12.2",
+    "eslint-plugin-playwright": "2.12.3",
     "globals": "17.15.0",
     "jscpd": "5.4.3",
     "jsonc-parser": "3.3.1",
@@ -216,7 +216,7 @@
     "prettier-plugin-astro": "1.1.2",
     "stylelint-config-recommended": "19.1.0",
     "stylelint-value-no-unknown-custom-properties": "7.0.0",
-    "typescript-eslint": "8.75.0",
+    "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
   },
   "overrides": {
