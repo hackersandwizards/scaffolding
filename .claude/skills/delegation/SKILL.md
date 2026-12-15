@@ -30,11 +30,9 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
 
 ## Running a delegate
 
-- Launch a delegate only while the 1-minute load (`uptime`) is at or below the core count
-  (`getconf _NPROCESSORS_ONLN`): hold up to ten minutes, then launch anyway, one delegate at a time. High load delays a delegate,
-  never cancels its step. A whole gate, a
+- Launch a delegate when its work is ready, whatever the machine's load. A whole gate, a
   browser suite or a load run runs one at a time; while one runs, other work runs only focused
-  tests. A hold on load stops only runs not yet started: a started long run finishes.
+  tests.
 - The landing branch is the branch finished work reaches: the default branch, unless the
   repository's goal item names a shared branch. Each commit merges into it within the hour after its
   review passes, and no lane starts while a finished commit waits unlanded, nor one whose result
