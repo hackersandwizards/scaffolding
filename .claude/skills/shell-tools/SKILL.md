@@ -8,7 +8,7 @@ description: >-
 
 # Shell tools
 
-Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives, compressed files and PDFs), `xh`, `jaq`, `pandoc`, `scrapling extract get <url> out.md`, `gh`, `glab`, `git-filter-repo`, `just`, `parallel`, `uv`, `uvx`, `pipx`, `bun` and `bunx` (`bun install -g` for globals), and the built-in `Bun.Image` over their classic equivalents.
+Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compressed files), `xh`, `jaq`, `pandoc`, `scrapling extract get <url> out.md`, `gh`, `glab`, `git-filter-repo`, `just`, `parallel`, `uv`, `uvx`, `pipx`, `bun` and `bunx` (`bun install -g` for globals), and the built-in `Bun.Image` over their classic equivalents.
 
 **GNU vs BSD:** unprefixed CLI tools are BSD on macOS, GNU on Linux. Write scripts to run on both (POSIX, no flavor-specific flags). GNU builds are `g*` (`gsed`, `gdate`, `gtimeout`).
 
@@ -28,6 +28,10 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives, compressed
   into a day through `jaq` puts everything before local 02:00 on the previous day.
 - `rg` skips dot-directories, so `rg <pattern> .` reports zero hits across every skill, rule, agent and memory under `.claude/`. Pass `--hidden`, name the directory, or use `git grep`. A "no references remain" sweep run without it cannot fail.
 - `rg` with no path argument searches stdin wherever stdin is a pipe or a file, a tool call included, and hangs until the timeout, leaving an empty result file that reads as zero hits. Pass a path (`.`) and `</dev/null`. An `rg` meant to filter a pipe keeps its stdin: `</dev/null` there replaces the pipe and also reads as zero hits. It also skips binary files, so count PDFs by file name with `git ls-files` or `fd`.
+- `rg` skips PDFs, so its zero hits prove nothing in a folder holding them. Search their text with
+  `rg <pattern> "$(sh <this skill's folder>/pdftext.sh)"`: the script refreshes a text copy of every
+  PDF in the repository under `node_modules/.cache/pdftext/` (measured: 8 s for 2,140 PDFs the first
+  time, under 1 s after) and prints that folder. A hit `<path>.pdf.txt` is the PDF at `<path>.pdf`.
 - Judge a content-search hit by its matching line (`rg -n`), never by its file's name: a topic's
   page often sits as a link line inside a hub page. Search the user's words and their synonyms
   before leaving the repository.

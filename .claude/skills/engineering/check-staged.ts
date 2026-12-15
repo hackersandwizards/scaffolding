@@ -13,7 +13,6 @@ function refuseCommit(message: string): never {
   process.exit(1);
 }
 
-// Fail closed: a missing scanner would let every secret through without a word.
 const scan = spawnSync(
   "betterleaks",
   ["git", "--pre-commit", "--staged", "--redact", "--no-banner", "--log-level", "warn"],
