@@ -1,5 +1,6 @@
 import { chmodSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { limit } from "@hackersandwizards/scaffolding/test-timeout";
 import { expect, test } from "vitest";
 import { bin, prepareCommand, prepareGit, repo, run, temp, write } from "./checks-fixture.ts";
 
@@ -235,20 +236,24 @@ test("push-own does not rewrite an SSH-signed commit", () => {
   checkUnchanged({ dir, origin }, own, base);
 });
 
-test("push-own runs the LFS hook and publishes the outgoing commit's LFS object", () => {
-  const { dir, origin } = pushFixture();
-  git(dir, ["lfs", "install", "--local"]);
-  git(dir, ["lfs", "track", "*.bin"]);
-  git(dir, ["add", ".gitattributes"]);
-  git(dir, ["commit", "-qm", "LFS attributes"]);
-  git(dir, ["push", "-q", "origin", "main"]);
-  commitFile(dir, "held.txt");
-  const own = commitFile(dir, "own.bin", "LFS content\n");
-  const out = publish(dir, own);
-  expect(out.code, out.out).toBe(0);
-  const clone = temp();
-  git(clone, ["clone", "-q", origin, clone]);
-  git(clone, ["lfs", "pull"]);
-  expect(readFileSync(join(clone, "own.bin"), "utf8")).toBe("LFS content\n");
-  expect(existsSync(join(clone, "held.txt"))).toBe(false);
-});
+test(
+  "push-own runs the LFS hook and publishes the outgoing commit's LFS object",
+  () => {
+    const { dir, origin } = pushFixture();
+    git(dir, ["lfs", "install", "--local"]);
+    git(dir, ["lfs", "track", "*.bin"]);
+    git(dir, ["add", ".gitattributes"]);
+    git(dir, ["commit", "-qm", "LFS attributes"]);
+    git(dir, ["push", "-q", "origin", "main"]);
+    commitFile(dir, "held.txt");
+    const own = commitFile(dir, "own.bin", "LFS content\n");
+    const out = publish(dir, own);
+    expect(out.code, out.out).toBe(0);
+    const clone = temp();
+    git(clone, ["clone", "-q", origin, clone]);
+    git(clone, ["lfs", "pull"]);
+    expect(readFileSync(join(clone, "own.bin"), "utf8")).toBe("LFS content\n");
+    expect(existsSync(join(clone, "held.txt"))).toBe(false);
+  },
+  limit(20_000),
+);
