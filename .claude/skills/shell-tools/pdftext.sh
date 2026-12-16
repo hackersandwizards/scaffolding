@@ -1,6 +1,5 @@
 #!/bin/sh
 # shellcheck disable=SC2016  # the sh -c bodies expand in their own shell
-# Refresh a text copy of every PDF in this repository for rg, then print the copies' folder.
 set -e
 top=$(git rev-parse --show-toplevel)
 cache=node_modules/.cache/pdftext
@@ -15,23 +14,30 @@ fi
 cd "$top"
 mkdir -p "$cache"
 
-# Drop the copy of a PDF that no longer exists, then the folders left empty.
 find "$cache" -type f -name '*.txt' -exec sh -c '
     cache=$1; shift
     for txt do pdf=${txt#"$cache"/}; [ -f "${pdf%.txt}" ] || rm -f "$txt"; done
 ' sh "$cache" {} +
-find "$cache" -mindepth 1 -depth -type d -empty -delete
+find "$cache" -mindepth 1 -depth \( -type f -name '.pdftext.??????' -mtime +0 -o -type d -empty \) -delete
 
-# Extract each new or changed PDF; a broken one gets an empty copy so it is not retried.
+# Cache failed extractions as empty files so unchanged PDFs aren't retried.
 git ls-files -z --cached --others --exclude-standard -- '*.pdf' '*.PDF' |
-    xargs -0 -P "$(getconf _NPROCESSORS_ONLN)" -n 32 sh -c '
+    xargs -0 -P "$(getconf _NPROCESSORS_ONLN)" -n 32 sh -ec '
         cache=$1; shift
         for pdf do
             txt=$cache/$pdf.txt
             [ -f "$pdf" ] || continue
             [ -f "$txt" ] && [ ! "./$pdf" -nt "$txt" ] && continue
             mkdir -p "${txt%/*}"
-            pdftotext -q -enc UTF-8 "./$pdf" "$txt" || : > "$txt"
+            tmp=$(mktemp "${txt%/*}/.pdftext.XXXXXX")
+            pdftotext -q -enc UTF-8 "./$pdf" "$tmp" || {
+                code=$?
+                case "$code" in
+                    129|130|143) unlink "$tmp"; exit "$code" ;;
+                esac
+                : > "$tmp"
+            }
+            mv -f "$tmp" "$txt"
         done
     ' sh "$cache"
 

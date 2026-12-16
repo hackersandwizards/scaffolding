@@ -17,12 +17,17 @@ The brief gives the reader's situation before the facts: who reads, what they kn
 and what last passed between them and the sender; then what the sender wants to learn or get, per
 ask with his reason, each ask traced to his own words or a record and none derived by the session;
 and for each fact about the reader's side whether the sender knows it first-hand or by hearsay.
+Rank the facts and mark which the text may drop, with a length cap where the reader asked for a
+size ("a few points"): a writer handed every fact as content uses them all.
 Then every text the run already knows under `=== <id> ===`, each with sender and signature, names,
 dates, links, recipients, language, must and must-not facts, new message or reply with its thread,
 for a mail subject and body; it asks for the texts only, under their ids. It
 carries no phrasing, tone, style, structure, example sentence or word list of the session's: where
 a skill holds the rule, the brief names that skill. Every later text
-and every revision goes to the same writer: on the command line, every call carries the same
+and every revision goes to the same writer. A revision hands over the reader findings and the
+facts that change, never the current text, a draft or an order of sentences: the writer holds its
+own last version, and a new writer gets the brief again without the old draft. A wish of the
+person about tone or order reaches the writer as what the reader should take from the text. On the command line, every call carries the same
 `pi --print --session-id <id>`, an id the session picks for the writer. Measured: about 30 s
 for the first text and 25 s for each later one.
 
