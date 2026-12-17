@@ -14,7 +14,9 @@ example text that skill points to; the session does not summarise them. What the
 context, never copy, except a sentence he marks as wording to keep: the session joins it with what
 the records, the thread and public sources hold and hands over what results, never his sentences.
 The brief gives the reader's situation before the facts: who reads, what they know of the subject
-and what last passed between them and the sender; then what the sender wants to learn or get, per
+and what last passed between them and the sender, and what they will use the text for: a question
+asked before a conversation with a third person asks for points that hold against that person's
+likely answer, and the review then reads the text as that person too; then what the sender wants to learn or get, per
 ask with his reason, each ask traced to his own words or a record and none derived by the session;
 and for each fact about the reader's side whether the sender knows it first-hand or by hearsay.
 Rank the facts and mark which the text may drop, with a length cap where the reader asked for a

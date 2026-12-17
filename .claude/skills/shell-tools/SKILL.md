@@ -42,6 +42,9 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
   breaks the parse like a failed call.
 - `xh` reads a non-terminal stdin as the request body and waits for it to close, past `--timeout` (12 s with stdin held open, 0 s with the flag): pass `--ignore-stdin` in a script or tool call. `-q` prints nothing, the body included: a loop
   polling a page through `grep` reads it with `-b`.
+- A `jaq` error prints the value it failed on, so a wrong path on a file holding a secret prints
+  the secret. Read such a file's shape first (`jaq -r 'paths|map(tostring)|join(".")'`), and send
+  the stderr of every `jaq` that touches the secret to `/dev/null`.
 
 **Git and code-host:**
 
