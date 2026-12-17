@@ -18,7 +18,7 @@ find "$cache" -type f -name '*.txt' -exec sh -c '
     cache=$1; shift
     for txt do pdf=${txt#"$cache"/}; [ -f "${pdf%.txt}" ] || rm -f "$txt"; done
 ' sh "$cache" {} +
-find "$cache" -mindepth 1 -depth \( -type f -name '.pdftext.??????' -mtime +0 -o -type d -empty \) -delete
+find "$cache" -mindepth 1 -depth \( -type f -name '.pdftext.??????' -mtime +0 -o -type d -empty -mmin +1 \) -delete
 
 # Cache failed extractions as empty files so unchanged PDFs aren't retried.
 git ls-files -z --cached --others --exclude-standard -- '*.pdf' '*.PDF' |
