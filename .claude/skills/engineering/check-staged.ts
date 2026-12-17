@@ -13,12 +13,28 @@ function refuseCommit(message: string): never {
   process.exit(1);
 }
 
+// betterleaks 2 reads no index: it scans the added lines of the staged patch git writes, with the
+// flags its docs name so repository diff settings cannot change the patch.
+const patch = spawnSync(
+  "git",
+  [
+    "diff",
+    "--cached",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-color",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+  ],
+  { maxBuffer: Infinity, stdio: ["ignore", "pipe", "inherit"] },
+);
 const scan = spawnSync(
   "betterleaks",
-  ["git", "--pre-commit", "--staged", "--redact", "--no-banner", "--log-level", "warn"],
-  { stdio: "inherit" },
+  ["stdin", "--git-diff", "--redact", "--no-banner", "--log-level", "warn"],
+  { input: patch.stdout ?? "", stdio: ["pipe", "inherit", "inherit"] },
 );
-if (scan.error) refuseCommit("betterleaks not found: brew install betterleaks");
+if (scan.error) refuseCommit("betterleaks not found: brew install betterleaks (2 or newer)");
+if (patch.status !== 0) refuseCommit("git diff --cached failed");
 if (scan.status !== 0) process.exit(1);
 
 function jsonMember(value: unknown, key: string): unknown {

@@ -25,7 +25,7 @@ bun add -d git+https://github.com/hackersandwizards/scaffolding.git#vX.Y.Z
 ```
 
 `X.Y.Z` is the newest [tag](https://github.com/hackersandwizards/scaffolding/tags). Requirements:
-bun 1.3 or newer, betterleaks (`brew install betterleaks`), `pdftotext` and `pdftoppm` from poppler,
+bun 1.3 or newer, betterleaks 2 or newer (`brew install betterleaks`), `pdftotext` and `pdftoppm` from poppler,
 and on macOS `swiftc` for the OCR helper, built once per checkout into `node_modules/.cache/scaffolding/`.
 A commit in a repository without `scaffolding.private` also needs a `gh` login in the `trainers` team:
 the [confidential-terms check](docs/confidential.md) fetches its list with it. The commit and push

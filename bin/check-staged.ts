@@ -48,15 +48,34 @@ function refuseCommit(message: string): never {
   process.exit(1);
 }
 
-// Fail closed: a missing scanner would let every secret through without a word.
+// betterleaks 2 reads no index: it scans the added lines of the staged patch git writes, with the
+// flags its docs name so repository diff settings cannot change the patch. Fail closed: a missing
+// scanner or a failed git diff would let every secret through without a word.
+const patch = spawnSync(
+  "git",
+  [
+    "diff",
+    "--cached",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-color",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+  ],
+  { maxBuffer: Infinity, stdio: ["ignore", "pipe", "inherit"] },
+);
 const scan = spawnSync(
   "betterleaks",
-  ["git", "--pre-commit", "--staged", "--redact", "--no-banner", "--log-level", "warn"],
-  { stdio: "inherit" },
+  ["stdin", "--git-diff", "--redact", "--no-banner", "--log-level", "warn"],
+  { input: patch.stdout ?? "", stdio: ["pipe", "inherit", "inherit"] },
 );
 if (scan.error)
   refuseCommit(
-    "betterleaks could not run, so the staged files were not scanned for secrets. Install betterleaks on PATH (brew install betterleaks on macOS) and retry the commit.",
+    "betterleaks could not run, so the staged files were not scanned for secrets. Install betterleaks 2 or newer on PATH (brew install betterleaks on macOS) and retry the commit.",
+  );
+if (patch.status !== 0)
+  refuseCommit(
+    "git diff --cached failed, so the staged files were not scanned for secrets: inspect the git error above, check `git status` for a lock or broken index, and retry the commit",
   );
 if (scan.status !== 0) process.exit(1);
 

@@ -61,8 +61,24 @@ describe("check-staged", () => {
     const result = run(dir, [bin("check-staged")], { PATH: dir });
     expect(result.code).toBe(1);
     expect(result.out).toBe(
-      "[check:staged] betterleaks could not run, so the staged files were not scanned for secrets. Install betterleaks on PATH (brew install betterleaks on macOS) and retry the commit.\n",
+      "[check:staged] betterleaks could not run, so the staged files were not scanned for secrets. Install betterleaks 2 or newer on PATH (brew install betterleaks on macOS) and retry the commit.\n",
     );
+  });
+
+  test("check-staged refuses a staged secret, redacted, and passes once it is unstaged", () => {
+    // Built at runtime so this file itself carries no token for a scanner to find.
+    const token = ["ghp", "k7Qx9mZ2pL4vR8tW1yB6nC3dF5hJ0sA2eG7u"].join("_");
+    const dir = repo({ "package.json": lintPkg });
+    write(dir, { "app.py": `token = "${token}"\n` });
+    prepareGit(dir, ["add", "--", "app.py"]);
+    const refused = run(dir, [bin("check-staged")]);
+    expect(refused.code, refused.out).toBe(1);
+    expect(refused.out).toContain("github-pat");
+    expect(refused.out).toContain("app.py");
+    expect(refused.out).not.toContain(token);
+    prepareGit(dir, ["reset", "--mixed", "HEAD"]);
+    const passed = run(dir, [bin("check-staged")]);
+    expect(passed.code, passed.out).toBe(0);
   });
 
   describe("Markdown stages one blob", () => {
