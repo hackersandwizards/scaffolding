@@ -18,8 +18,8 @@ test.each([undefined, "", "0", "000", "1e10", "5.5", " 5", "5 "])(
   },
 );
 
-test("the shared string arbitrary reaches Unicode and strings longer than a typical token", () => {
-  const samples = fc.sample(unicodeString, 64);
+test("the shared string arbitrary reaches Unicode and strings longer than a typical token", async () => {
+  const samples = await fc.sample(unicodeString, { numRuns: 64 });
   expect(samples.some((text) => [...text].some((character) => character.charCodeAt(0) > 127))).toBe(
     true,
   );
