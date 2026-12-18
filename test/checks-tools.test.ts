@@ -466,7 +466,10 @@ test("the protocol reader rejects a reply with no terminating newline", async ()
   await protocol.drained;
 });
 
-const chromeMockIterations = process.platform === "darwin" ? 1003 : 1;
+const chromeMockParams =
+  process.platform === "darwin"
+    ? { iterations: 1003, material: ["mock", "password"].join("_") }
+    : { iterations: 1, material: "peanuts" };
 
 describe("chrome-mcp", () => {
   test(
@@ -577,7 +580,13 @@ describe("chrome-mcp", () => {
       });
       const sitePort = site.port;
       assert(sitePort !== undefined, "test HTTP server must bind a port");
-      const key = pbkdf2Sync("peanuts", "saltysalt", chromeMockIterations, 16, "sha1");
+      const key = pbkdf2Sync(
+        chromeMockParams.material,
+        "saltysalt",
+        chromeMockParams.iterations,
+        16,
+        "sha1",
+      );
       const cipher = createCipheriv("aes-128-cbc", key, Buffer.alloc(16, 0x20));
       const digest = createHash("sha256").update("127.0.0.1").digest();
       const encrypted = Buffer.concat([
