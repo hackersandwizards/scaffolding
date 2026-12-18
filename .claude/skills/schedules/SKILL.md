@@ -52,7 +52,8 @@ out.` Commit and push schedule file changes in the `~/.claude` repository.
    the run takes its default and says so. The run reports how far back it reached. A file whose
    work belongs to its own day or slot says in one line that it does not catch up. Catch a missed
    run up with "Run now" in T3, or by working the file in the session or a subagent of it, never in
-   a separate `claude` process. T3 records runs started through the task. Check: the skill the file
+   a separate `claude` process. "Run now" never tests a new or moved task: it bypasses the gate,
+   and the next slot runs the same work again. T3 records runs started through the task. Check: the skill the file
    runs, or else the file, names the window rule or the no-catch-up line.
 6. Every run ends its report with its outcome, done, deferred or blocked, and the reason for
    anything but done. Check: the task text demands that line.

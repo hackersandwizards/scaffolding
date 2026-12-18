@@ -13,8 +13,8 @@ description: >-
 
 A skill names the target's model and effort; it names a provider only where the work needs one.
 Every handoff goes through the harness's own delegation tool where it reaches that model:
-`delegate_task` in T3 Code (`t3_thread_launch` with `projectId` and `delegatedFrom` for another
-local project), the Agent tool in Claude Code, `spawn_agent` in Codex. In T3 a Claude model runs on
+`delegate_task` in T3 Code, which refuses `target.projectId` (`t3_thread_launch` with `projectId`
+and `delegatedFrom` for another local project), the Agent tool in Claude Code, `spawn_agent` in Codex. In T3 a Claude model runs on
 the Claude provider and every other model on pi first, then on another enabled provider that
 `orchestrator_capabilities` lists it under; browser work and image generation run on Codex. A
 provider refusing the model sends it to the next one offering it. Only
@@ -71,6 +71,9 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
   `rg`) by pathspec or glob: a repository-wide search reads it otherwise.
 - A brief's stop condition names which hits count: the consumer's tracked source
   (`git -C <repo> grep`), never reports or build output.
+- In T3, a child messages the thread its brief came from with `t3_thread_send` and
+  `mode: "queue"`, and a brief whose child reports mid-run says so: `auto` fails with
+  `thread_not_sendable` while that thread waits on a question.
 - Prod a quiet agent with SendMessage; never spawn a replacement. Where it is gone for good, do its
   phase yourself.
 - Before a run ends without a delegate's result, stop that delegate (`task_cancel` in T3 Code,
