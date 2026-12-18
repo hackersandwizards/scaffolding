@@ -32,9 +32,11 @@ git ls-files -z --cached --others --exclude-standard -- '*.pdf' '*.PDF' |
             tmp=$(mktemp "${txt%/*}/.pdftext.XXXXXX")
             pdftotext -q -enc UTF-8 "./$pdf" "$tmp" || {
                 code=$?
+                # An interruption stops the run; any other failure, a crash or an OOM kill included, is this PDF.
                 if [ "$code" -gt 128 ]; then
-                    unlink "$tmp"
-                    exit "$code"
+                    case $(kill -l "$code") in
+                        HUP | INT | QUIT | TERM) unlink "$tmp"; exit 255 ;;
+                    esac
                 fi
                 : > "$tmp"
             }

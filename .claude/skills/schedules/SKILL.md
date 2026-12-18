@@ -36,8 +36,10 @@ out.` Commit and push schedule file changes in the `~/.claude` repository.
    expression, and never try extended syntax such as `4L` on a live task: one the scheduler cannot
    parse leaves the task unarmed. Where a trigger cannot express the cron, and the cron has a slot in every 35 days, the file opens with
    `bun ~/.claude/scripts/schedule/due.ts <name>`, ends the run where it prints `not due`, ends it as blocked with the diagnostic where it exits non-zero, and
-   branches on the `hour=` and `day=` it prints, never on the wall clock. Check: the file holds no
-   step the skill could hold.
+   branches on the `hour=` and `day=` it prints, never on the wall clock. Keep those in-run checks
+   for manual runs and reporting. When changing a cron, forced hour or work check, verify that
+   `scripts/schedule/gate.ts` agrees with the schedule file. Check: the file holds no step the
+   skill could hold.
 4. Write the standing approval as a closed list of the outward acts and their limits, never the
    record writes, which the skill names. An act that goes out without a person's release names its
    `blind-review`. Check: every outward act the skill performs is on the list or the skill drafts
@@ -77,5 +79,11 @@ out.` Commit and push schedule file changes in the `~/.claude` repository.
      a day of the month; "Once"; "On webhook". A fixed-time run more than 10 minutes late is
      dropped, not caught up, and the task shows the miss; an occurrence is skipped while an earlier
      one still waits in the thread.
+     Set the T3 task's `gateScript` field to
+     `bun ~/.claude/scripts/schedule/gate.ts <name>` and append `--not-before YYYY-MM-DD` if needed.
+     T3 runs it from the project checkout before scheduled runs. Exit 0 starts the agent, exit 1
+     skips silently, and exit 2 signals invalid usage. The gate uses the file's cron and run history,
+     plus work checks and forced hours for schedules that have them. Setup and work-check errors
+     allow the agent to start. Manual "Run now" bypasses the gate.
      Check: the file names no harness, model, mode or grant, and every trigger's next run matches
      its cron.
