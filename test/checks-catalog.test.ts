@@ -360,7 +360,7 @@ describe("catalog", () => {
         // A frame names its page in data-src: the shell's script loads it once the tile nears the view.
         expect(home).toContain('data-src="/stories/Types/box-types/two/"');
         expect(home).not.toMatch(/<iframe[^>]* src=/);
-        expect(readdirSync(join(dist, "stories/Parts/box-parts"))).toEqual(["one", "two"]);
+        expect(readdirSync(join(dist, "stories/Parts/box-parts")).sort()).toEqual(["one", "two"]);
         // `previewSize` per group: a Types tile draws its frame whole at 1440 x 900, a Parts tile at
         // three quarters.
         expect(home).toContain(

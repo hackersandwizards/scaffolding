@@ -1,5 +1,6 @@
 import { afterAll, describe, test, expect, beforeAll, assert } from "vitest";
 import { join } from "node:path";
+import sharp from "sharp";
 import {
   writeFileSync,
   readFileSync,
@@ -37,6 +38,11 @@ import {
 } from "./checks-fixture.ts";
 
 afterAll(() => made.forEach(removeFixture));
+
+function writeDocx(file: string, xml: string) {
+  const dir = repo({ "word/document.xml": xml });
+  prepareGit(dir, ["archive", "--format=zip", "--output", file, "HEAD", "word"]);
+}
 
 describe("check-confidential", () => {
   const names = join(temp(), "names.txt");
@@ -181,7 +187,7 @@ describe("check-confidential", () => {
     sh(dir, ["add", "docs/agent-work/review/broken.png"]);
     const r = run(dir, [bin("check-confidential"), "--staged"], { ...env, CI: "" });
     expect(r.out).toContain(
-      "docs/agent-work/review/broken.png: Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan on macOS.",
+      "docs/agent-work/review/broken.png: Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan.",
     );
     expect(r.code).toBe(1);
   });
@@ -278,13 +284,10 @@ describe("check-confidential", () => {
     beforeAll(() => {
       dir = repo({ "package.json": "{}" });
       // Word splits a sentence into runs, here inside a word and between two.
-      mkdirSync(join(dir, "d/word"), { recursive: true });
-      write(dir, {
-        "d/word/document.xml":
-          '<?xml version="1.0"?><w:document><w:p><w:r><w:t>We met Acme Wid</w:t></w:r><w:r><w:t>gets</w:t></w:r></w:p><w:p><w:r><w:t>and Jane Q</w:t></w:r><w:r><w:t xml:space="preserve"> Doe</w:t></w:r></w:p></w:document>',
-      });
-      prepareCommand(join(dir, "d"), ["zip", "-qr", "../offer.docx", "word"]);
-      rmSync(join(dir, "d"), { recursive: true });
+      writeDocx(
+        join(dir, "offer.docx"),
+        '<?xml version="1.0"?><w:document><w:p><w:r><w:t>We met Acme Wid</w:t></w:r><w:r><w:t>gets</w:t></w:r></w:p><w:p><w:r><w:t>and Jane Q</w:t></w:r><w:r><w:t xml:space="preserve"> Doe</w:t></w:r></w:p></w:document>',
+      );
       writeFileSync(join(dir, "font.woff2"), Buffer.from([0x77, 0x4f, 0x46, 0x32, 0, 1, 2]));
       writeFileSync(join(dir, "data.bin"), Buffer.from("x\0y ZYX"));
       sh(dir, ["add", "offer.docx", "font.woff2", "data.bin"]);
@@ -311,8 +314,7 @@ describe("check-confidential", () => {
 
   test("changing just the XML decoder invalidates cached document text", () => {
     const dir = repo({ "package.json": "{}" });
-    write(dir, { "word/document.xml": "<w:t>Acme&nbsp;Widgets</w:t>" });
-    prepareCommand(dir, ["zip", "-qr", "document.docx", "word"]);
+    writeDocx(join(dir, "document.docx"), "<w:t>Acme&nbsp;Widgets</w:t>");
     prepareGit(dir, ["add", "document.docx"]);
     const copy = temp();
     const root = join(import.meta.dirname, "..");
@@ -371,10 +373,7 @@ describe("check-confidential", () => {
     const missing = "[check-confidential] offer.docx: Git LFS pointer, not read";
     beforeAll(() => {
       dir = repo({ "package.json": "{}" });
-      mkdirSync(join(dir, "d/word"), { recursive: true });
-      write(dir, { "d/word/document.xml": "<w:t>We met Acme Widgets</w:t>" });
-      prepareCommand(join(dir, "d"), ["zip", "-qr", "../offer.docx", "word"]);
-      rmSync(join(dir, "d"), { recursive: true });
+      writeDocx(join(dir, "offer.docx"), "<w:t>We met Acme Widgets</w:t>");
       const content = readFileSync(join(dir, "offer.docx"));
       const oid = createHash("sha256").update(content).digest("hex");
       // The index holds the pointer git-lfs would stage, the working tree the file it names.
@@ -443,14 +442,14 @@ describe("check-confidential", () => {
 
   test("no setting or name changes what is read, and a damaged archive is refused", () => {
     const dir = repo({ "package.json": "{}" });
-    mkdirSync(join(dir, "d/word"), { recursive: true });
+    writeDocx(
+      join(dir, "offer.docx"),
+      "<w:document><w:p>Acme Widgets &#99999999;</w:p></w:document>",
+    );
     write(dir, {
-      "d/word/document.xml": "<w:document><w:p>Acme Widgets &#99999999;</w:p></w:document>",
       ".gitattributes": "*.docx diff=shown\n",
       "b.md": "for Jane Q Doe\n",
     });
-    prepareCommand(join(dir, "d"), ["zip", "-qr", "../offer.docx", "word"]);
-    rmSync(join(dir, "d"), { recursive: true });
     // A picture under a font's name, and an archive whose directory points past its end.
     writeFileSync(join(dir, "logo.woff"), Buffer.from("\x89PNG\r\n\x1a\n\0\0\0\rIHDR", "latin1"));
     writeFileSync(
@@ -475,6 +474,22 @@ describe("check-confidential", () => {
       "[check-confidential] logo.woff: binary file not read: remove the binary or replace it with a text or scannable format so confidential terms cannot slip into this public repository. Only if the binary genuinely belongs here and contains no confidential data, add an entry with a reason in package.json scaffolding.allow",
       "[check-confidential] offer.docx: confidential term from the company records: remove or anonymise the name with a generic or fictitious placeholder. Only if this is a verified public false positive, add an allow entry with its reason in package.json scaffolding.allow",
     ]);
+  });
+
+  test("OCR finds white text on a transparent second TIFF page", async () => {
+    const dir = repo({ "package.json": "{}" });
+    const page = (text: string) =>
+      Buffer.from(
+        `<svg width="700" height="160" xmlns="http://www.w3.org/2000/svg"><text x="30" y="100" font-family="sans-serif" font-size="70" fill="white">${text}</text></svg>`,
+      );
+    await sharp([page(""), page("Acme Widgets")], { join: { animated: true } })
+      .tiff({ compression: "lzw" })
+      .toFile(join(dir, "pages.tiff"));
+    prepareGit(dir, ["add", "pages.tiff"]);
+    const scan = run(dir, [bin("check-confidential"), "--staged"], env);
+    expect(scan.out).toContain("pages.tiff: confidential term");
+    expect(scan.out).toContain("(Acme Widgets)");
+    expect(scan.code).toBe(1);
   });
 
   test.runIf(process.platform === "darwin")(
@@ -772,17 +787,14 @@ describe("check-confidential", () => {
     ]);
   });
 
-  test.runIf(process.platform === "darwin")(
-    "an image whose name holds a term is still kept as read",
-    () => {
-      const dir = repo({ "package.json": "{}" });
-      writeFileSync(join(dir, "acme-widgets.png"), PNG);
-      sh(dir, ["add", "acme-widgets.png"]);
-      const r = run(dir, [bin("check-confidential"), "--staged"], { ...env, CI: "" });
-      expect(r.out).toContain("acme-widgets.png: confidential term");
-      expect(readdirSync(join(dir, "node_modules/.cache/scaffolding/read"))).toHaveLength(1);
-    },
-  );
+  test("an image whose name holds a term is still kept as read", () => {
+    const dir = repo({ "package.json": "{}" });
+    writeFileSync(join(dir, "acme-widgets.png"), PNG);
+    sh(dir, ["add", "acme-widgets.png"]);
+    const r = run(dir, [bin("check-confidential"), "--staged"], { ...env, CI: "" });
+    expect(r.out).toContain("acme-widgets.png: confidential term");
+    expect(readdirSync(join(dir, "node_modules/.cache/scaffolding/read"))).toHaveLength(1);
+  });
 
   test("package.json's allow entries are no finding there; the same term elsewhere in it is", () => {
     const allow = [
@@ -825,13 +837,13 @@ describe("check-confidential", () => {
     expect(run(staged, [bin("check-confidential"), "--staged"], env).code).toBe(0);
   });
 
-  test.runIf(process.platform === "darwin")("an image that cannot be decoded is refused", () => {
+  test("an image that cannot be decoded is refused", () => {
     const dir = repo({ "package.json": "{}" });
     write(dir, { "bad.png": "not an image at all" });
     sh(dir, ["add", "bad.png"]);
     const r = run(dir, [bin("check-confidential"), "--staged"], env);
     expect(r.out).toContain(
-      "bad.png: Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan on macOS.",
+      "bad.png: Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan.",
     );
     expect(r.code).toBe(1);
   });
@@ -1760,18 +1772,14 @@ describe("check-confidential list source", () => {
 
   describe("--list-optional with a file this machine cannot read", () => {
     const optional = ["--staged", "--list-optional"];
-    let PATH: string;
+    const PATH = `${stubDir}:/usr/bin:/bin`;
     let withoutList: ReturnType<typeof run>, withList: ReturnType<typeof run>;
     const unreadFiles = (dir: string) => {
-      write(dir, { "a.md": "a\n", "talk.pdf": "%PDF-1.4" });
-      writeFileSync(join(dir, "shot.png"), PNG);
+      write(dir, { "a.md": "a\n", "talk.pdf": "%PDF-1.4", "shot.png": "not a PNG" });
       prepareGit(dir, ["add", "a.md", "shot.png", "talk.pdf"]);
     };
 
     beforeAll(() => {
-      const noOcr = temp();
-      writeFileSync(join(noOcr, "swiftc"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-      PATH = `${noOcr}:${stubDir}:/usr/bin:/bin`;
       const none = machine({ gh: "deny" });
       unreadFiles(none.dir);
       withoutList = none.check({ PATH }, optional);
@@ -1783,7 +1791,7 @@ describe("check-confidential list source", () => {
     test("passes the unread file without a list and reports both files", () => {
       expect(withoutList.code, withoutList.out).toBe(0);
       expect(withoutList.out).toContain(
-        "shot.png: Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan on macOS.",
+        "shot.png: Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan.",
       );
       expect(withoutList.out).toContain("talk.pdf: PDF not read");
       expect(withoutList.out).toContain("--list-optional: passed unread");
@@ -1792,13 +1800,13 @@ describe("check-confidential list source", () => {
     test("refuses an unread file after the list becomes available", () => {
       expect(withList.code, withList.out).toBe(1);
       expect(withList.out).toContain(
-        "shot.png: Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan on macOS.",
+        "shot.png: Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan.",
       );
     });
 
     test("does not pass an unread file with a stale list", () => {
       const stale = machine({ gh: "deny", cache: builtDaysAgo(10), cacheDays: 2 });
-      writeFileSync(join(stale.dir, "shot.png"), PNG);
+      write(stale.dir, { "shot.png": "not a PNG" });
       prepareGit(stale.dir, ["add", "shot.png"]);
       expect(stale.check({ PATH }, optional).out).not.toContain("passed unread");
     });
@@ -1847,7 +1855,7 @@ describe("check-confidential list source", () => {
     write(m.dir, { "docs/agent-work/shot.png": "x" });
     sh(m.dir, ["add", "docs/agent-work/shot.png"]);
     expect(m.check({ CI: "true" }, ["--index"]).out).toContain(
-      "docs/agent-work/shot.png: binary file in docs/agent-work not read: no OCR in CI. Remove the binary from docs/agent-work/ or replace it with Markdown/text; only if it must live in this public repo, verify it locally on macOS and add an entry with a reason in package.json scaffolding.allow",
+      "docs/agent-work/shot.png: binary file in docs/agent-work not read: no OCR in CI. Remove the binary from docs/agent-work/ or replace it with Markdown/text; only if it must live in this public repo, verify it locally and add an entry with a reason in package.json scaffolding.allow",
     );
   });
 

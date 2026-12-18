@@ -53,7 +53,7 @@ export function agentWorkCiFindings(files: readonly BinaryFile[]): Finding[] {
         path: where,
         text: "",
         message:
-          "binary file in docs/agent-work not read: no OCR in CI. Remove the binary from docs/agent-work/ or replace it with Markdown/text; only if it must live in this public repo, verify it locally on macOS and add an entry with a reason in package.json scaffolding.allow",
+          "binary file in docs/agent-work not read: no OCR in CI. Remove the binary from docs/agent-work/ or replace it with Markdown/text; only if it must live in this public repo, verify it locally and add an entry with a reason in package.json scaffolding.allow",
       });
     }
   }
@@ -114,7 +114,7 @@ class FileContentReader {
       file: this.scanner.saveScratchFile(data, name),
       where: this.where,
       entry,
-      why: "Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan on macOS.",
+      why: "Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan.",
     });
   }
 
@@ -187,7 +187,7 @@ class FileContentReader {
       file: `${out}.png`,
       where: this.where,
       entry,
-      why: `PDF page ${pageNumber} holds a scan or an image whose text OCR could not read. Rerun the scan on macOS and re-export the PDF if that page still cannot be read.`,
+      why: `PDF page ${pageNumber} holds a scan or an image whose text OCR could not read. Rerun the scan and re-export the PDF if that page still cannot be read.`,
     });
   }
 }
@@ -266,8 +266,8 @@ export class BinaryContentScanner {
   }
 
   private applyOcr(ocrSource: string): void {
-    const ocr = this.images.length ? compileOcrBinary(ocrSource, this.cacheDir) : undefined;
-    const blocks = this.runOcrBinary(ocr);
+    if (!this.images.length) return;
+    const blocks = this.runOcrBinary(ocrSource);
     for (const { file, where, entry, why } of this.images) {
       const text = blocks.get(file);
       if (text !== undefined) this.appendText(where, text, "ocr");
@@ -275,13 +275,13 @@ export class BinaryContentScanner {
     }
   }
 
-  private runOcrBinary(ocr: string | undefined): Map<string, string> {
+  private runOcrBinary(source: string): Map<string, string> {
+    const files = this.images.map((item) => item.file);
+    const script = source.endsWith(".ts");
+    const ocr = script ? process.execPath : compileOcrBinary(source, this.cacheDir);
     if (!ocr) return new Map<string, string>();
-    const out = spawnSync(
-      ocr,
-      this.images.map((item) => item.file),
-      { maxBuffer: Infinity },
-    );
+    const args = script ? ["--no-env-file", "--no-install", source, this.scratch, ...files] : files;
+    const out = spawnSync(ocr, args, { maxBuffer: Infinity });
     return out.status === 0
       ? parseOcrBlocks(out.stdout.toString(), this.scratch)
       : new Map<string, string>();

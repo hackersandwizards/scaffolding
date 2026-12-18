@@ -27,7 +27,6 @@ import { applyAllow, auditAllow } from "../lib/allow-entries.ts";
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   detectCompanyOsNav,
   isBinaryExtension,
@@ -115,12 +114,13 @@ if (argv[0] === "prepush") {
 }
 
 const CACHE_DIR = join(root, "node_modules/.cache/scaffolding");
-const OCR_SOURCE = join(import.meta.dir, "../lib/ocr.swift");
+const LIB = join(import.meta.dir, "../lib");
+const OCR_SOURCE = join(LIB, process.platform === "linux" ? "ocr.ts" : "ocr.swift");
 const READER_SOURCES = [
   import.meta.path,
-  fileURLToPath(new URL("../lib/confidential-input.ts", import.meta.url)),
-  fileURLToPath(new URL("../lib/confidential-archive.ts", import.meta.url)),
-  fileURLToPath(new URL("../lib/confidential-binaries.ts", import.meta.url)),
+  join(LIB, "confidential-input.ts"),
+  join(LIB, "confidential-archive.ts"),
+  join(LIB, "confidential-binaries.ts"),
   OCR_SOURCE,
 ];
 const warn = (message: string) => console.error(`[check-confidential] ${message}`);

@@ -17,8 +17,9 @@ checkout fetches on its own.
   its rendering (`pdftoppm`, `pdfimages`); Office, OpenDocument and other zip files by their
   entries. A font, known by its signature rather than its name, passes unread. Any other binary
   file, or one that cannot be read, refuses the commit until an allow entry names its path. OCR
-  uses the macOS Vision framework, so a Linux machine commits no image to a public repository,
-  except under `--list-optional` without a list (below). A file's text is kept by its repository-relative path and content in `node_modules/.cache/scaffolding/read/`.
+  uses Vision on macOS and Tesseract on Linux. The package includes the English and German
+  language data, so the scan needs no download. A file's text is kept by its repository-relative
+  path and content in `node_modules/.cache/scaffolding/read/`.
   The gate reads it again when its path, content or reader changes. OCR splits letter-spaced
   capitals ("PLA TFORM"), so two adjacent capital tokens on one OCR line are read as one word
   where that word, or it without a trailing `s`, is in `/usr/share/dict/words`.

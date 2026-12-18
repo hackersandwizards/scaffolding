@@ -2,7 +2,7 @@
   "$schema": "./node_modules/knip/schema.json",
   "entry": [
     "bin/*.ts!",
-    "lib/{eslint-formatter,oxlint,shellcheck,stylelint-formatter}.ts!",
+    "lib/{eslint-formatter,ocr,oxlint,shellcheck,stylelint-formatter}.ts!",
     "config/*.d.ts!",
     "template/**/*.{js,mjs,ts}!",
     "template/.githooks/*.ts!",

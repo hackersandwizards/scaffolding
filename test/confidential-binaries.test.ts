@@ -202,7 +202,7 @@ test("BinaryContentScanner marks an image unread without caching when OCR is una
     });
     expect(refused).toEqual([]);
     expect(missing).toEqual([
-      "shot.png||Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan on macOS.",
+      "shot.png||Image text could not be scanned because the file could not be decoded or OCR was unavailable. Replace the image with a readable export and rerun the scan.",
     ]);
     expect(existsSync(cachePath)).toBe(false);
   } finally {
@@ -310,7 +310,7 @@ test.each([
     text: "Page one text",
     cached: false,
     findings: [
-      "chart.pdf||PDF page 1 holds a scan or an image whose text OCR could not read. Rerun the scan on macOS and re-export the PDF if that page still cannot be read.",
+      "chart.pdf||PDF page 1 holds a scan or an image whose text OCR could not read. Rerun the scan and re-export the PDF if that page still cannot be read.",
     ],
   },
 ])(

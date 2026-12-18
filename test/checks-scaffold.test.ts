@@ -732,7 +732,9 @@ describe("command help", () => {
   });
 
   test("check-lock passes a later --help to its command", () => {
-    expect(help(ownPackage.bin["check-lock"], ["echo", "--help"]).stdout).toBe("--help\n");
+    expect(help(ownPackage.bin["check-lock"], ["printf", "%s\\n", "--help"]).stdout).toBe(
+      "--help\n",
+    );
   });
 });
 
