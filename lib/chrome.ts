@@ -241,8 +241,12 @@ export async function chromeBinaryAsync(options: Options = {}): Promise<string |
 
 export const INSTALL_HINT = `Chrome for Testing is required: bunx ${BROWSERS} install chrome@<the build node_modules/puppeteer-core/lib/puppeteer/revisions.js pins, else stable> --path ~/.cache/puppeteer, or set CHROME_BINARY.`;
 
-/** Chrome otherwise asks the macOS keychain for "Chromium Safe Storage", a dialog per launch. */
-export const NO_KEYCHAIN = ["--use-mock-keychain", "--password-store=basic"];
+/** Avoid the macOS keychain prompt and the Chromium search icon, which appears even in headless mode. */
+export const NO_KEYCHAIN = [
+  "--use-mock-keychain",
+  "--password-store=basic",
+  "--disable-features=OmniboxEverywhere",
+];
 
 /** Headless, in its own profile, so it never attaches to or locks a Chrome the user has open.
  * Without the GPU, so a Mac paints like a CI runner that has none: with it, gradients and blur

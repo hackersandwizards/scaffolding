@@ -50,6 +50,13 @@ import {
 afterAll(() => made.forEach(removeFixture));
 
 describe("chrome", () => {
+  test("headless launch arguments suppress the macOS menu bar search icon", async () => {
+    const { chromeArgs, NO_KEYCHAIN } = await import("../lib/chrome.ts");
+    const flag = "--disable-features=OmniboxEverywhere";
+    expect(NO_KEYCHAIN).toContain(flag);
+    expect(chromeArgs("profile")).toContain(flag);
+  });
+
   const noInstaller = (_tools: string) => {};
   const fakeInstaller = (tools: string, script: string) =>
     writeFileSync(join(tools, "bunx"), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
