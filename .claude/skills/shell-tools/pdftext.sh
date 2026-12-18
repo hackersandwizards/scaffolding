@@ -32,9 +32,10 @@ git ls-files -z --cached --others --exclude-standard -- '*.pdf' '*.PDF' |
             tmp=$(mktemp "${txt%/*}/.pdftext.XXXXXX")
             pdftotext -q -enc UTF-8 "./$pdf" "$tmp" || {
                 code=$?
-                case "$code" in
-                    129|130|143) unlink "$tmp"; exit "$code" ;;
-                esac
+                if [ "$code" -gt 128 ]; then
+                    unlink "$tmp"
+                    exit "$code"
+                fi
                 : > "$tmp"
             }
             mv -f "$tmp" "$txt"

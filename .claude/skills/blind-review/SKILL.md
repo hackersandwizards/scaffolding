@@ -55,7 +55,7 @@ none, because receipt".
 4. Show each visual at its real display size in its real context and at full size. A candidate on a
    third-party surface (a chat app, a phone, a booth wall) goes on a mock first checked against a
    real screenshot of that surface. Downscale a screenshot judged only on layout, content or
-   presence to 1000 px on its long side (`bun -e 'await new Bun.Image(process.argv[1]).resize(1000, 1000, { fit: "inside" }).write(process.argv[2])' in.png out.png`); give one judged on
+   presence to 1000 px on its long side (`bun -e 'await new Bun.Image(process.argv[1]).resize(1000, 1000, { fit: "inside", withoutEnlargement: true }).write(process.argv[2])' in.png out.png`); give one judged on
    legibility, typography or logo detail at full size or as a full-resolution crop of that detail.
    An image costs `⌈width / 28⌉ × ⌈height / 28⌉` tokens, up to 4,784 at a 2,576 px long edge.
    Check: every image is at its real display size in context, at 1000 px or at full resolution,
