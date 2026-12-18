@@ -1,5 +1,5 @@
 import ownPackage from "../package.json";
-import { afterAll, describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
+import { afterAll, assert, describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import {
   writeFileSync,
   mkdirSync,
@@ -16,6 +16,8 @@ import { join, delimiter, dirname, relative } from "node:path";
 import { rejection } from "../lib/rejection.js";
 import { limit } from "@hackersandwizards/scaffolding/test-timeout";
 import { jsonObject } from "../lib/repo.ts";
+import { createCipheriv, createHash, pbkdf2Sync } from "node:crypto";
+import { Database } from "bun:sqlite";
 import { spawnSync } from "node:child_process";
 import { availableParallelism } from "node:os";
 import { until, fileReady } from "./wait.ts";
@@ -464,6 +466,8 @@ test("the protocol reader rejects a reply with no terminating newline", async ()
   await protocol.drained;
 });
 
+const chromeMockIterations = process.platform === "darwin" ? 1003 : 1;
+
 describe("chrome-mcp", () => {
   test(
     "starts the pinned chrome-devtools MCP server, which opens a page in Chrome for Testing",
@@ -552,6 +556,113 @@ describe("chrome-mcp", () => {
       }
     },
     limit(60_000),
+  );
+
+  test(
+    "seeds an ephemeral user-data-dir from CHROME_MCP_SEED_COOKIES and removes it on exit",
+    async () => {
+      const seedDir = temp();
+      const seedCookies = join(seedDir, "Cookies");
+      const profileTmp = temp();
+      let receivedCookie: string | null = null;
+      const site = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        fetch(req) {
+          receivedCookie = req.headers.get("cookie");
+          return new Response("<html><body>seeded</body></html>", {
+            headers: { "content-type": "text/html" },
+          });
+        },
+      });
+      const sitePort = site.port;
+      assert(sitePort !== undefined, "test HTTP server must bind a port");
+      const key = pbkdf2Sync("peanuts", "saltysalt", chromeMockIterations, 16, "sha1");
+      const cipher = createCipheriv("aes-128-cbc", key, Buffer.alloc(16, 0x20));
+      const digest = createHash("sha256").update("127.0.0.1").digest();
+      const encrypted = Buffer.concat([
+        Buffer.from("v10"),
+        cipher.update(Buffer.concat([digest, Buffer.from("seeded_ok")])),
+        cipher.final(),
+      ]);
+      const nowUs = Math.floor((Date.now() / 1000 + 11_644_473_600) * 1_000_000);
+      const db = new Database(seedCookies);
+      db.exec(`
+        CREATE TABLE cookies(creation_utc INTEGER NOT NULL,host_key TEXT NOT NULL,top_frame_site_key TEXT NOT NULL,name TEXT NOT NULL,value TEXT NOT NULL,encrypted_value BLOB NOT NULL,path TEXT NOT NULL,expires_utc INTEGER NOT NULL,is_secure INTEGER NOT NULL,is_httponly INTEGER NOT NULL,last_access_utc INTEGER NOT NULL,has_expires INTEGER NOT NULL,is_persistent INTEGER NOT NULL,priority INTEGER NOT NULL,samesite INTEGER NOT NULL,source_scheme INTEGER NOT NULL,source_port INTEGER NOT NULL,last_update_utc INTEGER NOT NULL,source_type INTEGER NOT NULL,has_cross_site_ancestor INTEGER NOT NULL);
+        CREATE UNIQUE INDEX cookies_unique_index ON cookies(host_key, top_frame_site_key, has_cross_site_ancestor, name, path, source_scheme, source_port);
+        CREATE TABLE meta(key LONGVARCHAR NOT NULL UNIQUE PRIMARY KEY, value LONGVARCHAR);
+      `);
+      db.query("INSERT INTO meta(key, value) VALUES (?, ?)").run("version", "24");
+      db.query("INSERT INTO meta(key, value) VALUES (?, ?)").run("last_compatible_version", "24");
+      db.query("INSERT INTO meta(key, value) VALUES (?, ?)").run("mmap_status", "-1");
+      db.query("INSERT INTO cookies VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").run(
+        nowUs,
+        "127.0.0.1",
+        "",
+        "scaffolding_seed",
+        "",
+        encrypted,
+        "/",
+        nowUs + 3_600_000_000,
+        0,
+        1,
+        nowUs,
+        1,
+        1,
+        1,
+        1,
+        1,
+        sitePort,
+        nowUs,
+        0,
+        0,
+      );
+      db.close();
+
+      const server = Bun.spawn([process.execPath, "--no-env-file", bin("chrome-mcp")], {
+        cwd: join(import.meta.dirname, ".."),
+        env: {
+          ...process.env,
+          CHROME_MCP_SEED_COOKIES: seedCookies,
+          TMPDIR: profileTmp,
+        },
+        stdin: "pipe",
+        stdout: "pipe",
+        stderr: "ignore",
+      });
+      const output = protocolLines(server.stdout);
+      const call = async (id: number, method: string, params: object) => {
+        await server.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
+        return jsonObject(await output.response(id, method, 60_000)).result;
+      };
+      try {
+        await call(1, "initialize", {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "test", version: "0" },
+        });
+        await server.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n');
+        await call(2, "tools/call", { name: "list_pages", arguments: {} });
+        const nav = await call(3, "tools/call", {
+          name: "navigate_page",
+          arguments: { pageId: 1, type: "url", url: `http://127.0.0.1:${sitePort}/` },
+        });
+        expect(member(nav, "isError")).not.toBe(true);
+        expect(receivedCookie).toContain("scaffolding_seed=seeded_ok");
+        expect(readdirSync(profileTmp).some((name) => name.startsWith("chrome-mcp-profile-"))).toBe(
+          true,
+        );
+      } finally {
+        server.kill("SIGTERM");
+        await server.exited;
+        await output.drained;
+        await site.stop(true);
+      }
+      expect(readdirSync(profileTmp).some((name) => name.startsWith("chrome-mcp-profile-"))).toBe(
+        false,
+      );
+    },
+    limit(120_000),
   );
 });
 
