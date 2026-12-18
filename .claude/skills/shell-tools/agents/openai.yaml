@@ -1,4 +1,4 @@
 interface:
   display_name: "Shell Tools"
-  short_description: "Preferred CLI replacements and GNU/BSD portability"
+  short_description: "Shell tools, portable commands and T3 background jobs"
   default_prompt: "Use $shell-tools to pick the right command-line tool."

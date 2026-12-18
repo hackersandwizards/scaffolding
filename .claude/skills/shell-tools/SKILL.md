@@ -61,14 +61,19 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
   `Monitor` or a background command, since a foreground `sleep` loop is blocked) or a sentinel
   file, never `until ! pgrep -f <pattern>`: the loop's own shell command line contains the pattern, so
   pgrep always matches it and the wait never ends.
-- In a T3 child run on macOS, a `nohup` or `run_in_background` process dies when the turn ends.
-  Run a command in the foreground wherever its timeout allows. Only a process that must outlive
-  the turn goes through `launchctl submit`, writes its output to a log file the run reads for its
-  result, exports the real tool paths at its top (launchd's PATH is bare, so `mise` shims are
-  missing) and ends with `launchctl remove <label>`, or launchd restarts it when it exits. A server
-  the person uses during an attended session is no such process: start it in the background and
-  stop it by its PID when they are done, never as a launchd job.
-- Where Docker runs on OrbStack and a run needs it, start it with `orb start` and say so, without
+- In a T3 child run, `nohup` dies when the turn ends. Prefer the foreground. For a job that must
+  outlive the turn, set its working directory and tool paths explicitly, and record its output
+  and exit status in a log. Submission alone tells you nothing about the result.
+  - Linux: `run_in_background` is not proven to survive turn end either. Prefer foreground; if
+    the job must outlive the turn and systemd is available, use
+    `systemd-run --user --collect --unit=<unique-name> --working-directory="$PWD" /absolute/path/to/job`.
+    The user manager must stay up for the duration.
+  - macOS: `run_in_background` dies too. Use `launchctl submit` and end the job with
+    `launchctl remove <label>` or launchd restarts it. Its PATH omits the mise shims.
+  - For a server the person uses during an attended session, run it in the background and stop
+    it by PID when they are done.
+- On Linux with system Docker, check `systemctl is-active docker`. Leave the shared service running.
+  Where Docker runs on OrbStack and a run needs it, start it with `orb start` and say so, without
   asking; stop it only where your run started it and nothing else uses it.
 
 **JavaScript/TypeScript:**
