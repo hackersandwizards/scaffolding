@@ -24,11 +24,12 @@ calling a set absent.
 
 A terminal Claude session has neither signed-in surface. A page behind a login goes to a signed-in
 surface only. Where the session has none, or the site answers with its sign-in page, report the
-site as unavailable and stop. A page without a login (a dev server, a public page) goes to the
-first of these that works: chrome-devtools, the repository's own automation (such as Playwright).
+site as unavailable and stop. A page without a login (a dev server, a public page, a link that
+carries its own access, such as an e-sign review link) goes to the first of these that works: chrome-devtools, the repository's own automation (such as Playwright).
 It goes to a signed-in surface only where the request asks for browser work.
 
-Never enter a password and never sign in: the person signs in.
+Never enter a password and never sign in: the person signs in. A cookie, token or local storage
+value may be read in the page to make a call there; it is never printed, copied or committed.
 
 - **Claude Desktop:** the person signs in in Desktop's Browser pane.
 - **T3:** an agent opens the site with `preview_open`, and the person takes control of that tab in
@@ -52,14 +53,19 @@ browser is headless.
 | Read text                       | `get_page_text`                                                         | `preview_snapshot` (visible text cut at 2,000 characters in one measured read), else `preview_evaluate` | `evaluate_script`                                     |
 | Read the accessibility tree     | `read_page`, `find`                                                     | `preview_snapshot`                                                                                      | `take_snapshot`                                       |
 | Screenshot                      | `computer` `screenshot`                                                 | `preview_snapshot` with `save=true`                                                                     | `take_screenshot`                                     |
-| Click, type, hover, select, key | `computer`, by screenshot coordinate                                    | `preview_act`, by `locator='aria-ref=<ref>'` from `preview_snapshot`                                    | `click`, `fill`, `hover`, `press_key` by snapshot uid |
+| Click, type, hover, select, key | `computer`, by screenshot coordinate                                    | `preview_act`, by `locator='aria-ref=<ref>'` from `preview_snapshot`                                    | `click`, `fill`, `hover` by snapshot uid, then `press_key` by key name |
 | Wait                            | `computer` `action: "wait"`                                             | `preview_wait_for` (locator, selector, text, URL)                                                       | `wait_for`                                            |
 | Resize                          | `resize_window`                                                         | `preview_resize`                                                                                        | `resize_page`                                         |
 | Network log                     | `read_network_requests`                                                 | none                                                                                                    | `list_network_requests`                               |
-| Close                           | `tabs_close`                                                            | `t3_preview_close`; every tab also closes when its thread ends                                          | `close_page`                                          |
+| Close                           | `tabs_close`                                                            | `t3_preview_close`; every tab also closes when its thread ends                                          | `close_page`, never the last open page                |
 
 A site skill's `allowed-tools` lists the tools of both signed-in surfaces, and its steps name the
 verb. Where a site skill names a tool of one surface, use that verb's row for the other.
+
+In Claude Desktop's or T3's browser, an unsized pane, and any frame after a navigation, can answer
+`innerWidth` 0, with `innerHeight` and `scrollHeight` 0 too and every rect stale: most read zero,
+some plausible and wrong. Element lists still come back correctly. Test `window.innerWidth`, never
+the rect: resize with the surface's Resize verb, confirm `innerWidth` is non-zero, then measure.
 
 ## Claude Desktop in-app browser
 
@@ -68,6 +74,7 @@ verb. Where a site skill names a tool of one surface, use that verb's row for th
   `hover` by `ref` is reliable: it scrolls the target into view, lands on its centre and reports
   that landing in CSS pixels, 1.6x the tool coordinate for the same point. Re-read any rect taken
   before it.
+- **`preview_start` refuses in an unattended run.** Start a dev server through Bash there.
 - **`preview_start {url}` returns tab `seed` carrying whatever session the profile holds**; no
   preview open is no evidence the site is unavailable. A `preview_start` timeout is no evidence
   that no tab exists: read `tabs_context`.
@@ -112,12 +119,8 @@ verb. Where a site skill names a tool of one surface, use that verb's row for th
 
 ### Geometry
 
-- **An unsized pane, and any frame after a `navigate`, can answer `innerWidth` 0**, with
-  `innerHeight` and `scrollHeight` 0 too and every rect stale: most read zero, some plausible and
-  wrong. Element lists still come back correctly. Test `window.innerWidth`, never the rect.
-  Re-running the JS does not clear it; one `resize_window` with an explicit width and height does:
-  resize, confirm `innerWidth` is non-zero, then measure, and reset with preset `desktop`
-  afterwards.
+- **A zero-size pane** (above): re-running the JS does not clear it; one `resize_window` with an
+  explicit width and height does. Reset with preset `desktop` afterwards.
 - **Scale x and y separately, off the frame each screenshot reports**: x by
   `frame_width / innerWidth`, y by `frame_height / innerHeight`. At 1280 wide x read `0.625`
   while y read both `0.6324` and `0.625`; scaling y by `0.625` instead of `0.6324` lands
@@ -154,13 +157,20 @@ Measured so far: signed-in reads from a Claude Haiku thread and a Codex Sol thre
 - A `preview_evaluate` result over 64 KB does not come back: keep the value on `window` and read
   it in slices. A call whose script runs longer than 15 s fails with `evaluate timed out after
   15000ms`: start a longer script without awaiting it, have it store its result on `window`, and
-  read that in a later call.
+  read that in a later call. A timed-out script keeps running: before re-sending a write loop,
+  read what it already wrote.
 - At most 8 tabs per agent session and 32 per server: close your own with `t3_preview_close`.
+- T3's own web UI (its settings pages included) opens in the server browser once paired: create a
+  short-lived session with `t3 auth pairing create --scope <scope>... --ttl 5m --base-url <server
+  origin> --json`, open its `pairUrl`, then the page, and revoke the session with
+  `t3 auth session revoke <id>` afterwards. The scopes are the caller's to name.
 
 ### Show a workstation's graphical browser in T3
 
-Use this when the person must drive the workstation's installed Chrome, a sign-in included. On the
-workstation, start the session with bench's `bench-remote-browser` (`linux/bin/bench-remote-browser`):
+Use this when the person must drive the workstation's installed Chrome, a sign-in included. It is
+the one launch of the installed Chrome and its persistent profile; every automated launch stays on
+Chrome for Testing with a temporary profile. On the
+workstation, start the session with `bench-remote-browser`, on its `PATH`:
 `bench-remote-browser start --profile <name> --port <port> --url about:blank --background`. It
 prints the viewer URL, bound to `127.0.0.1` only. `bench-remote-browser status --profile <name>`
 exits 0 while it runs; `bench-remote-browser stop --profile <name>` ends it and keeps the profile.
@@ -176,6 +186,29 @@ pastes it into the inner browser with Ctrl+V. Clipboard runs one way only, clien
 keep workstation-to-client sharing disabled. When the interactive check is done, close the preview
 and run `bench-remote-browser stop`.
 
+## chrome-devtools MCP
+
+- A full page reload kills an `evaluate_script` that waits, with "Execution context was destroyed":
+  read state at once with `waitForStableDom: false`.
+- `resize_page` changes only the viewport box; use `emulate` with touch on for a phone's controls,
+  DPR or a mobile user agent.
+- `take_screenshot` refuses a `filePath` outside the repository: save inside it and move the file.
+- `lighthouse_audit` with `mode: "snapshot"` audits accessibility, best practices and SEO of the
+  page as it stands, an open pane included, in about 2 s; it leaves out performance, which takes a
+  performance trace.
+- Where a style does not take, `get_css_styles` on the element's snapshot uid lists the rules by
+  cascade layer, the overridden declarations marked `[overloaded]` with their source lines.
+
 ## Headless Chrome from the command line
 
+- Chrome for Testing is the build puppeteer or Playwright installs to its shared cache, 570 MB a
+  build. On macOS never launch `/Applications/Google Chrome.app`, whose headless instance takes the
+  person's Dock click, and pass `--use-mock-keychain --password-store=basic`, or macOS asks the
+  person for the keychain password.
+
 - Headless Chrome from the command line lays a page out at least 500 px wide: `--window-size=375,…` with `--screenshot` cuts a 500 px layout to 375, which looks like text overflowing the right edge. Set a phone width through CDP instead (`page.setViewport`, or the chrome-devtools MCP's `resize_page`).
+- A browser that code or an MCP server starts for a test uses a fresh profile from `mkdtemp` under
+  the OS temp folder, removed after the run, never a persistent signed-in profile.
+- Where the person reports a page slow that a clean headless run measures fast, copy their Chrome
+  extensions from the profile folder on disk into your own headless profile (puppeteer
+  `enableExtensions`) and measure again; never read the profile through the running browser.

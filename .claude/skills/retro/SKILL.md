@@ -95,13 +95,13 @@ table keeps only each task's last run: compare the runs found per schedule again
 in `~/.claude/schedules/<name>.md` for the rest of the window, and count a slot with no run while
 the task was enabled as missed.
 
-**Claude Desktop's missed runs.** Cross-check against the app's log, `~/Library/Logs/Claude/main*.log`, not `lastRunAt`, which
+**Claude Desktop's missed runs (macOS only).** Cross-check against the app's log, `Claude/main*.log` under the Mac's user log folder (`~/Library/Logs`), not `lastRunAt`, which
 the app stamps even on a dispatch that never started. Each `Spawning new session for scheduled
 task` line is a dispatch. One followed by `Cleared stale pending dispatch` started no session: count
 it as a missed run. A run started by hand logs `Confirmed task run` with no dispatch line, which is
 no missed run. Any other dispatch without a session in the corpus means the marker query is
 broken. Report that, never "nothing to review". Where the log folder is empty or starts after the
-window, grep `~/Library/Logs/mole/operations.log` for `Logs/Claude` first. Where it shows the cleaner
+window, grep `mole/operations.log` in that folder for `Logs/Claude` first. Where it shows the cleaner
 removed them, report the cross-check as not possible and compare the cron in Claude Desktop's `list_scheduled_tasks` against the
 runs found. A `Not auto-approving` line before the run's attendance cut is a permission prompt
 nobody was there to answer, and the run waited on it until the app aborted it, up to seven days.

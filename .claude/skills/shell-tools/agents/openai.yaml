@@ -1,4 +1,4 @@
 interface:
   display_name: "Shell Tools"
-  short_description: "Shell tools, portable commands and T3 background jobs"
+  short_description: "The zsh traps of the Bash tool and the preferred CLI tools on this machine"
   default_prompt: "Use $shell-tools to pick the right command-line tool."

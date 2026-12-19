@@ -15,6 +15,12 @@ Drafting into an existing conversation: read it first. Greeting, sign-off, one b
 Transcribing a person into a durable artifact, drop a leading reference code or restated question
 stem and keep every word after it as written, typos included.
 
+Suggest edits in another person's text phrase by phrase, each suggestion the smallest span that
+carries one change, so the author sees which of their sentences stay; never replace a whole
+paragraph or title. In a Google Doc, set a passage off as a one-cell table with a thin grey border,
+never shading or a left border on the paragraph. A Doc going to another party that names no style
+of its own reads black, in Arial, with uncoloured code.
+
 1. Pick the register. Relational (email, Slack, WhatsApp, DMs, a comment or reply under a social post: a person answers): `personal-voice.md` wins conflicts. Authored (articles, LinkedIn posts, proposals, slides, docs: an audience reads): `prose-style.md` wins on sentence mechanics. A comment answers a person, so it is relational however public the thread is.
 2. Name the posture. Relational prose always has one: read `postures.md` before writing a word. Authored prose has no posture and takes a scaffold overlay instead.
 3. Apply the four base layers in order, then the overlays the situation calls for.
@@ -39,7 +45,7 @@ Layers 1-3 are positive: write from them. Layer 4 is a filter: check the draft a
 
 | File | When | Owns |
 |------|------|------|
-| `slack-channel.md` | Slack via the MCP tool | Markdown quirks and Slack-only conventions |
+| `slack-channel.md` | A Slack message | Slack-only conventions |
 | `visuals.md` | A reply or document that explains structure, order, dependency, status, options, change or time | One form per reader's question, and where a diagram lives |
 | `content-formula.md` | Post-length content: LinkedIn essays, blog articles, talk arcs | Six beats, the research-backed pattern |
 | `negotiation.md` | Pricing pushback, advisor or partner setup, speaker fees, training scope, scope creep, asking for visibility, intros or access | Tactics and h&w-specific phrasings |

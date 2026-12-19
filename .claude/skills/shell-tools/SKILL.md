@@ -8,7 +8,7 @@ description: >-
 
 # Shell tools
 
-Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compressed files), `xh`, `jaq`, `pandoc`, `scrapling extract get <url> out.md`, `gh`, `glab`, `git-filter-repo`, `just`, `parallel`, `uv`, `uvx`, `pipx`, `bun` and `bunx` (`bun install -g` for globals), and the built-in `Bun.Image` over their classic equivalents.
+Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compressed files), `xh`, `jaq`, `pandoc`, `scrapling extract get <url> out.md`, `gh`, `glab`, `git-filter-repo`, `just`, `parallel`, `uv`, `uvx`, `bun` and `bunx` (`bun install -g` for globals), and the built-in `Bun.Image` over their classic equivalents.
 
 **GNU vs BSD:** unprefixed CLI tools are BSD on macOS, GNU on Linux. Write scripts to run on both (POSIX, no flavor-specific flags). GNU builds are `g*` (`gsed`, `gdate`, `gtimeout`).
 
@@ -20,7 +20,8 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
   filter a safeguard rests on with a control: `diff` shows exactly the dropped line.
 - `rg` recurses by default. Never pass `-r`: it is `--replace` and silently rewrites output. Write `rg -il`, never `rg -ril`.
 - An argument starting with `-` reads as flags, a pattern or a path alike (every folder under
-  `~/Library/Caches/claude-code-tmp/claude-$UID/` starts with `-`): pass a pattern as
+  `claude-code-tmp/claude-$UID/` in the user cache folder, `~/Library/Caches` on macOS and
+  `${XDG_CACHE_HOME:-~/.cache}` on Linux, starts with `-`): pass a pattern as
   `grep -F -e '-de-DE' f` and a relative path as `./-name`. The error goes to stderr, so a run
   discarding stderr and testing only for empty output reads the failure as zero hits, and a
   `grep -q … || <act>` test acts on every item.
@@ -38,8 +39,6 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
 
 **HTTP and data:**
 
-- `gws` writes a keyring line to stderr: pipe it as `gws … 2>/dev/null | jaq`, never `2>&1`, which
-  breaks the parse like a failed call.
 - `xh` reads a non-terminal stdin as the request body and waits for it to close, past `--timeout` (12 s with stdin held open, 0 s with the flag): pass `--ignore-stdin` in a script or tool call. `-q` prints nothing, the body included: a loop
   polling a page through `grep` reads it with `-b`.
 - A `jaq` error prints the value it failed on, so a wrong path on a file holding a secret prints
@@ -57,10 +56,27 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
 **System and shell:**
 
 - Chain a `cd` to the commands that must run inside it with `&&`, or pass the directory as `git -C <dir>`: after a `cd` into a folder that did not exist yet, the git writes behind it ran in the session's own checkout and reset other sessions' uncommitted files.
-- Wait on a background job by its PID (`until ! kill -0 <pid>; do sleep 5; done`, run inside
-  `Monitor` or a background command, since a foreground `sleep` loop is blocked) or a sentinel
-  file, never `until ! pgrep -f <pattern>`: the loop's own shell command line contains the pattern, so
-  pgrep always matches it and the wait never ends.
+- A job of many calls that may run past the tool timeout is a script that resumes: each item
+  writes to a temporary sibling (`$out.tmp`) and moves it to `$out` only once the call succeeded and
+  its result checks out, so a rerun skips only published results (`[ -s "$out" ] && continue`) and
+  counts them as done. It ends on one log line naming this run, its exit status and totals
+  (`echo "run=$run exit=$rc requested=$n done=$m failed=$k" >>"$log"`). Start it detached with
+  `nohup <script> >/dev/null 2>&1 & echo $!`, wait on that PID in the same turn as below, and read
+  the result from this run's line: a missing line is no success.
+- Wait on a background job by its PID (`until ! kill -0 <pid>; do sleep 5; done`) or a sentinel
+  file, never `until ! pgrep -f <pattern>`: the loop's own shell command line contains the
+  pattern, so pgrep always matches it and the wait never ends. Where the wait runs depends on the
+  harness. Claude Code's foreground Bash tool caps a call at 600 s (measured on the workstation on
+  19.12.2026): a longer wait goes into `Monitor` or a background command. pi's bash takes a
+  `timeout` parameter: wait in one foreground call whose timeout covers the job (its upper limit
+  is not measured). A harness with neither repeats bounded foreground waits on the same PID or
+  sentinel within the turn.
+- `kill` on a `nohup`-started `bun` chain stops only the top `bun`: walk `ps -o ppid` down and kill
+  the chain.
+- Find a process by name with `pgrep -af '[n]ame'`, never `ps aux | grep name`, which lists the
+  grep itself. A name match is a candidate only: read its owner, start time and parent command
+  before acting on it, and never stop another session's process on a name alone. An exact name is
+  `pgrep -x <name>`; a process's working directory is `lsof -a -d cwd -p <pid>`.
 - In a T3 child run, `nohup` dies when the turn ends. Prefer the foreground. For a job that must
   outlive the turn, set its working directory and tool paths explicitly, and record its output
   and exit status in a log. Submission alone tells you nothing about the result.
@@ -72,6 +88,7 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
     `launchctl remove <label>` or launchd restarts it. Its PATH omits the mise shims.
   - For a server the person uses during an attended session, run it in the background and stop
     it by PID when they are done.
+- macOS empties the Trash within hours: a folder moved there is as good as deleted.
 - Docker runs on the Linux workstation as the system service: check `systemctl is-active docker`
   and leave the shared service running. A Mac thin client has no Docker. Where a machine runs
   Docker on OrbStack and a run needs it, start it with `orb start` and say so, without asking;
@@ -102,7 +119,7 @@ The Bash tool runs zsh. A bare word starting with `=` (`echo =====`) is a failed
 drops the rest of the command line, and a colon and a letter right after a variable form a modifier
 (`$sha:refs/...` loses its `r`, `"$tree:web/..."` its `w`, quoted or not). Write `${var}:`. An unmatched glob fails its own command with
 `no matches found`: quote every glob a command receives as an argument (`--include='*.ts'`), and
-list files with `command ls <dir> | command grep` rather than a bare pattern that may match
+list files with `[ -d <dir> ] && command ls <dir> | command grep` rather than a bare pattern that may match
 nothing. Name every shell function with an underscore in it (`gws_get`, `run_specs`): the shell
 snapshot aliases single letters and whole words alike (`b`, `e`, `g`, `cleanup`, `tree`), a function
 named after one fails to parse with `defining function based on alias`, and `G`, a global alias
@@ -114,4 +131,4 @@ long pathspec. Split with `${=list}`. Claude Code's removal check cannot read a 
 flag or pattern (`${(f)"$(cmd)"}`, `${=list:#pat}`) and denies the whole command, `rm` or not:
 split lines with `while IFS= read -r x` or `xargs`, and filter with `command grep -v`. A heredoc with an unquoted delimiter expands `$var` as the
 file is written, and an unset one writes an empty string with no error: write a file that holds
-paths through a quoted delimiter (`<<'EOF'`) and pass each value in as an argument.
+paths or a backslash through a quoted delimiter (`<<'EOF'`) and pass each value in as an argument.

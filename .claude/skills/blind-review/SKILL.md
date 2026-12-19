@@ -124,14 +124,18 @@ hands every child the session's `CLAUDE.md` and rules. Check: every persona revi
 command carries one of the two flags. Start a reviewer of code or of a change against a repository's rules, whose
 criteria those instructions are, fresh through the harness's own delegation tool where it reaches the reviewer's model
 (`delegate_task` in T3 Code, the Agent tool in Claude Code, `spawn_agent` in Codex), told to change
-no file, never a fork, which carries the conversation; the command below only where none does,
-`codex exec -c model_reasoning_effort="high" --skip-git-repo-check --ephemeral -s read-only` where pi
-lacks the model. Codex takes images with `-i <file>`, placed
+no file, never a fork, which carries the conversation; the commands below only where none does,
+Codex only where pi lacks the model. Codex takes images with `-i <file>`, placed
 after the prompt: `-i` is variadic, and a prompt after it is read as an image and Codex answers "No
-prompt provided via stdin". Check: every reviewer output is non-empty.
+prompt provided via stdin". Pass each prompt in single quotes: backticks and `$` inside double
+quotes run as shell. Write each reviewer to its own file, named with the run's prefix. The
+commands below are the base form: a persona reviewer adds pi's `--no-context-files` or Codex's
+`-C <scratch folder>`, as above. Check: every reviewer output
+file is non-empty.
 
 ```bash
-pi --print --tools read,grep,find,ls --model <provider>/<model>:<effort> "<prompt>" < /dev/null
+pi --print --tools read,grep,find,ls --model <provider>/<model>:<effort> '<prompt>' < /dev/null > <scratch>/<run>-<reviewer>.md
+codex exec -c model_reasoning_effort="high" --skip-git-repo-check --ephemeral -s read-only -o <scratch>/<run>-<reviewer>.md '<prompt>' < /dev/null
 ```
 
 The reviewer is never the model that authored the work: code Sol or Astra wrote goes to Opus at medium, never to the other of the two, at high for a medium or large review and for security, code Neon wrote, and code a Claude model wrote, to Sol 6.2 at high for a small review and to Astra 6.3 at high for a medium or large review and for security, a change against this repository's rules and a text Neon wrote to Opus, and a long document Claude wrote to Neon. Neon reviews nothing else, and never security. Where only the author's family is left, a fresh session

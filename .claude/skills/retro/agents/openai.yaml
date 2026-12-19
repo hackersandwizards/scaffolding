@@ -1,4 +1,4 @@
 interface:
   display_name: "Retro"
-  short_description: "Review a week of runs and sessions and repair the artifact that owned each defect"
+  short_description: "Review every run in a time window and repair the source of each verified defect"
   default_prompt: "Use $retro for this task."

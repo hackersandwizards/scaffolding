@@ -79,12 +79,9 @@ all 2023-24.
 
 ## Real email exemplars
 
-Read them from Gmail; do not store them here. Before a draft that needs voice depth:
-
-```bash
-gws gmail users messages list --params '{"userId":"me","q":"in:sent -label:os/drafted to:ADDRESS","maxResults":5}'
-gws gmail users messages get --params '{"userId":"me","id":"ID","format":"full"}'
-```
+Read them from Gmail; do not store them here. Before a draft that needs voice depth, read five
+of his sent messages, each whole, matching `in:sent -label:os/drafted to:ADDRESS`, through
+`google-api`.
 
 Drop the `to:` term for the register rather than the relationship, and add a language term where
 the draft is English. Read the new text above the quote header, not the quoted thread.

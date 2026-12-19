@@ -2,7 +2,7 @@
 name: architecture-principles
 description: >-
   The standard for client systems: review an architecture or code, choose a design, argue a
-  technical position, diagnose a slow team. Never for routine work in an existing codebase.
+  technical position, diagnose a slow team. Never for building or changing code in a repository.
 ---
 
 # Architecture Principles for Client Systems

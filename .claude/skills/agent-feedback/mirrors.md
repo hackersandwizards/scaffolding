@@ -5,8 +5,9 @@ absolute path and no file or check of another repository, only hub skills, what 
 repository holds, and the Company OS channel skills a hub rule routes every repository to by that
 repository's name.
 
-A repository a client can read never carries the `voice` skill, which holds how we negotiate and a
-person's own phrases: name the pair in `OMITTED`.
+A client's repository never carries the `voice` skill, which holds how we negotiate and a
+person's own phrases: name the pair in `OMITTED`. Our public and partner repositories
+(practitioners, testimonials, packt-book-1) carry it on purpose.
 
 A participant repository, a training repository without our `CLAUDE.md` at its root that
 participants build in the training, carries no rules or skills of ours either. Its harness settings

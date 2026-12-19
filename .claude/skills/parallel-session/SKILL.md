@@ -10,7 +10,7 @@ description: >-
 # Parallel session
 
 Goal, work and decision data live in the repo the work belongs to, never here. The tooling is the
-admin engine, `@hackersandwizards/admin`, which each repo pins as a dev dependency: `admin-check`
+admin engine, `@hackersandwizards/admin`, which a repo keeping items pins as a dev dependency: `admin-check`
 checks the item files, and `admin-serve` serves the page across all repos at
 `http://admin.localhost:4329` from each repo's last commit.
 
@@ -127,8 +127,9 @@ and `order` of what it costs if missed against the open items.
    A goal criterion counts as verified only after a delegate that built none of it checks it
    against the real result and writes PASS or FAIL with its reason under the criterion; until then
    report it as "reported met".
-5. Before each commit that touches `docs/agent-work/items/`, run `bun run admin-check` in the repo.
-   Check: it prints `ok`.
+5. Before each commit that touches `docs/agent-work/items/`, run `bun run admin-check` in a repo
+   that declares `@hackersandwizards/admin` as a dependency or has an `admin-check` script. Check:
+   it prints `ok`; where the declared dependency is not installed, report that instead of skipping.
 6. A report and an item state the current state only. A later batch on the same topic edits that
    report and deletes what it superseded. Earlier rounds and raw reviews go to the scratchpad. A
    clock time an item or report carries is the value a command printed in the tool call that

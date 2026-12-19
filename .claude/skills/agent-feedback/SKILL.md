@@ -2,7 +2,8 @@
 name: agent-feedback
 description: >-
   Change the skill, rule, agent definition or memory that owns a behaviour: authoring, reviewing,
-  trimming or splitting one, and after a correction. Never for feedback on people.
+  trimming or splitting one, and after a correction. Never for deciding what an agent's
+  memory keeps, nor for feedback on people.
 ---
 
 # Agent Feedback
@@ -128,7 +129,9 @@ file. It may name the reference skill that owns a channel it calls, to load befo
 since that skill carries the channel's tool grants and limits, and a skill it runs as one of its
 steps. A skill whose subject is the inventory of those artifacts may name them in the rows it
 catalogs, and no other skill cites such a row ID. Redundancy between skills is the price of that
-independence.
+independence. How a channel is reached (sign-in, account, tool, call shape, paging,
+surface, write boundary) is stated only in its reference skill; a workflow skill states what it
+reads or writes there.
 
 Cutting a skill's reference to another artifact is a deletion, never a substitution: a description
 in place of the name ("the skill that owns the page mechanics") is the same reference, and a shorter

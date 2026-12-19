@@ -1,9 +1,9 @@
 ---
 name: engineering
 description: >-
-  How to build and change software here, before implementing a feature, refactoring, fixing a bug,
-  reviewing a change or planning non-trivial repository work. Never for content edits, prose or
-  business records.
+  How to build and change software in our own repositories, before implementing a feature,
+  refactoring, fixing a bug, reviewing a change or planning non-trivial repository work. Never for
+  judging a client's architecture, content edits, prose or business records.
 ---
 
 # Engineering
@@ -18,6 +18,8 @@ handling that prevents data loss, security measures, or accessibility basics.
 - Repairing a record that read as absent does not re-run the jobs that skipped it, and those jobs
   left no trace of the skip. Find the window between the corruption and the repair, then check the
   repaired records against their untouched siblings.
+- Before stating where a tool writes or reads its output, read its code path, never the file or
+  folder names: a tool can write into a worktree it removes at the end, leaving nothing to copy.
 - Write no comment except for a fact neither the code nor a doc file states, such as an ordering constraint, an external quirk or the bug a guard exists for. Keep directive comments. A comment cites a commit, never a dated report, which a later report replaces.
 - A failure message you write, in a check, a lint rule or an assertion, tells its reader the next
   move. For a fault with one remedy, give the finding and the command. For a forbidden construct,
@@ -32,10 +34,7 @@ handling that prevents data loss, security measures, or accessibility basics.
   lists. You choose which; nothing requires the full gate on every commit. They include the tests the
   gate adds whatever the diff and every browser or snapshot test rendering a changed component or
   screen, found from the commit's own diff, never copied from an earlier round, and run on its
-  final state. Before a code batch
-  reaches the shared branch, the full gate runs once, whether or not that push deploys: by the
-  pre-push hook where the repository's configuration makes it run there, else by you, and in a fast
-  phase the goal item records, by CI after the test deploy. It takes at
+  final state. The full gate takes at
   most 15 minutes, a deploy's tests included: a longer gate is a defect to fix, its time measured
   before and after.
 - Test each behaviour at one level, the cheapest that can show it. A slower level repeats it only
@@ -44,8 +43,7 @@ handling that prevents data loss, security measures, or accessibility basics.
 - A pre-commit hook holds only what is irreversible or takes under about a second, run over the staged
   changes: the secret scan, format and lint, and checks of that size such as the
   `check-staged` set or a repository's own `check:skills` when `.claude/` is staged. CI builds, runs the integration tests a deploy needs, deploys and applies Terraform after
-  a plan. A schedule runs only to notice an absence no commit reveals, such as a new advisory
-  against an unchanged lockfile.
+  a plan.
 - Start every tool the project installs through `bun run`: a package.json script where one fits,
   else the project's own binary (`bun run vitest run <file>`), never `bunx`, `npx` or
   `node_modules/.bin`. A person runs a repository's scripts through one entry point that lists
@@ -72,8 +70,7 @@ handling that prevents data loss, security measures, or accessibility basics.
   you never opened. Rename a legacy internal name in current files too, labels and provenance
   text included. Reach a path from before a repository move through a stable suffix or a Git glob,
   never the former name.
-- A browser that code or an MCP server starts uses a profile from `mkdtemp` under the OS temp folder,
-  removed after the run.
+- A browser that code or an MCP server starts follows `browser`'s launch rules.
 - Screenshots compared across two builds use software drawing (`--disable-gpu`), a fresh profile
   with the cache off per build, the same waits with animations stopped and lazy images loaded, and
   each image's pixel size read back. Shoot each build twice: a difference between one build's own
@@ -97,8 +94,9 @@ handling that prevents data loss, security measures, or accessibility basics.
   enforces; never other parts of those packages, nor its own content such as decks. An element two
   repositories build moves into the package they share.
 - Decks run only on our own slide engine, never Slidev or reveal.js. A partner's own course
-  repositories and an exception a repository's own rules name stay and are never proposed for
-  porting.
+  repositories, an exception a repository's own rules name, and a deck whose sidecar or README
+  says it stays stay and are never proposed for porting: read the deck's sidecar before proposing
+  a port.
 - Module-scope function names are unique per repository, except a framework-dictated name or a
   test-local helper.
 - Removing a collection, a skill or an agent also deletes the tests that named it. Port every

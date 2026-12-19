@@ -27,7 +27,7 @@ red, blocked or advisory.
    `git ls-remote --tags <url>` and raise the pin to it. A pin written as a commit with the tag as a trailing comment keeps that form: take
    the tag's commit from `ls-remote` (its `^{}` line where annotated) and update the comment. A
    Terraform provider is raised with `terraform providers lock` naming every platform the lock held
-   and the CI runner's: `init -upgrade` writes the `h1:` hash for this Mac alone, and a CI
+   and the CI runner's: `init -upgrade` writes the `h1:` hash for the current platform alone, and a CI
    `init -lockfile=readonly` on Linux then fails. Clear every open security advisory, replacing a dependency no release fixes. In a bun repository `bun audit --audit-level=high` lists them; it needs the registry, and a failed call exits 1 like a finding, so read its output before calling a repository clean.
 2. Fix what the updates break until the checks the repository's `CLAUDE.md` names are green. Roll
    back only an update you cannot make green.
@@ -49,12 +49,12 @@ behind, with the failing check or advisory ID.
 
 ## All
 
-1. In a checkout whose installed scaffolding ships `raise-all --external` (v5.52.0 or later), run
+1. In a checkout whose installed scaffolding ships `raise-all --external`, run
    `bun run raise-all --external`. In every checkout of ours with a `package.json`, side by side
    under the load limit, it merges `origin/<default branch>`, raises each outside package to its
    newest release (`bun update --latest`, or npm for a checkout with only `package-lock.json`),
    fixes the advisories a release fixes, runs one gate as deep as the change reaches, commits and
-   pushes. From v5.55.0, where the gate is red it holds each raised package that reds it at its
+   pushes. Where the gate is red it holds each raised package that reds it at its
    installed version, commits the rest, and names each held package with its red line in the row;
    the next run tries it again. It resets a checkout red with every package held to `HEAD`; an
    `advisory` row committed its raise, but a high advisory is still open. Both leave the log in `node_modules/.cache/scaffolding/raise-all.log`.
@@ -81,7 +81,7 @@ each raise's commit or what blocks it, then the "Pins only" report.
 With the argument `pins`, raise our own package pins in every consumer checkout on this machine in
 one pass:
 
-1. In a checkout whose installed scaffolding ships `raise-all` (v5.50.0 or later), run
+1. In a checkout whose installed scaffolding ships `raise-all`, run
    `bun run raise-all`. It finds every checkout under the folder two levels above this one
    (`--root <dir>` names another) whose `origin` is ours and that pins one of our
    packages, and per consumer merges `origin/<default branch>`, installs, raises every pin to the
