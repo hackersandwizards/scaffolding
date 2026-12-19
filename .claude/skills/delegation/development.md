@@ -20,7 +20,7 @@ test.
   description, a data model, a contract, a failing test), edge cases, hostile input, a current API;
   Astra 6.3 high where the result has to be found (an open spec, design, hill climbing, a bug
   sweep), and Neon high while Astra is unavailable; else the other of the two, then Opus medium.
-- Reviewer: never the row's implementer, chosen as `blind-review` says.
+- Reviewer: never the row's implementer.
 - Child for the browser steps a skill hands off: Sol 6.2 at medium on Codex; else this session.
 - A job on a Claude model of many related tool calls (a refactoring, a performance pass) runs in
   Code Mode, which only an interactive `claude` session in a terminal has: the session proposes one

@@ -36,7 +36,7 @@ A run started by hand is reviewed like a scheduled one: the markers below only t
 
 **T3.** A T3 scheduled run's first `user` line starts with `[T3 Code: scheduled task
 "scheduled-task:<id>" sent this prompt, not the user typing in this chat.]`, then on its own line
-`Scheduled run <name>: read ~/.claude/schedules/<name>.md and carry it out.`, in a transcript whose lines carry
+`Scheduled run <name>: read .claude/schedules/<name>.md and carry it out.`, in a transcript whose lines carry
 `entrypoint: "t3-code"`. Select candidate files with `rg -l 'Scheduled run '` over the project
 directories and apply both properties to the decoded first `user` line. The name in the line is the
 schedule; key on `sessionId` as below. A person typing the `Scheduled run` line starts the same run by hand, without the bracketed line.
@@ -92,7 +92,7 @@ run nor a missed one.
 last_run_status, last_run_error, last_run_at, next_run_at from scheduled_tasks"`. A fixed-time run
 more than ten minutes late is dropped, not caught up, and shows here as the task's last error. The
 table keeps only each task's last run: compare the runs found per schedule against its `cron` line
-in `~/.claude/schedules/<name>.md` for the rest of the window, and count a slot with no run while
+in `.claude/schedules/<name>.md` in the owning repository for the rest of the window, and count a slot with no run while
 the task was enabled as missed.
 
 **Claude Desktop's missed runs (macOS only).** Cross-check against the app's log, `Claude/main*.log` under the Mac's user log folder (`~/Library/Logs`), not `lastRunAt`, which

@@ -143,8 +143,6 @@ the rect: resize with the surface's Resize verb, confirm `innerWidth` is non-zer
 
 ## T3 server browser
 
-Measured so far: signed-in reads from a Claude Haiku thread and a Codex Sol thread on the default profile.
-
 - Call `preview_status` first: it lists this thread's tabs, a pending dialog (answer it with
   `preview_dialog`), who controls each tab, and the profiles `default` and `incognito`. The person's
   logins sit in `default`; the status shows no login state, so only the site's page shows whether

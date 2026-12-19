@@ -85,7 +85,9 @@ The question's context, in Markdown.
 ```
 
 Items are written in English; a quotation keeps its original words. Give a new item the priority
-and `order` of what it costs if missed against the open items.
+(a goal takes none) and `order` of what it costs if missed against the open items. A repository
+whose `CLAUDE.md` takes no items gets none, goal included; its work goes in the session's reply,
+and in a report only where that `CLAUDE.md` takes reports.
 
 ## Steps
 
@@ -155,7 +157,7 @@ the top priority.
 
 A batch is closed when, each read in that turn:
 
-1. every commit's reviewer, by model, is the one `blind-review` names for its author;
+1. every commit had a reviewer chosen by loading `blind-review` for its author's model;
 2. every suite the gate leaves out that the batch's files can break (e2e, visual, smoke; read from
    `package.json` and the CI workflow) has run once, or the report names the CI run that ran it;
 3. a defect the batch fixed is swept for its class in every repository the same change reached;

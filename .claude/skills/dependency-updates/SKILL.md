@@ -13,7 +13,7 @@ repositories are every checkout on this machine whose `origin` is an unarchived 
 own organisation, and "All" below runs instead of the steps. Any session may start it without
 asking anyone; a run's own approval still bounds what it fixes, as step 3 of "Pins only" says.
 
-The external raises and the fixes they need are code work for the implementer `delegation` names,
+The external raises and the fixes they need are code work for the implementer started through `delegation`,
 one thread per repository, never the session or a subagent it starts, a brief asking for speed
 included. A raise a script makes needs no such thread: `raise-all` raises our own pins, and with
 `--external` the outside packages of every checkout, and an agent opens only a checkout it reports
@@ -60,14 +60,14 @@ behind, with the failing check or advisory ID.
    `advisory` row committed its raise, but a high advisory is still open. Both leave the log in `node_modules/.cache/scaffolding/raise-all.log`.
 2. Release each package the table marks `release due`, as its `CLAUDE.md` says, where the run's
    approval covers a release.
-3. Per red or advisory row, one thread for the implementer `delegation` names, which runs steps 1
+3. Per red or advisory row, one thread for the implementer started through `delegation`, which runs steps 1
    to 4 above in that repository, the log as its starting point. A blocked row names its own reason
    and waits for the next run.
 4. Run `bun --no-install outside-pins.ts` in this skill's folder. It prints one row per outside
    pin no package manager raises (`packageManager`, toolchain files, CI actions, images and inline
    tool versions, Dockerfile images, Terraform providers, Git dependencies of others) whose newest
    release is past it, in every checkout of ours, and an `unread` row per pin whose newest release
-   it could not read. Where it prints a row, one thread for the implementer `delegation` names
+   it could not read. Where it prints a row, one thread for the implementer started through `delegation`
    takes the rows, raises each pin as step 1 above says, then runs steps 2 and 3 there in each
    listed checkout. No row, no thread.
 5. Run "Pins only" once.
@@ -91,7 +91,7 @@ one pass:
    consumers pin.
 2. Release each package the table marks `release due`, as its `CLAUDE.md` says, where the run's
    approval covers a release, then run `raise-all` again.
-3. Per red consumer, one thread for the implementer `delegation` names: read its log, raise the
+3. Per red consumer, one thread for the implementer started through `delegation`: read its log, raise the
    pins again with `bun run raise-pins --commit`, fix what broke until its gate is green, commit
    and push. A run whose approval excludes fixes stops at the red row. A blocked consumer stays
    blocked: it names its own reason (another branch, an uncommitted `package.json` or `bun.lock`, a
