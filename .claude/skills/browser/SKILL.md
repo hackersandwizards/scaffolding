@@ -203,9 +203,8 @@ and run `bench-remote-browser stop`.
   build. On macOS never launch `/Applications/Google Chrome.app`, whose headless instance takes the
   person's Dock click, and pass `--use-mock-keychain --password-store=basic`, or macOS asks the
   person for the keychain password.
-
 - Headless Chrome from the command line lays a page out at least 500 px wide: `--window-size=375,…` with `--screenshot` cuts a 500 px layout to 375, which looks like text overflowing the right edge. Set a phone width through CDP instead (`page.setViewport`, or the chrome-devtools MCP's `resize_page`).
-- A browser that code or an MCP server starts for a test uses a fresh profile from `mkdtemp` under
+- A browser that code or an MCP server starts uses a fresh profile from `mkdtemp` under
   the OS temp folder, removed after the run, never a persistent signed-in profile.
 - Where the person reports a page slow that a clean headless run measures fast, copy their Chrome
   extensions from the profile folder on disk into your own headless profile (puppeteer
