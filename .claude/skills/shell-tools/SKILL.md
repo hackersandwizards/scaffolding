@@ -72,9 +72,10 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
     `launchctl remove <label>` or launchd restarts it. Its PATH omits the mise shims.
   - For a server the person uses during an attended session, run it in the background and stop
     it by PID when they are done.
-- On Linux with system Docker, check `systemctl is-active docker`. Leave the shared service running.
-  Where Docker runs on OrbStack and a run needs it, start it with `orb start` and say so, without
-  asking; stop it only where your run started it and nothing else uses it.
+- Docker runs on the Linux workstation as the system service: check `systemctl is-active docker`
+  and leave the shared service running. A Mac thin client has no Docker. Where a machine runs
+  Docker on OrbStack and a run needs it, start it with `orb start` and say so, without asking;
+  stop it only where your run started it and nothing else uses it.
 
 **JavaScript/TypeScript:**
 

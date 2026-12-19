@@ -157,6 +157,25 @@ Measured so far: signed-in reads from a Claude Haiku thread and a Codex Sol thre
   read that in a later call.
 - At most 8 tabs per agent session and 32 per server: close your own with `t3_preview_close`.
 
+### Show a workstation's graphical browser in T3
+
+Use this when the person must drive the workstation's installed Chrome, a sign-in included. On the
+workstation, start the session with bench's `bench-remote-browser` (`linux/bin/bench-remote-browser`):
+`bench-remote-browser start --profile <name> --port <port> --url about:blank --background`. It
+prints the viewer URL, bound to `127.0.0.1` only. `bench-remote-browser status --profile <name>`
+exits 0 while it runs; `bench-remote-browser stop --profile <name>` ends it and keeps the profile.
+Open the viewer with `preview_open` using `target: {kind: "environment-port", port, path}`, path
+`/vnc.html?autoconnect=1&resize=scale`. Check screen and input on `about:blank` before the sign-in
+page opens in the inner browser. The inner browser keeps its own profile on the workstation; T3's
+preview profile only hosts the noVNC viewer.
+
+The noVNC canvas shows the inner browser's pixels. Read its URL bar and visible state with
+`preview_snapshot`; DOM tools see the viewer. Leave input to the person during sign-in. If keyboard
+translation drops punctuation, the person sends non-secret text through noVNC's Clipboard panel and
+pastes it into the inner browser with Ctrl+V. Clipboard runs one way only, client to workstation:
+keep workstation-to-client sharing disabled. When the interactive check is done, close the preview
+and run `bench-remote-browser stop`.
+
 ## Headless Chrome from the command line
 
 - Headless Chrome from the command line lays a page out at least 500 px wide: `--window-size=375,…` with `--screenshot` cuts a 500 px layout to 375, which looks like text overflowing the right edge. Set a phone width through CDP instead (`page.setViewport`, or the chrome-devtools MCP's `resize_page`).
