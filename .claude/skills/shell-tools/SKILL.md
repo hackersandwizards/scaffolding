@@ -93,6 +93,10 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
   and leave the shared service running. A Mac thin client has no Docker. Where a machine runs
   Docker on OrbStack and a run needs it, start it with `orb start` and say so, without asking;
   stop it only where your run started it and nothing else uses it.
+- The Linux workstation reaches the person's Mac as `ssh macbook`, a host in `~/.ssh/config.local`,
+  which `~/.ssh/config` includes: copy a file there with `scp <file> macbook:Downloads/`. Before
+  calling a machine unreachable, read the SSH config with every file it includes; a T3 environment
+  link marked unreachable says nothing about SSH.
 
 **JavaScript/TypeScript:**
 

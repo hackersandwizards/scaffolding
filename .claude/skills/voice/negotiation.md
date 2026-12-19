@@ -93,6 +93,11 @@ aufnehmen, zusammen mit X, Y"*, never as *"öffentlich nennen"*, and name the ma
 **Mentoring scope creep.** *"Das geht über den ursprünglichen Scope. Wir können das aufnehmen, dann
 sprechen wir über zusätzlichen Aufwand und Budget."*
 
+**Free help turning recurring.** Where the sender wants to learn whether repeat sessions will be
+paid without pressing, name the money once, softly: what stays free first, the condition under
+which it gets billed second, then an open question how they had planned it. A question that only
+hints at billing through a choice of format leaves the reader unaware money was raised.
+
 **Long-term support after a training day.** *"Wegen langfristigem Support müssen wir noch mal
 sprechen, der EK ist dafür hier mit [rate] sehr klein. Wir können dir da nur [rate] geben."* No
 apology for the gap between day-rate scope and ongoing-support scope.
