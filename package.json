@@ -111,7 +111,7 @@
     "chrome-mcp": "bun --no-env-file bin/chrome-mcp.ts"
   },
   "devDependencies": {
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@typescript/native": "npm:typescript@7.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "astro": "7.5.2",
@@ -198,9 +198,9 @@
     "@eslint/js": "10.0.1",
     "@fast-check/vitest": "0.6.2",
     "@imagemagick/magick-wasm": "0.0.47",
-    "@stryker-mutator/api": "10.1.1",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@stryker-mutator/api": "10.2.0",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@tesseract.js-data/deu": "1.0.0",
     "@tesseract.js-data/eng": "1.0.0",
     "@volar/language-core": "2.4.34",
