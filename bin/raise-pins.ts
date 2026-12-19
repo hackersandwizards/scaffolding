@@ -164,8 +164,15 @@ for (const [at, { name, spec, url, from }] of ordered.entries()) {
   say(`${name}: ${from} -> ${to}`);
   raised.push(`${name.replace(/^@hackersandwizards\//, "")} ${to}`);
   raisedNames.add(name);
-  if (name === "@hackersandwizards/scaffolding")
+  if (name === "@hackersandwizards/scaffolding") {
+    const { packageManager } = readPackage(join(root, "node_modules", name));
+    const manifest = readPackage(root);
+    if (packageManager && manifest.packageManager !== packageManager) {
+      manifest.packageManager = packageManager;
+      writeFileSync("package.json", `${JSON.stringify(manifest, null, 2)}\n`);
+    }
     writing(["bun", "run", "check-structure", "--fix"]);
+  }
 }
 
 let advisory = false;

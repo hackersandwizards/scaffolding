@@ -224,10 +224,10 @@ test("packageManifestFindings reports type, engines, packageManager, and missing
     scripts: {},
     scaffolding: { skip: { catalog: "no catalog" } },
   };
-  const hits = packageManifestFindings(pkg, skeleton, "bun@1.4.5");
+  const hits = packageManifestFindings(pkg, skeleton, "bun@1.5.0");
   expect(hits[0]?.message).toContain("type must be module");
   expect(hits[1]?.message).toContain("engines.npm must be please-use-bun");
-  expect(hits[2]?.message).toContain("packageManager must be bun@1.4.5");
+  expect(hits[2]?.message).toContain("packageManager must be bun@1.5.0");
   expect(hits[3]?.message).toContain("script check missing");
 });
 

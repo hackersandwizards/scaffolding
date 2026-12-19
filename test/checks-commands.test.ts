@@ -113,6 +113,47 @@ describe("raise-pins", () => {
     limit(30_000),
   );
 
+  test(
+    "a scaffolding pin raise commits the packageManager required by the new tag",
+    () => {
+      const base = packages(["scaffolding"]);
+      const source = join(base, "scaffolding");
+      const manifest = join(source, "package.json");
+      const sourcePkg = jsonObject(readFileSync(manifest));
+      write(source, {
+        "package.json": JSON.stringify({
+          ...sourcePkg,
+          packageManager: "bun@1.5.0",
+          version: "1.11.0",
+        }),
+      });
+      sh(source, ["commit", "-qm", "raise Bun", "--", "package.json"]);
+      sh(source, ["tag", "v1.11.0"]);
+      const name = "@hackersandwizards/scaffolding";
+      const url = `git+file://${source}`;
+      const dir = consumer(
+        { [name]: `${url}#v1.10.0` },
+        {
+          "check-structure": `bun -e 'if (require("./package.json").packageManager !== "bun@1.5.0") throw new Error("packageManager must be bun@1.5.0")'`,
+          check: "true",
+        },
+      );
+      const pkg = jsonObject(readFileSync(join(dir, "package.json")));
+      write(dir, {
+        "package.json": `${JSON.stringify({ ...pkg, packageManager: "bun@1.4.5" }, null, 2)}\n`,
+      });
+      sh(dir, ["commit", "-qm", "pin Bun", "--", "package.json"]);
+
+      const out = run(dir, [bin("raise-pins"), "--commit"], identity);
+      expect(out.code, out.out).toBe(0);
+      expect(jsonObject(sh(dir, ["show", "HEAD:package.json"]).stdout)).toMatchObject({
+        packageManager: "bun@1.5.0",
+        dependencies: { [name]: `${url}#v1.11.0` },
+      });
+    },
+    limit(30_000),
+  );
+
   describe("--external raises the outside packages", () => {
     // A stand-in for bun: `update --latest` raises ext and ok to 2.0.0, or those it names,
     // `audit` answers STUB_AUDIT, and every other call goes to the real bun.
