@@ -7,7 +7,7 @@ repository's name.
 
 A client's repository never carries the `voice` skill, which holds how we negotiate and a
 person's own phrases: name the pair in `OMITTED`. Our public and partner repositories
-(practitioners, testimonials, packt-book-1) carry it on purpose.
+(practitioners, testimonials and the partner book repository) carry it on purpose.
 
 A participant repository, a training repository without our `CLAUDE.md` at its root that
 participants build in the training, carries no rules or skills of ours either. Its harness settings
