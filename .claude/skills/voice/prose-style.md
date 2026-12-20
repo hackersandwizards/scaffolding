@@ -17,10 +17,18 @@ A noun ending in `-ung`, `-heit`, `-keit`, `-ion`, `-ität`, `-ismus` (DE) or `-
 make, give*) is a Streckverb. Replace it with the verb hidden inside the noun: "Eine Entscheidung
 treffen" -> "entscheiden", "make a decision" -> "decide".
 
-## Active voice as default
+## Name the actor
 
-"Es wird eine Entscheidung getroffen" -> "Das Team entscheidet." Keep passive only when the actor is
-irrelevant or the object is the point ("The contract was signed yesterday").
+Every sentence names who acts: "Es wird eine Entscheidung getroffen" -> "Das Team entscheidet."
+Test each sentence: one that still reads with "by zombies" / "von Zombies" appended is passive, so
+rewrite it with the actor as subject. Where the actor makes the sentence longer or splits it
+(architects decide one way, developers another), write the longer sentence: the passive hid that
+fact. Passive stays only where no actor exists to name.
+
+## Present tense
+
+Write what still holds in the present tense: "The team traces its agents", not "The team traced".
+The past tense carries only a dated event, and the next sentence says what holds now because of it.
 
 ## Concrete over abstract
 
