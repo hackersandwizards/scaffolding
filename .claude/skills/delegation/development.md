@@ -15,12 +15,21 @@ test.
 ## Roles and models
 
 - Planner, for a job of two or more epics and the root cause of a row its implementer did not
-  fix: Fable high, never higher; else Astra 6.3 high.
-- Implementer, per row: Sol 6.2 at medium where the row follows an exact spec (an API
-  description, a data model, a contract, a failing test), edge cases, hostile input, a current API;
-  Astra 6.3 high where the result has to be found (an open spec, design, hill climbing, a bug
-  sweep), and Neon high while Astra is unavailable; else the other of the two, then Opus medium.
-- Reviewer: never the row's implementer.
+  fix: Fable 5.2 high, never higher; else Astra 6.3 high.
+- Implementer, per row:
+  - Interactive Antigravity (Neon) sessions: Helium at high (at xhigh for bug sweeps and tricky
+    edge-case hunting) as 2 to 5 parallel native subagents for codebase exploration, refactoring,
+    bug sweeps and open-spec work in existing repositories; Sol 6.2 at medium where the row follows
+    an exact spec (an API description, a data model, a contract, a failing test), edge cases,
+    hostile input, a current API, or to spare the shared Gemini quota pool; Astra 6.3 at high for
+    greenfield scaffolding and large code migrations (never the default implementer for directed
+    edits inside existing repositories).
+  - Unattended or scheduled coding runs: Sol 6.2 at medium for exact-spec rows
+    and sweeps, Astra 6.3 at high for open-spec or migration rows; never Google models (Neon or
+    Helium).
+  - Fallback where the row's model is unavailable: the other implementer in the allowed set, then
+    Opus medium.
+- Reviewer: never the row's implementer and never the same model family.
 - Child for the browser steps a skill hands off: Sol 6.2 at medium on Codex; else this session.
 - A job on a Claude model of many related tool calls (a refactoring, a performance pass) runs in
   Code Mode, which only an interactive `claude` session in a terminal has: the session proposes one
@@ -52,15 +61,16 @@ test.
   fix, go to `agent-feedback` before the report.
 - On an error from a model, a quota message included, take the next fallback.
 
-Measured November 2026, index points from Artificial Analysis:
+Measured December 2026, index points from Artificial Analysis (Intelligence Index v5.1):
 
-| Model     | Strong at                                                             | Weak at                                               |
-| --------- | --------------------------------------------------------------------- | ----------------------------------------------------- |
-| Fable 5.2 | plans, decomposition, the hardest bugs (62 at high)                   | dearest per task, its own usage limit                 |
-| Opus 5.5  | repository questions, our rules, agents and memory, text in our voice | 48 at medium                                          |
-| Neon      | long context, 60 at high at about half Opus's cost per task           | stale API knowledge, hostile-input cases, short tasks |
-| Sol 6.2   | well-cut implementation tasks at about $1 each, edge cases            | records, summaries, repository questions              |
-| Astra 6.3 | 61 at high at about half Neon's cost per task, 64 at max (Dec 2026)   | no coding-agent score measured yet                    |
+| Model     | Strong at                                                                                       | Weak at                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Fable 5.2 | plans, decomposition, the hardest bugs (~62-65 at max)                                          | dearest per task (~$26.54), its own usage limit                                             |
+| Opus 5.5  | schedules, repository questions, our rules, agents and memory, text in our voice (~55 at max)   | 48 at medium                                                                                |
+| Neon      | interactive driver, orchestrating Helium subagents, long context, writing, web research (~59)   | heavier per turn on short loops; shares Gemini quota pool with Helium                       |
+| Helium    | fast parallel subagents under Neon in existing repos (55 at xhigh, 86.8% GraphWalks, ~$1.25)    | flatter human prose, more factual hallucinations, skips details at low effort; shares quota |
+| Sol 6.2   | well-cut specs, edge cases, Codex browser automation (~54 at max, separate OpenAI budget)       | stops short on long open loops, needs explicit specs; weak on records and repo Q&A          |
+| Astra 6.3 | greenfield builds, code migrations (89.6% Vals), PR/security reviews, planner fallback (~61-64) | scope creep and unauthorized edits in existing repos, weak self-review                      |
 
 The Codex pin is whatever `.codex/config.toml` sets, a repository's own before
 `~/.codex/config.toml`. Read the value there.

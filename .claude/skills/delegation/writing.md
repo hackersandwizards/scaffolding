@@ -8,7 +8,7 @@ writes itself: its own conversation
 with the person, records, run reports, pre-reads, a reply of one or two sentences, and a text a
 template fixes; a quote's prices, scope and terms come from the records.
 
-One writer per run, on Neon high, every later text sent to the same thread or conversation, in T3 Code with `t3_thread_send`. The brief
+One writer per run, on Neon high, every later text sent to the same thread or conversation, in T3 Code with `t3_thread_send`. Where the current session itself runs on Neon at high with a clean context (not after a long coding session), it writes those texts and runs public web research directly after loading `voice` and the channel skill, without spawning a separate Neon child thread. Non-Neon sessions (such as Opus schedules) and Neon sessions carrying heavy coding context still delegate to one dedicated Neon high writer per run. Never use Helium for human-facing prose or unverified factual research. The brief
 tells it to write no file and to read itself the `voice` skill, the channel's skill and any approved
 example text that skill points to; the session does not summarise them. What the person says about the text, dictation, answers and feedback on a draft included, is
 context, never copy, except a sentence he marks as wording to keep: the session joins it with what
