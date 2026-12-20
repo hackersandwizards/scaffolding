@@ -70,7 +70,10 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
   19.12.2026): a longer wait goes into `Monitor` or a background command. pi's bash takes a
   `timeout` parameter: wait in one foreground call whose timeout covers the job (its upper limit
   is not measured). A harness with neither repeats bounded foreground waits on the same PID or
-  sentinel within the turn.
+  sentinel within the turn. In T3, `t3_background_wait` keeps the thread showing Working for the
+  commands bound to it, and `waiting: false` clears it: read a bound command's output as soon as
+  it falls silent, and before a reply that reports the work done, stop the command and clear the
+  wait.
 - `kill` on a `nohup`-started `bun` chain stops only the top `bun`: walk `ps -o ppid` down and kill
   the chain.
 - Find a process by name with `pgrep -af '[n]ame'`, never `ps aux | grep name`, which lists the
@@ -119,20 +122,27 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
 - `transcribe [-o outdir] file...` for speech-to-text. Install or propose no other model. Names
   come from records, never from the transcript.
 
-The Bash tool runs zsh. A bare word starting with `=` (`echo =====`) is a failed command lookup that
-drops the rest of the command line, and a colon and a letter right after a variable form a modifier
-(`$sha:refs/...` loses its `r`, `"$tree:web/..."` its `w`, quoted or not). Write `${var}:`. An unmatched glob fails its own command with
-`no matches found`: quote every glob a command receives as an argument (`--include='*.ts'`), and
-list files with `[ -d <dir> ] && command ls <dir> | command grep` rather than a bare pattern that may match
-nothing. Name every shell function with an underscore in it (`gws_get`, `run_specs`): the shell
-snapshot aliases single letters and whole words alike (`b`, `e`, `g`, `cleanup`, `tree`), a function
-named after one fails to parse with `defining function based on alias`, and `G`, a global alias
-for `| grep`, fails with `parse error near '|'`.
-`path`, `fpath`, `cdpath` and `manpath` are tied to their uppercase variables, so a loop variable
-named `path` empties the search path and every later command fails with `command not found`. An
-unquoted `$list` stays one word: `for x in $list` runs once and `git commit -- $files` passes one
-long pathspec. Split with `${=list}`. Claude Code's removal check cannot read a zsh expansion
-flag or pattern (`${(f)"$(cmd)"}`, `${=list:#pat}`) and denies the whole command, `rm` or not:
-split lines with `while IFS= read -r x` or `xargs`, and filter with `command grep -v`. A heredoc with an unquoted delimiter expands `$var` as the
-file is written, and an unset one writes an empty string with no error: write a file that holds
-paths or a backslash through a quoted delimiter (`<<'EOF'`) and pass each value in as an argument.
+**zsh, the Bash tool's shell:**
+
+- Split command output into lines with `cmd | while IFS= read -r x; do …; done` or `cmd | xargs`,
+  and filter with `command grep -v`: Claude Code's removal check cannot read a zsh expansion flag
+  or pattern (`${(f)"$(cmd)"}`, `F=(${(f)…})`, `${=list:#pat}`) and denies the whole command, `rm`
+  or not.
+- An unquoted `$list` stays one word: `for x in $list` runs once and `git commit -- $files` passes
+  one long pathspec. Split a space-separated list with `${=list}`.
+- A bare word starting with `=` (`echo =====`) is a failed command lookup that drops the rest of
+  the command line, and a colon and a letter right after a variable form a modifier
+  (`$sha:refs/...` loses its `r`, `"$tree:web/..."` its `w`, quoted or not). Write `${var}:`.
+- An unmatched glob fails its own command with `no matches found`: quote every glob a command
+  receives as an argument (`--include='*.ts'`), and list files with
+  `[ -d <dir> ] && command ls <dir> | command grep` rather than a bare pattern that may match
+  nothing.
+- Name every shell function with an underscore in it (`gws_get`, `run_specs`): the shell snapshot
+  aliases single letters and whole words alike (`b`, `e`, `g`, `cleanup`, `tree`), a function named
+  after one fails to parse with `defining function based on alias`, and `G`, a global alias for
+  `| grep`, fails with `parse error near '|'`.
+- `path`, `fpath`, `cdpath` and `manpath` are tied to their uppercase variables, so a loop variable
+  named `path` empties the search path and every later command fails with `command not found`.
+- A heredoc with an unquoted delimiter expands `$var` as the file is written, and an unset one
+  writes an empty string with no error: write a file that holds paths or a backslash through a
+  quoted delimiter (`<<'EOF'`) and pass each value in as an argument.

@@ -6,8 +6,9 @@ scratch files follow only this file. Before writing a text that leaves the sessi
 load `delegation` and read its `writing.md`, which says who writes it.
 
 - In a reply, lead with the answer, challenge a wrong assumption in the first sentence, and end on
-  what the reader must act on; a report that closes a task ends on what stays open and who moves
-  each item next, or says nothing stays open; a question or decision among them goes in the
+  what the reader must act on; a report that closes a task ends on what stays open of this
+  session's own work and who moves each item next, or says nothing stays open, leaving out what
+  another session or a colleague's own run already carries; a question or decision among them goes in the
   AskUserQuestion call `collaboration.md` names, never in that closing prose. A step not yet due is listed once it is.
 - In German, address the person in the session with `du`, in a delegate report written for them
   too.
