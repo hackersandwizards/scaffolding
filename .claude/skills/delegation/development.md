@@ -24,9 +24,9 @@ test.
     hostile input, a current API, or to spare the shared Gemini quota pool; Astra 6.3 at high for
     greenfield scaffolding and large code migrations (never the default implementer for directed
     edits inside existing repositories).
-  - Unattended or scheduled coding runs: Sol 6.2 at medium for exact-spec rows
-    and sweeps, Astra 6.3 at high for open-spec or migration rows; never Google models (Neon or
-    Helium).
+  - Unattended or scheduled coding runs: Sol 6.2 at medium for edits and sweeps in existing
+    repositories, Astra 6.3 at high only for greenfield or migration rows (Opus medium as fallback
+    for open-spec rows inside existing repositories); never Google models (Neon or Helium).
   - Fallback where the row's model is unavailable: the other implementer in the allowed set, then
     Opus medium.
 - Reviewer: never the row's implementer and never the same model family.
