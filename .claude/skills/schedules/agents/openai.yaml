@@ -1,0 +1,4 @@
+interface:
+  display_name: "Schedules"
+  short_description: "Create, change, rename or review a scheduled run or its standing approval, deciding first whether it should be a schedule"
+  default_prompt: "Use $schedules before creating or changing a scheduled task."
