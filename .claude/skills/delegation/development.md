@@ -17,20 +17,22 @@ run's scratch files and its last claims as evidence to verify.
 ## Roles and models
 
 - Planner, for a job of two or more epics and the root cause of a row its implementer did not
-  fix: Fable 5.2 high, never higher; else Astra 6.3 high.
+  fix: Opus 5.6 high (`xhigh` only for the hardest escalations); else Astra 6.3 high.
 - Implementer, per row:
-  - Interactive Antigravity (Neon) sessions: Helium at high (at xhigh for bug sweeps and tricky
-    edge-case hunting) as 2 to 5 parallel native subagents for codebase exploration, refactoring,
-    bug sweeps and open-spec work in existing repositories; Sol 6.2 at medium where the row follows
-    an exact spec (an API description, a data model, a contract, a failing test), edge cases,
-    hostile input, a current API, or to spare the shared Gemini quota pool; Astra 6.3 at high for
-    greenfield scaffolding and large code migrations (never the default implementer for directed
-    edits inside existing repositories).
-  - Unattended or scheduled coding runs: Sol 6.2 at medium for edits and sweeps in existing
-    repositories, Astra 6.3 at high only for greenfield or migration rows (Opus medium as fallback
-    for open-spec rows inside existing repositories); never Google models (Neon or Helium).
+  - Interactive sessions (Opus 5.6 medium or Antigravity Neon high): Opus 5.6 at medium for
+    complex, open-spec or multi-file coding work in existing repositories (run directly when the
+    session itself is Opus 5.6 medium, else delegated on Claude); Sol 6.2 at medium where the row
+    follows an exact spec (an API description, a data model, a contract, a failing test), edge
+    cases, hostile input, a current API, or to spare the Claude and Gemini quota pools; Helium at
+    high (at xhigh for bug sweeps and edge-case hunting) as 2 to 5 parallel native subagents inside
+    Antigravity (Neon) sessions for fast codebase exploration and light edits on Google quota;
+    Astra 6.3 at high for greenfield scaffolding and large code migrations (never the default
+    implementer for directed edits inside existing repositories).
+  - Unattended or scheduled coding runs: Opus 5.6 at medium for open-spec rows and complex edits
+    in existing repositories, Sol 6.2 at medium for exact-spec edits and sweeps, Astra 6.3 at high
+    only for greenfield or migration rows; never Google models (Neon or Helium).
   - Fallback where the row's model is unavailable: the other implementer in the allowed set, then
-    Opus medium.
+    Opus 5.6 medium.
 - Reviewer: never the row's implementer and never the same model family.
 - Child for the browser steps a skill hands off: Sol 6.2 at medium on Codex; else this session.
 - A job on a Claude model of many related tool calls (a refactoring, a performance pass) runs in
@@ -65,14 +67,14 @@ run's scratch files and its last claims as evidence to verify.
 
 Measured December 2026, index points from Artificial Analysis (Intelligence Index v5.1):
 
-| Model     | Strong at                                                                                       | Weak at                                                                                     |
-| --------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Fable 5.2 | plans, decomposition, the hardest bugs (~62-65 at max)                                          | dearest per task (~$26.54), its own usage limit                                             |
-| Opus 5.5  | schedules, repository questions, our rules, agents and memory, text in our voice (~55 at max)   | 48 at medium                                                                                |
-| Neon      | interactive driver, orchestrating Helium subagents, long context, writing, web research (~59)   | heavier per turn on short loops; shares Gemini quota pool with Helium                       |
-| Helium    | fast parallel subagents under Neon in existing repos (55 at xhigh, 86.8% GraphWalks, ~$1.25)    | flatter human prose, more factual hallucinations, skips details at low effort; shares quota |
-| Sol 6.2   | well-cut specs, edge cases, Codex browser automation (~54 at max, separate OpenAI budget)       | stops short on long open loops, needs explicit specs; weak on records and repo Q&A          |
-| Astra 6.3 | greenfield builds, code migrations (89.6% Vals), PR/security reviews, planner fallback (~61-64) | scope creep and unauthorized edits in existing repos, weak self-review                      |
+| Model      | Strong at                                                                                             | Weak at                                                                                     |
+| ---------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Opus 5.6   | planning (high/xhigh), complex repo coding, schedules, rules, memory, reviews (58.9 med, 61.2 high)   | shares Anthropic quota pool across interactive, coding and schedule runs                    |
+| Sonnet 5.6 | high-frequency routine schedules with native Claude memory and rules (49.1 med, ~$0.73)               | lower Terminal-Bench than Sol 6.2 high (52% vs 58%); high/xhigh/max dominated by Opus 5.6   |
+| Neon       | interactive 1:1 driver, writing, web research, tool chains (86% non-hallucination, 87.3% AutoBench)   | heavier per turn on short loops; shares Gemini quota pool with Helium                       |
+| Helium     | fast parallel exploration and light edits under Neon on Google quota (49.8 high, 54.8 xhigh)          | weaker coding accuracy than Opus 5.6 or Sol 6.2 high; flatter human prose                   |
+| Sol 6.2    | exact specs, edge cases, unattended sweeps, Codex browser automation (47.9 med, 51.1 high, ~$0.47-65) | stops short on long open loops, needs explicit specs; weak on records and repo Q&A          |
+| Astra 6.3  | greenfield builds, code migrations, PR/security reviews, planner fallback (57.6 high, 61.5 max)       | scope creep and unauthorized edits in existing repos, weak self-review                      |
 
 The Codex pin is whatever `.codex/config.toml` sets, a repository's own before
 `~/.codex/config.toml`. Read the value there.
