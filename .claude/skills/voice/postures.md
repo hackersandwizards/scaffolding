@@ -214,10 +214,10 @@ everything else the message keeps whichever posture above it is otherwise in.
 ### First answer to a stranger's inquiry
 
 Someone who asked us but does not know him gets the answer at the depth they asked for, in the
-open register of a cold mail: formats as suggestions that combine, each price they need for their
-estimate in one line, what the website states linked rather than restated, attachments only for
-what the site lacks. Rules about what we do not do, group arithmetic, terms and upsells wait for
-the conversation; the mail closes on an interest question about talking it through.
+open register of a cold mail: formats as suggestions that combine, what the website states linked
+rather than restated, attachments only for what the site lacks. Rules about what we do not do,
+group arithmetic, terms and upsells wait for the conversation; the mail closes on an interest
+question about talking it through.
 
 ### Cold ask to a peer
 

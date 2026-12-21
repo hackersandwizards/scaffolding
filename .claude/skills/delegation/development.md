@@ -10,7 +10,9 @@ rules, skills and research that needs our channels or records.
 
 A brief for an authorization or data-boundary test states the guarantee the test pins, as regression coverage of
 the code we build. A brief that asks to show, reproduce or expose a suspected disclosure gets a Codex refusal and no
-test.
+test. A review of data erasure or concurrent writes that Codex stops as a cybersecurity risk, neutral wording
+included, moves to a reviewer of another family that still meets the reviewer rule below; its brief names the stopped
+run's scratch files and its last claims as evidence to verify.
 
 ## Roles and models
 
