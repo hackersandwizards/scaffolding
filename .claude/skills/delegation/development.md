@@ -67,14 +67,14 @@ run's scratch files and its last claims as evidence to verify.
 
 Measured December 2026, index points from Artificial Analysis (Intelligence Index v5.1):
 
-| Model      | Strong at                                                                                             | Weak at                                                                                     |
-| ---------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Opus 5.6   | planning (high/xhigh), complex repo coding, schedules, rules, memory, reviews (58.9 med, 61.2 high)   | shares Anthropic quota pool across interactive, coding and schedule runs                    |
-| Sonnet 5.6 | high-frequency routine schedules with native Claude memory and rules (49.1 med, ~$0.73)               | lower Terminal-Bench than Sol 6.2 high (52% vs 58%); high/xhigh/max dominated by Opus 5.6   |
-| Neon       | interactive 1:1 driver, writing, web research, tool chains (86% non-hallucination, 87.3% AutoBench)   | heavier per turn on short loops; shares Gemini quota pool with Helium                       |
-| Helium     | fast parallel exploration and light edits under Neon on Google quota (49.8 high, 54.8 xhigh)          | weaker coding accuracy than Opus 5.6 or Sol 6.2 high; flatter human prose                   |
-| Sol 6.2    | exact specs, edge cases, unattended sweeps, Codex browser automation (47.9 med, 51.1 high, ~$0.47-65) | stops short on long open loops, needs explicit specs; weak on records and repo Q&A          |
-| Astra 6.3  | greenfield builds, code migrations, PR/security reviews, planner fallback (57.6 high, 61.5 max)       | scope creep and unauthorized edits in existing repos, weak self-review                      |
+| Model      | Strong at                                                                                               | Weak at                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Opus 5.6   | planning (high/xhigh), complex repo coding, schedules, rules, memory, reviews (58.9 med, 61.2 high)     | shares Anthropic quota pool across interactive, coding and schedule runs                  |
+| Sonnet 5.6 | high-frequency routine schedules with native Claude memory and rules (49.1 med, ~$0.73)                 | lower Terminal-Bench than Sol 6.2 high (52% vs 58%); high/xhigh/max dominated by Opus 5.6 |
+| Neon       | interactive 1:1 driver, writing, web research, tool chains (86% non-hallucination, 87.3% AutoBench)     | heavier per turn on short loops; shares Gemini quota pool with Helium                     |
+| Helium     | fast parallel exploration and light edits under Neon on Google quota (49.8 high, 54.8 xhigh)            | weaker coding accuracy than Opus 5.6 or Sol 6.2 high; flatter human prose                 |
+| Sol 6.2    | exact specs, edge cases, unattended sweeps, Codex browser automation (47.9 med, 51.1 high, ~$0.47-0.65) | stops short on long open loops, needs explicit specs; weak on records and repo Q&A        |
+| Astra 6.3  | greenfield builds, code migrations, PR/security reviews, planner fallback (57.6 high, 61.5 max)         | scope creep and unauthorized edits in existing repos, weak self-review                    |
 
 The Codex pin is whatever `.codex/config.toml` sets, a repository's own before
 `~/.codex/config.toml`. Read the value there.
@@ -85,7 +85,7 @@ The Codex pin is whatever `.codex/config.toml` sets, a repository's own before
 - In a linked worktree, `codex exec --sandbox workspace-write` commits only with `--add-dir` for
   the paths `git rev-parse --path-format=absolute --git-common-dir` and `--git-dir` print, and
   reaches a local port only with `-c sandbox_workspace_write.network_access=true`. `codex exec
-  resume` takes no `--sandbox` or `--add-dir`, so a fix round of such a run is a fresh launch.
+resume` takes no `--sandbox` or `--add-dir`, so a fix round of such a run is a fresh launch.
 - The workspace-write auto-review is `--approve-for-me`. `codex exec` with an open pipe on stdin
   waits for EOF before starting, so pass `< /dev/null` where stdin might be open.
 - `startup_timeout_sec` defaults to 10s: raise it in `.codex/config.toml` for a slow-starting
