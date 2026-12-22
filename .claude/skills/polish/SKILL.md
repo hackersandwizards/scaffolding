@@ -37,7 +37,7 @@ Once the repository is updated, run `git status` and record every file it report
 
 Review and fix committed changes only. Never edit a file in the exclusion set other than an abandoned one: polish commits what it edits, and committing one would sweep in its author's uncommitted work. Report those files as deferred, for the next run once their author has committed.
 
-A file in the exclusion set is abandoned when its last change is more than 24 hours old and no session holds it: before any delegate starts, `find ~/.claude/projects ~/.codex/sessions ~/.pi/agent/sessions -type f -mtime -1 -not -path "*${CLAUDE_CODE_SESSION_ID:-no-session}*" -exec grep -lF '<path>' {} +` prints nothing. Read each abandoned file's diff whole. Where it is coherent work whose focused checks pass, commit it alone with its paths named and push it; otherwise discard it, `git show HEAD:<path> > <path>` for a tracked file and deletion for an untracked one. The report lists each abandoned file with its verdict and the reason.
+A file in the exclusion set is abandoned when its last change is more than 24 hours old and no session holds it: before any delegate starts, `find ~/.claude/projects ~/.codex/sessions ~/.pi/agent/sessions -type f -mtime -1 -not -path "*${CLAUDE_CODE_SESSION_ID:-no-session}*" -exec grep -lE '"(file_path|path)": ?"[^"]*<path>"|File: [^ ]*<path>' {} +` prints nothing. A session naming the path elsewhere, as in the git status it starts with, does not hold it. Read each abandoned file's diff whole. Where it is coherent work whose focused checks pass, commit it alone with its paths named and push it; otherwise discard it, `git show HEAD:<path> > <path>` for a tracked file and deletion for an untracked one. The report lists each abandoned file with its verdict and the reason.
 
 Run the repo's own checks once and record the result: this baseline separates a pre-existing failure from one the sweep caused. Where the push of the starting commit ran the whole gate in its pre-push hook, that run's result is the baseline, and this phase runs no second one.
 
@@ -78,7 +78,8 @@ Run the /simplify skill on the accumulated diff yourself, as the reviewer. Its f
 Then run phase 3 again over the accumulated diff rather than the tree.
 
 Where the repository has a `mutation` script, run it over the source files in the scope
-(`bun run mutation --mutate <files>`). Give each mutant that survives in a line the scope changed a
+(`bun run mutation --mutate <files>`). A score of 0 means its test list leaves out those files' tests: add
+them to the list in the run's own worktree, uncommitted, and run it again. Give each mutant that survives in a line the scope changed a
 test through the module's interface, or name it in the summary as equivalent.
 
 One pass of each. Name any finding you dismissed, and why, in the final summary, and print the prune lists there.
