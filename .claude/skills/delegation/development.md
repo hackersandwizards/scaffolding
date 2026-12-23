@@ -33,6 +33,11 @@ run's scratch files and its last claims as evidence to verify.
     only for greenfield or migration rows; never Google models (Neon or Helium).
   - Fallback where the row's model is unavailable: the other implementer in the allowed set, then
     Opus 5.6 medium.
+- Persistent mode (Codex provider, Astra 6.3, `reasoningEffort` `persistent`): for a row that needs
+  many measured rounds, such as a large migration or "make it faster", a client's repository
+  included, and then also on existing code. It works in its own worktree. Its brief names the
+  measure and the stop (target or time limit) and forbids push, deploy, messages and writes to live
+  systems, which nothing technical stops. It cannot wait on a person.
 - Reviewer: never the row's implementer and never the same model family.
 - Child for the browser steps a skill hands off: Sol 6.2 at medium on Codex; else this session.
 - A job on a Claude model of many related tool calls (a refactoring, a performance pass) runs in
