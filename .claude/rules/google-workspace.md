@@ -7,6 +7,6 @@ Read their `SKILL.md` before the first call. A browser reads a mailbox only whil
 unavailable, and never writes a draft: Gmail's web editor saves its own model, so a DOM edit shows
 "Draft saved" and is gone after a reload.
 
-Slack is reached the same way, through the Company OS skills `slack` and `slack-api`: a message for
-a person in the h&w workspace becomes a draft in their DM or thread, never text in the reply for
-the user to paste.
+Slack is reached the same way, through the Company OS skills `slack` and `slack-api`. A Slack draft
+cannot be edited, so a message is agreed in chat first, every pending one in one block, and created
+in the DM or thread only once its text is final.
