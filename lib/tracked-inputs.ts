@@ -4,14 +4,21 @@ import { git } from "./repo.ts";
 
 export const inNodeModules = (path: string) => path.split("/").includes("node_modules");
 
-export function indexInputs(root: string, ...pathspecs: string[]): string[] {
-  return git(["ls-files", "--stage", "-z", "--", ...pathspecs], root)
-    .toString()
-    .split("\0")
-    .filter((entry) => /^100[67][0-7]{2} [0-9a-f]+ 0\t/.test(entry))
-    .map((entry) => entry.slice(entry.indexOf("\t") + 1))
-    .filter((path) => !inNodeModules(path));
+export function indexInputModes(root: string, ...pathspecs: string[]) {
+  const modes = new Map<string, number>();
+  const entries = git(["ls-files", "--stage", "-z", "--", ...pathspecs], root).toString();
+  for (const entry of entries.split("\0")) {
+    const header = /^100([67][0-7]{2}) [0-9a-f]+ 0\t/.exec(entry);
+    if (!header) continue;
+    const path = entry.slice(header[0].length);
+    if (!inNodeModules(path)) modes.set(path, Number.parseInt(header[1], 8));
+  }
+  return modes;
 }
+
+export const indexInputs = (root: string, ...pathspecs: string[]) => [
+  ...indexInputModes(root, ...pathspecs).keys(),
+];
 
 export const trackedInputs = (root: string, ...pathspecs: string[]) =>
   indexInputs(root, ...pathspecs).filter((path) => regularInput(root, path));

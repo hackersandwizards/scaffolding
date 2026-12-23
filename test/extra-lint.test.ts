@@ -280,6 +280,25 @@ describe("python target version", () => {
   });
 });
 
+test("staged Python uses the executable bit from the index", async () => {
+  using repo = testDirectory();
+  lintFixtureGit(repo.folder, ["init", "-q"]);
+  addLintFixture(repo.folder, ".ruff.toml", '[lint]\nselect = ["EXE001"]\n');
+  addLintFixture(repo.folder, "script.py", "#!/usr/bin/env python3\nprint(1)\n");
+  lintFixtureGit(repo.folder, ["update-index", "--chmod=-x", "script.py"]);
+  const ruff = await pinnedBinary(root, "ruff", ruffPin);
+
+  const nonExecutable = runLintFixtureCommand(repo.folder, ["check-python.ts", "--staged"], {
+    ruff,
+  });
+  expect(nonExecutable.code).toBe(1);
+  expect(nonExecutable.output).toContain("EXE001");
+
+  lintFixtureGit(repo.folder, ["update-index", "--chmod=+x", "script.py"]);
+  const executable = runLintFixtureCommand(repo.folder, ["check-python.ts", "--staged"], { ruff });
+  expect(executable.code, executable.output).toBe(0);
+});
+
 test("staged Python uses Ruff exclusions from the index", async () => {
   using repo = testDirectory();
   lintFixtureGit(repo.folder, ["init", "-q"]);

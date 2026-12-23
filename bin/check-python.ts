@@ -12,7 +12,7 @@ import {
 import { ruffPin } from "../lib/pinned-binary-assets.ts";
 import { pinnedBinary, pinnedBinaryScratch, scaffoldingCache } from "../lib/pinned-binary.ts";
 import { reader } from "../lib/repo.ts";
-import { indexInputs, regularInput, trackedInputs } from "../lib/tracked-inputs.ts";
+import { indexInputModes, regularInput, trackedInputs } from "../lib/tracked-inputs.ts";
 
 const staged = process.argv[2] === "--staged";
 const standaloneConfigs = [".ruff.toml", "ruff.toml"];
@@ -88,24 +88,25 @@ async function lintPython(root: string, files: string[], cwd = root) {
 }
 
 function snapshotPythonInputs(root: string, snapshot: string, files: string[]) {
-  const tracked = new Set(indexInputs(root));
+  const tracked = indexInputModes(root);
   const read = reader(root, true);
   const copy = (path: string) => {
     const content = read(path);
     const target = join(snapshot, path);
     mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, content);
+    writeFileSync(target, content, { mode: tracked.get(path) });
     return content;
   };
 
   for (const file of files) copy(file);
 
   let config = standaloneConfigs.find((path) => tracked.has(path)) ?? projectConfig;
-  while (tracked.delete(config)) {
+  while (tracked.has(config)) {
     const parsed = Bun.TOML.parse(copy(config).toString()) as {
       extend?: string;
       tool?: { ruff?: { extend?: string } };
     };
+    tracked.delete(config);
     const extend = config === projectConfig ? parsed.tool?.ruff?.extend : parsed.extend;
     if (typeof extend !== "string" || isAbsolute(extend)) break;
     config = join(dirname(config), extend);
