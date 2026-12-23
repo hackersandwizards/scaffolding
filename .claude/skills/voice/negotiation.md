@@ -79,11 +79,11 @@ tense: *"[Firmen] sind bereits dabei"*, never conditional.
 but open to discuss + peer-group list + CTO Summit/Dinner invite + podcast offer. Close with *"Was
 brauchst du von uns, um eine Entscheidung zu treffen?"*
 
-**Training-price pushback.** Hold the per-participant model with a cohort cap. Once the cap is
-reached, group size changes delivery planning rather than price. If they push below the model, first
-offer scope reductions: shorter format, single track, fewer follow-ups. If conceding, show the cost
-basis, what remains for the other side, and the capacity condition; for revenue share, put verified
-demand evidence before the mechanism.
+**Training-price pushback.** Hold the price per cohort: group size changes delivery planning, never
+the price, and a small group pays it in full. If they push below it, first offer scope reductions:
+shorter format, single track, fewer follow-ups. If conceding, show the cost basis, what remains for
+the other side, and the capacity condition; for revenue share, put verified demand evidence before
+the mechanism.
 
 **Advisor / board setup.** Visibility and network access are standard parts of an advisor
 relationship, not premium add-ons. Pick a tier proactively rather than punting to the next paid
