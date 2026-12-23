@@ -119,4 +119,5 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
 | Occasion                                                                    | Read             |
 | --------------------------------------------------------------------------- | ---------------- |
 | A development job or any code work; which model a role runs on; Codex flags | `development.md` |
+| A brief that adds or reshapes tests, or restructures code for a design rule | `test-briefs.md` |
 | A text that leaves the session for a reader; public web research            | `writing.md`     |
