@@ -15,6 +15,11 @@ handling that prevents data loss, security measures, or accessibility basics.
   conversation touched.
 - A parser answering "malformed" with the same value it gives "legitimately empty" turns a loud
   failure into a silent one. Put that gate at the parser, never at each consumer.
+- A script bounds a value it does not control, from a record, a file name or a response, by rejecting
+  it, never by passing it on sanitized, and a narrowed exponential match is not fixed. A cleanup path is
+  proven against a path outside its own root before it ships.
+- A field that changes shape changes in one commit with every record, page, script, validator and
+  fixture that reads it: migrate the records, never widen the schema to accept both shapes.
 - Repairing a record that read as absent does not re-run the jobs that skipped it, and those jobs
   left no trace of the skip. Find the window between the corruption and the repair, then check the
   repaired records against their untouched siblings.
