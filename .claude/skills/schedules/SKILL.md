@@ -58,13 +58,13 @@ work is due.
    `scripts/schedule/gate.ts` agrees with the schedule file. Check: the file holds no step the
    skill could hold.
 4. Write the standing approval as a closed list of the outward acts and their limits, never the
-   record writes, which the skill names. An act that goes out without a person's release names its
-   `blind-review`. Check: every outward act the skill performs is on the list or the skill drafts
-   it instead.
+   record writes, which the skill names. A text that goes out without a person's release names its
+   `blind-review`; a request or invitation without a text needs none. Check: every
+   outward act the skill performs is on the list or the skill drafts it instead.
 5. A run reading a time window starts at the earlier of its default and the window start the file
-   hands it: the file runs `bun scripts/schedule/last-run.ts <name>`, which reads the
-   most recent finished run's start from T3. Put `Window start: <output>` into the instruction. A file
-   that starts with `due.ts` takes the value from that line's `window=`.
+   hands it: the file runs `bun scripts/schedule/last-run.ts <name>`, which reads from T3 the
+   start of the most recent run that finished and did not report `Outcome: blocked`. Put
+   `Window start: <output>` into the instruction. A file that starts with `due.ts` takes the value from that line's `window=`.
    The skill reads that line and names no schedule of its own. Where the script exits non-zero,
    the run takes its default and says so. The run reports how far back it reached. A file whose
    work belongs to its own day or slot says in one line that it does not catch up. Catch a missed
@@ -72,14 +72,15 @@ work is due.
    a separate `claude` process. "Run now" never tests a new or moved task: it bypasses the gate,
    and the next slot runs the same work again. T3 records runs started through the task. Check: the skill the file
    runs, or else the file, names the window rule or the no-catch-up line.
-6. Every run ends its report with its outcome, done, deferred or blocked, and the reason for
+6. Every run ends its report with `Outcome: done`, `deferred` or `blocked`, and the reason for
    anything but done. Check: the task text demands that line.
 7. Harness, model, effort, permission mode and tool grants live on the trigger, never in the file.
-   Frequent sweeps and routine marketing tasks run Claude Sonnet 5.6 at medium effort. Every other
-   Company OS trigger, whose run judges, codes, handles money or pushes, runs Claude Opus 5.6 at
-   medium effort. Bench maintenance runs Sol 6.2 at medium through pi. The colleague the file hands
-   the run to runs on the trigger's model, at the effort the file's hand-over names where it names
-   one.
+   What a run has to think through picks the model, never its topic: a frequent sweep or a routine
+   run that sorts, files and writes reversible drafts or records, money included, runs Claude Sonnet
+   5.6 at medium effort; a run that weighs many sources into a judgment, a plan or a recommendation,
+   or changes code and pushes it, runs Claude Opus 5.6 at medium effort. Bench maintenance runs Sol
+   6.2 at medium through pi. The colleague the file hands the run to runs on the trigger's model, at
+   the effort the file's hand-over names where it names one.
    - **T3 task.** Create it through `schedule_task` from a thread started on the trigger's model
      and effort (`t3 thread start . - --provider <harness> --model <model> --option effort=<level>`,
      for Codex `reasoningEffort=<level>`, for pi `thinking=<level>`): the task takes both from that thread. The form in

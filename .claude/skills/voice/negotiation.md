@@ -75,15 +75,13 @@ tense: *"[Firmen] sind bereits dabei"*, never conditional.
 
 ## h&w-specific situations
 
-**Speaker outreach with fee question.** Honor is ours + travel and hotel covered + fees not default
-but open to discuss + peer-group list + CTO Summit/Dinner invite + podcast offer. Close with *"Was
-brauchst du von uns, um eine Entscheidung zu treffen?"*
+**Speaker outreach with fee question.** Honor is ours + peer-group list + CTO Summit/Dinner
+invite + podcast offer. Close with *"Was brauchst du von uns, um eine Entscheidung zu treffen?"*
 
-**Training-price pushback.** Hold the price per cohort: group size changes delivery planning, never
-the price, and a small group pays it in full. If they push below it, first offer scope reductions:
-shorter format, single track, fewer follow-ups. If conceding, show the cost basis, what remains for
-the other side, and the capacity condition; for revenue share, put verified demand evidence before
-the mechanism.
+**Training-price pushback.** Hold the list price and its minimum group. If they push below it, first
+offer scope reductions: shorter format, single track, fewer follow-ups. If conceding, show the cost
+basis, what remains for the other side, and the capacity condition; for revenue share, put verified
+demand evidence before the mechanism.
 
 **Advisor / board setup.** Visibility and network access are standard parts of an advisor
 relationship, not premium add-ons. Pick a tier proactively rather than punting to the next paid

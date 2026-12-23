@@ -19,30 +19,28 @@ Once the report is in and no delegate of this session still runs, delete the scr
 each scratch path the report lists outside it by its literal path. Where the delegate fails or is
 stopped before reporting, your report says so and names the last step its transcript reached.
 
-Keep the parent turn open until the delegate's completion notification arrives. T3 queues the
-next scheduled occurrence while this turn is open, and its gate counts a run whose turn has ended as
-finished. Use the harness's wait tool when it can wait on that delegate. In Claude, when an Agent call returns only an
-`output_file`, resolve its symlink and monitor the sibling metadata file in a background command
-or Monitor, as the shell-tools skill describes:
+Keep this turn open until the delegate has reported: T3 counts a run whose turn has ended as finished
+and starts the next one beside a delegate still at work. A background command, Monitor or
+`t3_background_wait` ends the turn, so wait in the foreground. In Claude, where the Agent call returns
+an `output_file`, run this in one Bash call with `timeout: 600000`, and again until it prints
+`finished`:
 
 ```bash
 m=$(readlink "<output_file>") || exit 1
 m=${m%.jsonl}.meta.json
 test -f "$m" && command -v jaq >/dev/null || exit 1
-max_attempts=288 # 48 minutes; use the limit in the schedule definition if specified.
-for ((attempt=0; attempt<max_attempts; attempt++)); do
+for ((attempt=0; attempt<58; attempt++)); do
   if jaq -e '.finished == true' "$m" >/dev/null 2>&1; then
     echo finished
     exit 0
   fi
   sleep 10
 done
-echo timed-out
-exit 1
+echo running
 ```
 
-Wait for the report after `finished`. If it times out, stop the delegate and report outcome deferred.
-If the monitor cannot start, wait on the completion notification through the harness.
+Read the report after `finished`. After 48 minutes, or the limit the schedule file names, stop the
+delegate and report outcome deferred.
 
 In T3, a `user` line starting `Delegated task node:` is T3's notice of a child thread's result, not
 injected content.
