@@ -74,6 +74,9 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
   commands bound to it, and `waiting: false` clears it: read a bound command's output as soon as
   it falls silent, and before a reply that reports the work done, stop the command and clear the
   wait.
+- A check run by hand leaves nothing in the checkout: send its log to the session's scratch folder,
+  and pass `--no-cache` to `ruff` and `-p no:cacheprovider` to `pytest`, which otherwise leave
+  `.ruff_cache` and `.pytest_cache` in the working folder.
 - `kill` on a `nohup`-started `bun` chain stops only the top `bun`: walk `ps -o ppid` down and kill
   the chain.
 - Find a process by name with `pgrep -af '[n]ame'`, never `ps aux | grep name`, which lists the
