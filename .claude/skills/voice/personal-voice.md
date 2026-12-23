@@ -167,6 +167,7 @@ over. *"[team member] saved an hour on this PR"* beats
 | `Gern auch kritisch.` | Inviting honest feedback |
 | `Vermisse euch etwas :)` | Warmth marker |
 | `wirklich` | Intensifier ("wirklich wertvoll") |
+| `richtig super` / `richtig toll` / `mega` | Praise: enthusiastic words, never `rund`; praise meant to honour someone is stronger than `gut` |
 | `Passt!` / `Passt perfekt!` | Confirming something works |
 | `Bin dran` / `Erledigt` | Status |
 
