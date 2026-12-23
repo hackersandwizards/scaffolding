@@ -84,8 +84,9 @@ The Codex pin is whatever `.codex/config.toml` sets, a repository's own before
   into the repository's pin.
 - In a linked worktree, `codex exec --sandbox workspace-write` commits only with `--add-dir` for
   the paths `git rev-parse --path-format=absolute --git-common-dir` and `--git-dir` print, and
-  reaches a local port only with `-c sandbox_workspace_write.network_access=true`. `codex exec
-resume` takes no `--sandbox` or `--add-dir`, so a fix round of such a run is a fresh launch.
+  reaches a local port only with `-c sandbox_workspace_write.network_access=true`.
+  `codex exec resume` takes no `--sandbox` or `--add-dir`, so a fix round of such a run is a
+  fresh launch.
 - The workspace-write auto-review is `--approve-for-me`. `codex exec` with an open pipe on stdin
   waits for EOF before starting, so pass `< /dev/null` where stdin might be open.
 - `startup_timeout_sec` defaults to 10s: raise it in `.codex/config.toml` for a slow-starting

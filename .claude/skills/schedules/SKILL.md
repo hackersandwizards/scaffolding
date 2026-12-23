@@ -75,14 +75,11 @@ work is due.
 6. Every run ends its report with its outcome, done, deferred or blocked, and the reason for
    anything but done. Check: the task text demands that line.
 7. Harness, model, effort, permission mode and tool grants live on the trigger, never in the file.
-   The four frequent Ray sweeps (`mail-sweep-hourly`, `calendar-invites-hourly`,
-   `fathom-sync-hourly`, `congratulate-daily`) and the four routine marketing tasks
-   (`linkedin-connect-weekly`, `linkedin-posts-weekly`, `linkedin-analytics-monthly`,
-   `customer-update-monthly`) run Claude Sonnet 5.6 at medium effort; the other six Company OS
-   triggers (`polish-daily`, `retro-weekly`, `website-content-weekly`, `sales-follow-up-weekly`,
-   `pre-read-weekly`, `forecast-monthly`) run Claude Opus 5.6 at medium effort; the two bench
-   maintenance tasks run Sol 6.2 at medium through pi. The colleague the file hands the run to runs
-   on the trigger's model, at the effort the file's hand-over names where it names one.
+   Frequent sweeps and routine marketing tasks run Claude Sonnet 5.6 at medium effort. Every other
+   Company OS trigger, whose run judges, codes, handles money or pushes, runs Claude Opus 5.6 at
+   medium effort. Bench maintenance runs Sol 6.2 at medium through pi. The colleague the file hands
+   the run to runs on the trigger's model, at the effort the file's hand-over names where it names
+   one.
    - **T3 task.** Create it through `schedule_task` from a thread started on the trigger's model
      and effort (`t3 thread start . - --provider <harness> --model <model> --option effort=<level>`,
      for Codex `reasoningEffort=<level>`, for pi `thinking=<level>`): the task takes both from that thread. The form in
@@ -90,8 +87,9 @@ work is due.
      Change an existing task's model and effort in two places: update its row's
      `model_selection_json` in `~/.t3/userdata/statev2.sqlite` and save once through
      `schedule_task` with `enabled: true` (so the scheduler reloads the task row), **and** update
-     the task's bound thread with `t3 thread configure --provider <harness> --model <model>
-     --option effort=<level> <boundThreadId>` (for Codex `reasoningEffort=<level>`, for pi
+     the task's bound thread with
+     `t3 thread configure --provider <harness> --model <model> --option effort=<level> <boundThreadId>`
+     (for Codex `reasoningEffort=<level>`, for pi
      `thinking=<level>`). For a bound `fresh_session` task T3 dispatches via `sendToThread` without
      passing `modelSelection`, so runs follow the bound thread's own `modelSelection` rather than
      the task row alone.

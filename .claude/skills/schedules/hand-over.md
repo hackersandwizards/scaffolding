@@ -20,9 +20,8 @@ each scratch path the report lists outside it by its literal path. Where the del
 stopped before reporting, your report says so and names the last step its transcript reached.
 
 Keep the parent turn open until the delegate's completion notification arrives. T3 queues the
-next scheduled occurrence while this turn is open. If the parent ends early, its delegate can no
-longer start a child thread (`Parent run ... is not active`). Use the harness's
-wait tool when it can wait on that delegate. In Claude, when an Agent call returns only an
+next scheduled occurrence while this turn is open, and its gate counts a run whose turn has ended as
+finished. Use the harness's wait tool when it can wait on that delegate. In Claude, when an Agent call returns only an
 `output_file`, resolve its symlink and monitor the sibling metadata file in a background command
 or Monitor, as the shell-tools skill describes:
 
