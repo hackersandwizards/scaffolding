@@ -69,7 +69,7 @@ sync carries it.
 
 Call the prompt audit yourself, never through a reviewer's prompt: `Skill` with `skill: "claude-api"` and `args: "prompt-audit <path> <path> ..."`, naming the instruction artifacts in this run's scope. Without paths it audits the whole working directory. Its high and medium findings join this phase's fix list. A conflict it leaves as a flag goes into the final report as a decision for the user.
 
-Review agent memory the same way, plus index lines without a file, files without an index line, and the pairs `bun ${CLAUDE_SKILL_DIR}/memory-twins.ts` lists as duplicate or conflict. Move an instruction into the artifact that owns it. Edit only your own memory. Brief every other owner's agent with its prune list (file, lines, new home) through the Agent tool, one delegate per owner: a list only printed in the summary reaches nobody on an unattended run.
+Review agent memory the same way, plus index lines without a file, files without an index line, and the pairs `bun ${CLAUDE_SKILL_DIR}/memory-twins.ts` lists as duplicate or conflict. Memory keeps working habits. An instruction, or a fact a case needs (a customer, a person, a process), goes to where a run on that case reads it, since a skill also runs in sessions that never see that memory. Curate every agent's memory yourself, fact by fact: delete what is stale, false or stated elsewhere, else edit an existing line of the owner, else add it to the record or a topic file the skill links, never to a `SKILL.md` body or an always-on rule. Before the original is deleted, one delegate lays it beside its new home and names what was lost or changed.
 
 ## 4. Gates
 

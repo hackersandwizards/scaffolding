@@ -190,6 +190,9 @@ finding against its own line, to correct or revert.
   the behaviour, never a new hook or validator.
 - **Bidirectional, without a quota.** Ground for deleting: a line the run departed from while
   being right is evidence against the line, not against the run.
+- A lesson about a case (a customer, a person, a process) goes into the topic file of the skill that
+  works such a case, an existing line edited before one is added, never into memory: the skill also
+  runs in sessions that never see that memory.
 - Never create, delete or disable a routine: propose it.
 - Before a hub edit, read `git -C ~/.claude status`: commit only what this run authored, leave
   another session's work alone and report it.
