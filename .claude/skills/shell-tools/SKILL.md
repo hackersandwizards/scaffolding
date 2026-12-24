@@ -59,18 +59,18 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
 - A job of many calls that may run past the tool timeout is a script that resumes: each item
   writes to a temporary sibling (`$out.tmp`) and moves it to `$out` only once the call succeeded and
   its result checks out, so a rerun skips only published results (`[ -s "$out" ] && continue`) and
-  counts them as done. It ends on one log line naming this run, its exit status and totals
-  (`echo "run=$run exit=$rc requested=$n done=$m failed=$k" >>"$log"`). Start it detached with
-  `nohup <script> >/dev/null 2>&1 & echo $!`, wait on that PID in the same turn as below, and read
-  the result from this run's line: a missing line is no success.
-- Wait on a background job by its PID (`until ! kill -0 <pid>; do sleep 5; done`) or a sentinel
-  file, never `until ! pgrep -f <pattern>`: the loop's own shell command line contains the
+  counts them as done. It prints its totals last (`requested=$n done=$m failed=$k`) and exits
+  non-zero where an item failed. Run it in the foreground under a timeout that covers it, or as the
+  harness's background command, and read the exit status and totals from what the harness kept: no
+  totals is no success.
+- Wait on a background job by its PID (`until ! kill -0 <pid>; do sleep 5; done`), never
+  `until ! pgrep -f <pattern>`: the loop's own shell command line contains the
   pattern, so pgrep always matches it and the wait never ends. Where the wait runs depends on the
   harness. Claude Code's foreground Bash tool caps a call at 600 s (measured on the workstation on
   19.12.2026): a longer wait goes into `Monitor` or a background command. pi's bash takes a
   `timeout` parameter: wait in one foreground call whose timeout covers the job (its upper limit
-  is not measured). A harness with neither repeats bounded foreground waits on the same PID or
-  sentinel within the turn. In T3, `t3_background_wait` keeps the thread showing Working for the
+  is not measured). A harness with neither repeats bounded foreground waits on the same PID
+  within the turn. In T3, `t3_background_wait` keeps the thread showing Working for the
   commands bound to it, and `waiting: false` clears it: read a bound command's output as soon as
   it falls silent, and before a reply that reports the work done, stop the command and clear the
   wait.
@@ -84,13 +84,14 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
   before acting on it, and never stop another session's process on a name alone. An exact name is
   `pgrep -x <name>`; a process's working directory is `lsof -a -d cwd -p <pid>`.
 - In a T3 child run, `nohup` dies when the turn ends. Prefer the foreground. For a job that must
-  outlive the turn, set its working directory and tool paths explicitly, and record its output
-  and exit status in a log. Submission alone tells you nothing about the result.
+  outlive the turn, set its working directory and tool paths explicitly, and read its output and
+  exit status from the system that runs it. Submission alone tells you nothing about the result.
   - Linux: `run_in_background` is not proven to survive turn end either. Prefer foreground; if
     the job must outlive the turn and systemd is available, use
     `systemd-run --user --collect --unit=<unique-name> --working-directory="$PWD" /absolute/path/to/job`.
-    The user manager must stay up for the duration.
-  - macOS: `run_in_background` dies too. Use `launchctl submit` and end the job with
+    The user manager must stay up for the duration; `journalctl --user -u <unique-name>` holds the
+    output and result.
+  - macOS: `run_in_background` dies too. Use `launchctl submit -o <scratch file> -e <scratch file>` and end the job with
     `launchctl remove <label>` or launchd restarts it. Its PATH omits the mise shims.
   - For a server the person uses during an attended session, run it in the background and stop
     it by PID when they are done.

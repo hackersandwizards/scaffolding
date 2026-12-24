@@ -57,11 +57,11 @@ behind, with the failing check or advisory ID.
    pushes. Where the gate is red it holds each raised package that reds it at its
    installed version, commits the rest, and names each held package with its red line in the row;
    the next run tries it again. It resets a checkout red with every package held to `HEAD`; an
-   `advisory` row committed its raise, but a high advisory is still open. Both leave the log in `node_modules/.cache/scaffolding/raise-all.log`.
+   `advisory` row committed its raise, but a high advisory is still open. Both print the end of their output under `<repo> output:`.
 2. Release each package the table marks `release due`, as its `CLAUDE.md` says, where the run's
    approval covers a release.
 3. Per red or advisory row, one thread for the implementer started through `delegation`, which runs steps 1
-   to 4 above in that repository, the log as its starting point. A blocked row names its own reason
+   to 4 above in that repository, that output as its starting point. A blocked row names its own reason
    and waits for the next run.
 4. Run `bun --no-install outside-pins.ts` in this skill's folder. It prints one row per outside
    pin no package manager raises (`packageManager`, toolchain files, CI actions, images and inline
@@ -86,12 +86,12 @@ one pass:
    (`--root <dir>` names another) whose `origin` is ours and that pins one of our
    packages, and per consumer merges `origin/<default branch>`, installs, raises every pin to the
    newest tag, runs one gate as deep as the raise reaches, commits and pushes. It resets a red
-   consumer to `HEAD` and leaves its log in `node_modules/.cache/scaffolding/raise-all.log` there.
+   consumer to `HEAD` and prints the end of its output under `<repo> output:`.
    It ends on a table: green, red, blocked or current, and `release due` on a raised package other
    consumers pin.
 2. Release each package the table marks `release due`, as its `CLAUDE.md` says, where the run's
    approval covers a release, then run `raise-all` again.
-3. Per red consumer, one thread for the implementer started through `delegation`: read its log, raise the
+3. Per red consumer, one thread for the implementer started through `delegation`: give it that output, raise the
    pins again with `bun run raise-pins --commit`, fix what broke until its gate is green, commit
    and push. A run whose approval excludes fixes stops at the red row. A blocked consumer stays
    blocked: it names its own reason (another branch, an uncommitted `package.json` or `bun.lock`, a
