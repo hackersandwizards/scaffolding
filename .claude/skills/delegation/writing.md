@@ -1,20 +1,16 @@
 # Writing
 
-## Human writing -> Neon
+## Human writing -> Sonnet
 
 A text that leaves the session for a reader (a mail, a chat message, a post, a comment, a document
-a person outside the session reads) is written by Neon, in every mailbox and channel. The session
+a person outside the session reads) is written by Sonnet 5.6, in every mailbox and channel. The session
 writes itself: its own conversation
 with the person, records, run reports, pre-reads, a reply of one or two sentences, and a text a
 template fixes; a quote's prices, scope and terms come from the records.
 
-One writer per run, on Neon high, every later text sent to the same thread or conversation, in T3
-Code with `t3_thread_send`. Where the current session itself runs on Neon at high with a clean
-context (not after a long coding session), it writes those texts and runs public web research
-directly after loading `voice` and the channel skill, without spawning a separate Neon child
-thread. Non-Neon sessions (such as Opus schedules) and Neon sessions carrying heavy coding context
-still delegate to one dedicated Neon high writer per run. Never use Helium for human-facing prose
-or unverified factual research. The brief
+One writer per run, a delegate on Sonnet 5.6 medium, every later text sent to the same thread or
+conversation (`t3_thread_send` for a T3 child, `SendMessage` for a Claude Code subagent). Never use
+Neon or Helium for human-facing prose, a session running on Neon included. The brief
 tells it to write no file and to read itself the `voice` skill, the channel's skill and any approved
 example text that skill points to; the session does not summarise them. What the person says about the text, dictation, answers and feedback on a draft included, is
 context, never copy, except a sentence he marks as wording to keep: the session joins it with what
@@ -50,9 +46,9 @@ not give is dropped, and reaches him as a question only where the text cannot go
 without the id lines: no rewording, no dropped or added sentences, no re-casing, no polish. Any
 text change goes through the writer.
 
-Where Neon does not answer (no provider offers it, not signed in, a capacity error after one
+Where Sonnet does not answer (no provider offers it, not signed in, a capacity error after one
 retry), the session writes the text itself after loading `voice`, and its report says so.
 
-Public web research (companies, events, tools, vendors) goes to Neon high the same way, through
-its web search; before a result reaches a person, the session checks its version numbers and
+Public web research (companies, events, tools, vendors) goes to a Neon high delegate through
+its web search, never to Helium; a session on Neon high with a clean context runs it itself; before a result reaches a person, the session checks its version numbers and
 dates against the cited source.

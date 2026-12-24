@@ -37,7 +37,7 @@ A brief for a code row, where the case applies:
 - Planner, for a job of two or more epics and the root cause of a row its implementer did not
   fix: Opus 5.6 high (`xhigh` only for the hardest escalations); else Astra 6.3 high.
 - Implementer, per row:
-  - Interactive sessions (Opus 5.6 medium or Antigravity Neon high): Opus 5.6 at medium for
+  - Interactive sessions (Opus 5.6 medium by default): Opus 5.6 at medium for
     complex, open-spec or multi-file coding work in existing repositories (run directly when the
     session itself is Opus 5.6 medium, else delegated on Claude); Sol 6.2 at medium where the row
     follows an exact spec (an API description, a data model, a contract, a failing test), edge
@@ -93,8 +93,8 @@ Measured December 2026, index points from Artificial Analysis (Intelligence Inde
 | Model      | Strong at                                                                                               | Weak at                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Opus 5.6   | planning (high/xhigh), complex repo coding, schedules, rules, memory, reviews (58.9 med, 61.2 high)     | shares Anthropic quota pool across interactive, coding and schedule runs                  |
-| Sonnet 5.6 | high-frequency routine schedules with native Claude memory and rules (49.1 med, ~$0.73)                 | lower Terminal-Bench than Sol 6.2 high (52% vs 58%); high/xhigh/max dominated by Opus 5.6 |
-| Neon       | interactive 1:1 driver, writing, web research, tool chains (86% non-hallucination, 87.3% AutoBench)     | heavier per turn on short loops; shares Gemini quota pool with Helium                     |
+| Sonnet 5.6 | outbound texts (AA-PersonalityBench at max effort, natural sounding: 1542 Elo, Opus 5.6 1325, Neon 933) | 49.1 at medium: below Opus 5.6 medium in automation (74% vs 82%) and knowledge work |
+| Neon | web research (86% non-hallucination), tool chains (87.3% AutoBench) | filler-heavy prose; heavier per turn on short loops; shares Gemini quota pool with Helium |
 | Helium     | fast parallel exploration and light edits under Neon on Google quota (49.8 high, 54.8 xhigh)            | weaker coding accuracy than Opus 5.6 or Sol 6.2 high; flatter human prose                 |
 | Sol 6.2    | exact specs, edge cases, unattended sweeps, Codex browser automation (47.9 med, 51.1 high, ~$0.47-0.65) | stops short on long open loops, needs explicit specs; weak on records and repo Q&A        |
 | Astra 6.3  | greenfield builds, code migrations, PR/security reviews, planner fallback (57.6 high, 61.5 max)         | scope creep and unauthorized edits in existing repos, weak self-review                    |

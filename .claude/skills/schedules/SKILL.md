@@ -75,11 +75,8 @@ work is due.
 6. Every run ends its report with `Outcome: done`, `deferred` or `blocked`, and the reason for
    anything but done. Check: the task text demands that line.
 7. Harness, model, effort, permission mode and tool grants live on the trigger, never in the file.
-   What a run has to think through picks the model, never its topic: a frequent sweep or a routine
-   run that sorts, files and writes reversible drafts or records, money included, runs Claude Sonnet
-   5.6 at medium effort; a run that weighs many sources into a judgment, a plan or a recommendation,
-   or changes code and pushes it, runs Claude Opus 5.6 at medium effort. Bench maintenance runs Sol
-   6.2 at medium through pi. The colleague the file hands the run to runs on the trigger's model, at
+   Every run is Claude Opus 5.6 at medium effort, except Bench maintenance, which runs Sol 6.2 at
+   medium through pi. The colleague the file hands the run to runs on the trigger's model, at
    the effort the file's hand-over names where it names one.
    - **T3 task.** Create it through `schedule_task` from a thread started on the trigger's model
      and effort (`t3 thread start . - --provider <harness> --model <model> --option effort=<level>`,

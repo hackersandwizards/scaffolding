@@ -145,7 +145,6 @@ edge-case and bug hunting, never for security or repo-rule compliance); code Neo
 (same Google family), and code a Claude model wrote, goes to Sol 6.2 at high for a small review
 and to Astra 6.3 at high (or Opus 5.6 at high for Google-written code) for a medium or large review and
 for security; a change against this repository's rules goes to Opus 5.6 (or Astra 6.3 at high where
-Claude authored the change) and a text Neon wrote goes to Opus 5.6; a long document Claude wrote goes
-to Neon. Neon reviews nothing else, and neither Neon nor Helium reviews security. Unattended coding
+Claude authored the change); a text or a long document Claude wrote goes to Neon. Neon reviews nothing else, and neither Neon nor Helium reviews security. Unattended coding
 runs never use Neon or Helium as reviewers. Where only the author's family is left, a fresh session
 of it reviews and the report says so.
