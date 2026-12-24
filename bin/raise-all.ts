@@ -1,8 +1,7 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, statSync, writeSync } from "node:fs";
-import { open } from "node:fs/promises";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { changedSpecs, frozenInstall, managerOf } from "../lib/external-raise.ts";
@@ -50,16 +49,24 @@ const local = new Set(
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !local.has(key)));
 
 type Run = { status: number; out: string };
-const run = (cwd: string, [command, ...args]: string[], log?: number): Promise<Run> =>
+const run = (
+  cwd: string,
+  [command, ...args]: string[],
+  print?: (line: string) => void,
+): Promise<Run> =>
   new Promise((done) => {
     const child = spawn(command ?? "", args, {
       cwd,
       env,
-      stdio: ["ignore", log ?? "pipe", log ?? "pipe"],
+      stdio: ["ignore", "pipe", "pipe"],
     });
     let out = "";
-    child.stdout?.on("data", (chunk) => (out += chunk));
-    child.stderr?.on("data", (chunk) => (out += chunk));
+    const take = (chunk: Buffer) => {
+      out += chunk;
+      print?.(String(chunk));
+    };
+    child.stdout?.on("data", take);
+    child.stderr?.on("data", take);
     child.on("error", (error) => done({ status: 1, out: String(error) }));
     child.on("close", (status) => done({ status: status ?? 1, out }));
   });
@@ -116,6 +123,8 @@ const newest = new Map(
 const skeleton = skeletonPaths(home);
 const pinnedByOthers = new Set([...pinsOf.values()].flatMap((pins) => [...pins.keys()]));
 
+// Lines of a failed consumer's output, enough for a gate's last red step and what it names.
+const TAIL = 80;
 const RAISE_KEY = "Scaffolding-Raise-All";
 const RAISE_TRAILER = `${RAISE_KEY}: yes`;
 
@@ -188,11 +197,15 @@ async function prepare(dir: string) {
 }
 
 /** Installs the committed lockfile, then raises and gates under raise-pins. */
-async function raiseIn(dir: string, main: string, log: number): Promise<RaiseResult> {
+async function raiseIn(
+  dir: string,
+  main: string,
+  print: (line: string) => void,
+): Promise<RaiseResult> {
   const manager = managerOf(dir);
   if (!manager) return { red: "no bun.lock or package-lock.json" };
   const install = frozenInstall(manager);
-  if ((await run(dir, install, log)).status)
+  if ((await run(dir, install, print)).status)
     return { red: `${install.join(" ")} failed before the raise` };
   const raisePins = [
     "env",
@@ -205,7 +218,7 @@ async function raiseIn(dir: string, main: string, log: number): Promise<RaiseRes
   const raised = await run(
     dir,
     [...raisePins, ...mode, "--commit", "--reset", "--trailer", RAISE_TRAILER],
-    log,
+    print,
   );
   // 3: committed, with a high advisory left for an agent.
   if (raised.status && raised.status !== 3) return { red: "reset to HEAD" };
@@ -225,18 +238,22 @@ async function raise(dir: string, plan: RaisePlan): Promise<Row> {
   if ("blocked" in plan) return row("blocked", plan.blocked);
   const { main, base, pending, tags, depth } = plan;
   if (!tags.length && !pending.length) return row("current", "");
-  const logDir = join(dir, "node_modules/.cache/scaffolding");
-  mkdirSync(logDir, { recursive: true });
-  const logPath = join(logDir, "raise-all.log");
-  const log = await open(logPath, "w+");
-  const at = { dir, print: (line: string) => writeSync(log.fd, line) };
+  let output = "";
+  const at = { dir, print: (line: string) => void (output += line) };
+  // A row that needs a person brings the end of its output with it.
+  const failed = (verdict: Row["verdict"], note: string, depth?: GateDepth) => {
+    announce(
+      `${relative(root, dir)} output:\n${output.trimEnd().split("\n").slice(-TAIL).join("\n")}`,
+    );
+    return row(verdict, note, depth);
+  };
   try {
     if (pending.length) {
       await pushOwn(at, pending);
       return row("green", "pushed pending raise", depth);
     }
     const result = await withDetached(at, base, async (isolated) => ({
-      raised: await raiseIn(isolated, main, log.fd),
+      raised: await raiseIn(isolated, main, at.print),
       commit: gitOut(isolated, ["rev-parse", "HEAD"]),
     }));
     const pushed = result.commit !== base;
@@ -244,18 +261,13 @@ async function raise(dir: string, plan: RaisePlan): Promise<Row> {
     const summary = summarizeRaise({
       result: result.raised,
       pushed,
-      logPath,
+      log: output,
       publishedNote: () => publishedRaise(dir, plan),
     });
-    return row(summary.verdict, summary.note, summary.showDepth ? depth : undefined);
+    const done = ["green", "current"].includes(summary.verdict) ? row : failed;
+    return done(summary.verdict, summary.note, summary.showDepth ? depth : undefined);
   } catch (error) {
-    return row(
-      "blocked",
-      `${error instanceof Error ? error.message : String(error)}; log ${logPath}`,
-      depth,
-    );
-  } finally {
-    await log.close();
+    return failed("blocked", error instanceof Error ? error.message : String(error), depth);
   }
 }
 

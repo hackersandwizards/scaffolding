@@ -364,11 +364,6 @@ running and keeps them and the repository's own steps from starting: each prints
 `(stopped: <steps>)`. The other quick shared checks run to their end, so a red run names all of
 their findings at once.
 
-Each run appends one JSON line to `node_modules/.cache/scaffolding/gate-times.jsonl`: `at`,
-`repo`, `mode` (`full`, `changed` or `no-browser`), `hook` (run from a Git hook), `load` at the
-start, `cores`, `verdict`, `seconds`, `steps` (each step's seconds and exit code), `passedOnTree`
-(the steps the record of green steps skipped) and `stopped`.
-
 Where the one-minute load average is above the core count, the gate says so in its first line: the
 quick shared checks still run side by side, then `test` and `catalog` one after another, and each
 group of the repository's own steps at most cores × cores ÷ load at a time, at least 2. `SCAFFOLDING_LOAD=<n>` replaces the measured load. Load per core also stretches

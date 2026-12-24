@@ -304,7 +304,7 @@ esac
     );
 
     test(
-      "raise-all --external preserves the log when npm ci removes node_modules",
+      "raise-all --external prints a red checkout's output, though npm ci removed node_modules",
       () => {
         const { root, dir } = oneCheckout("npm");
         const npm = join(stubs, "npm");
@@ -328,16 +328,13 @@ esac
         );
         const env = { ...identity, PATH: `${stubs}:${process.env.PATH}` };
         const out = run(root, [bin("raise-all"), "--external", "--root", root], env);
-        const logPath = join(dir, "node_modules/.cache/scaffolding/raise-all.log");
         expect(out.code, out.out).toBe(1);
-        const red = out.out.split("\n").find((line) => line.startsWith("[raise-all] area/plain:"));
-        expect(red).toMatch(/red \(changed\) in \d+ s, reset to HEAD; log /);
-        expect(red).toContain(logPath);
-        expect(existsSync(logPath), red).toBe(true);
-        const log = readFileSync(logPath, "utf8");
-        expect(log).toMatch(
-          /npm ci: before deletion[\s\S]*npm test: failed[\s\S]*npm ci: before deletion[\s\S]*\[raise-pins\] reset to HEAD/,
+        const red = out.out.split("\n").find((line) => /\[raise-all\] area\/plain: red/.test(line));
+        expect(red).toMatch(/red \(changed\) in \d+ s, reset to HEAD$/);
+        expect(out.out).toMatch(
+          /area\/plain output:[\s\S]*npm ci: before deletion[\s\S]*npm test: failed[\s\S]*\[raise-pins\] reset to HEAD/,
         );
+        expect(existsSync(join(dir, "node_modules/.cache/scaffolding/raise-all.log"))).toBe(false);
       },
       limit(60_000),
     );
@@ -1008,7 +1005,7 @@ describe("check-names", () => {
     const dir = namesFixture(
       {
         [path]: skeleton,
-        "a.ts": "export function parseHolder(raw: string) { return raw; }\n",
+        "a.ts": "export function running(pid: number) { return pid; }\n",
       },
       oxlintTemplate.ignorePatterns.filter((pattern) => pattern !== "/.githooks/**"),
     );
@@ -1017,7 +1014,7 @@ describe("check-names", () => {
     const result = run(dir, [bin("check-names")]);
     expect(result.code, result.out).toBe(1);
     expect(lines(result.out, "names")).toEqual([
-      "[names] .githooks/check-lock-record.ts: function `parseHolder` is also declared in a.ts",
+      "[names] .githooks/check-lock-record.ts: function `running` is also declared in a.ts",
     ]);
     expectGuide(result.out, "duplicate-function-name");
   });

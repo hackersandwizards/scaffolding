@@ -1,5 +1,5 @@
 import templateMcp from "../template/.mcp.json";
-import { afterAll, describe, test, expect, beforeAll, beforeEach, afterEach } from "vitest";
+import { afterAll, describe, test, expect, beforeAll, afterEach } from "vitest";
 import { join } from "node:path";
 import {
   writeFileSync,
@@ -9,11 +9,10 @@ import {
   realpathSync,
   mkdirSync,
   rmSync,
-  readdirSync,
 } from "node:fs";
 import { spawnSync, spawn } from "node:child_process";
 import { limit } from "@hackersandwizards/scaffolding/test-timeout";
-import { until, fileReady } from "./wait.ts";
+import { lockHeld, untilHeld, until, fileReady } from "./wait.ts";
 import { tmpdir } from "node:os";
 import {
   made,
@@ -40,9 +39,10 @@ describe("skeleton install hooks", () => {
       `#!/bin/sh
 case "$*" in
   "install --frozen-lockfile")
-    [ -e node_modules/.check.lock ] && held=" locked" || held=
+    [ -n "$SCAFFOLDING_LOCKED" ] && held=" locked" || held=
     echo "$CHECK_LOCK_RUN_S" > "${fake}/bound"
     echo "start$held" >> "$BUN_LOG"
+    mkdir -p node_modules
     sleep "\${BUN_SLEEP:-0}"
     echo end >> "$BUN_LOG"
     exit "\${BUN_EXIT:-0}";;
@@ -66,6 +66,7 @@ exec "${process.execPath}" "$@"
     BUN_LOG: log.log,
     ...more,
   });
+  const lockOf = (dir: string) => join(realpathSync(dir), "node_modules/.check.lock");
   const read = (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : "");
   // The MCP server's start in dir, from the skeleton's .mcp.json, its project folder as the last argument.
   const mcp = templateMcp.mcpServers["chrome-devtools"];
@@ -109,7 +110,7 @@ exec "${process.execPath}" "$@"
       argumentsOf: ([, current]: string[]) => [current, current, "1"],
       log: "",
     },
-  ] as const)("install under the lock after a $change", ({ hook, argumentsOf, log }) => {
+  ] as const)("install under the lock after a $change", async ({ hook, argumentsOf, log }) => {
     const dir = consumer();
     const args = lockChange(dir);
     sh(dir, ["update-ref", "ORIG_HEAD", args[0]]);
@@ -121,30 +122,25 @@ exec "${process.execPath}" "$@"
     });
     expect(read(bun.log)).toBe(log);
     expect(`${result.stdout}${result.stderr}`).toBe("");
-    expect(existsSync(join(dir, "node_modules/.check.lock"))).toBe(false);
+    expect(await lockHeld(lockOf(dir))).toBe(false);
   });
 
   describe("an install under a held gate lock", () => {
     let dir: string;
-    let lock: string;
+    let holder: ReturnType<typeof spawn>;
     const inherited: Record<string, string> = {};
-    beforeAll(() => {
+    beforeAll(async () => {
       dir = consumer();
-      lock = join(realpathSync(dir), "node_modules/.check.lock");
-      inherited.SCAFFOLDING_LOCKED = lock;
-    });
-    beforeEach(() => {
       mkdirSync(join(dir, "node_modules"), { recursive: true });
-      writeFileSync(
-        lock,
-        JSON.stringify({
-          pid: process.pid,
-          startedAt: Date.now(),
-          command: ["bun", "x.ts", "check"],
-        }),
-      );
+      inherited.SCAFFOLDING_LOCKED = lockOf(dir);
+      // A gate holding the lock: the skeleton's own check-lock around a command that waits.
+      holder = spawn(join(dir, ".githooks/check-lock.ts"), ["sleep", "60"], {
+        cwd: dir,
+        stdio: "ignore",
+      });
+      await untilHeld(lockOf(dir));
     });
-    afterEach(() => rmSync(lock, { force: true }));
+    afterAll(() => void holder.kill());
     const invocations: [string, Record<string, string>][] = [
       ["ordinary invocation", {}],
       ["an invocation inheriting the gate lock", inherited],
@@ -158,7 +154,7 @@ exec "${process.execPath}" "$@"
       });
       expect(read(bun.log)).toBe("");
       expect({ code: install.status, stdout: install.stdout }).toEqual({ code: 1, stdout: "" });
-      expect(install.stderr).toContain(`pid ${process.pid} still holds`);
+      expect(install.stderr).toMatch(/pid \d+ still holds/);
       expect(install.stderr).toContain(
         "[install] bun install --frozen-lockfile did not run or failed",
       );
@@ -186,7 +182,7 @@ exec "${process.execPath}" "$@"
   // Offline, a new worktree's install waited on the network with no end, and `worktree add` with it.
   test(
     "a new worktree's install past CHECK_LOCK_RUN_S is stopped, its lock released, and the checkout goes on",
-    () => {
+    async () => {
       const dir = consumer();
       const bun = fakeBun();
       const checkout = spawnSync(
@@ -201,7 +197,7 @@ exec "${process.execPath}" "$@"
       );
       expect(checkout.status).toBe(0);
       expect(checkout.stderr).toContain(`run it in ${realpathSync(dir)} before your gate`);
-      expect(existsSync(join(dir, "node_modules/.check.lock"))).toBe(false);
+      expect(await lockHeld(lockOf(dir))).toBe(false);
       expect(read(bun.log)).toBe("start locked\n");
     },
     limit(20_000),
@@ -284,32 +280,6 @@ exec "${process.execPath}" "$@"
     expect(read(bun.log)).toBe(twice);
   });
 
-  // check-lock's lock, staging and claim files; its queue folder stays.
-  const leftovers = (dir: string) =>
-    readdirSync(join(dir, "node_modules")).filter((name) => name !== ".check.lock.queue");
-  // A first install whose bun outlived its shell, as check-lock writes it.
-  const orphan = (dir: string, group?: number) => {
-    mkdirSync(join(dir, "node_modules"), { recursive: true });
-    writeFileSync(
-      join(dir, "node_modules/.check.lock"),
-      JSON.stringify({
-        pid: spawnSync("true").pid,
-        startedAt: 1,
-        command: ["bun", "install", "--frozen-lockfile"],
-        group,
-      }),
-    );
-  };
-
-  test("a dead first install's lock is taken over once, and two waiters still install one at a time", async () => {
-    const dir = consumer();
-    orphan(dir);
-    const bun = fakeBun();
-    await both(dir, bun);
-    expect(read(bun.log)).toBe(twice);
-    expect(leftovers(dir)).toEqual([]);
-  });
-
   test.each(["SIGKILL", "SIGTERM"] as const)(
     "a first install whose shell got %s holds the lock until its bun has ended",
     async (signal) => {
@@ -320,15 +290,10 @@ exec "${process.execPath}" "$@"
         env: env(bun, { BUN_SLEEP: "2" }),
         stdio: "ignore",
       });
-      const lock = join(dir, "node_modules/.check.lock");
       await until(
-        () => fileReady(lock, (value) => value.includes('"group"')),
-        `the install process group at ${lock}`,
-        {
-          timeoutMs: 200 * 50,
-        },
+        () => fileReady(bun.log, (value) => value.startsWith("start locked")),
+        `the install at ${bun.log}`,
       );
-      expect(read(lock)).toContain('"group"');
       // Reaped before the next call blocks the event loop: an unreaped shell reads as live.
       const gone = new Promise((resolve) => first.on("exit", resolve));
       first.kill(signal);
@@ -337,29 +302,6 @@ exec "${process.execPath}" "$@"
       expect(read(bun.log)).toBe(twice);
     },
     20_000,
-  );
-
-  test(
-    "a lock whose pid is dead and whose group runs is waited for; an empty one is stale",
-    async () => {
-      const dir = consumer();
-      const group = spawn("sleep", ["30"]);
-      orphan(dir, group.pid);
-      const bun = fakeBun();
-      const install = spawn(join(dir, ".githooks/install"), [], { cwd: dir, env: env(bun) });
-      const done = new Promise((resolve) => install.on("close", resolve));
-      await Bun.sleep(1_500);
-      expect(read(bun.log)).toBe("");
-      group.kill();
-      await done;
-      expect(read(bun.log)).toBe("start locked\nend\n");
-      rmSync(bun.log);
-      writeFileSync(join(dir, "node_modules/.check.lock"), "");
-      spawnSync(join(dir, ".githooks/install"), [], { cwd: dir, env: env(bun), timeout: 10_000 });
-      expect(read(bun.log)).toBe("start locked\nend\n");
-      expect(leftovers(dir)).toEqual([]);
-    },
-    limit(20_000),
   );
 
   test("a new worktree installs, so its first commit finds node_modules", () => {

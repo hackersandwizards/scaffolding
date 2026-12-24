@@ -1,21 +1,19 @@
-import { readFileSync } from "node:fs";
-
 export type RaiseResult = { red: string } | { advisory: boolean };
 
 export function summarizeRaise(at: {
   result: RaiseResult;
   pushed: boolean;
-  logPath: string;
+  log: string;
   publishedNote: () => string[];
 }) {
-  const { result, pushed, logPath } = at;
+  const { result, pushed, log } = at;
   if ("red" in result) {
     const what = pushed ? "committed and pushed" : result.red;
-    return { verdict: "red" as const, note: `${what}; log ${logPath}`, showDepth: true };
+    return { verdict: "red" as const, note: what, showDepth: true };
   }
-  const advisory = result.advisory ? `a high advisory is open; log ${logPath}` : "";
+  const advisory = result.advisory ? "a high advisory is open" : "";
   const verdict = advisory ? "advisory" : pushed ? "green" : "current";
-  const held = readFileSync(logPath, "utf8")
+  const held = log
     .split("\n")
     .filter((line) => line.startsWith("[raise-pins] held "))
     .map((line) => line.slice("[raise-pins] ".length));

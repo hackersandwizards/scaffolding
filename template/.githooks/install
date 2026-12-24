@@ -1,5 +1,5 @@
 #!/bin/sh
-# bun install --frozen-lockfile under the lock the gate and a build hold (node_modules/.check.lock),
+# bun install --frozen-lockfile under the lock the gate and a build hold,
 # for the post-merge and post-checkout hooks, the SessionStart hook and the MCP server's start.
 # Silent when it installs; a skip or a failure goes to stderr with what to run. Never to stdout,
 # which is an MCP server's protocol channel.

@@ -15,7 +15,7 @@ import { spawnSync, spawn } from "node:child_process";
 import { ChangedStepSelector } from "../lib/changed-steps.ts";
 import { readPackage } from "../lib/repo.ts";
 import { limit } from "@hackersandwizards/scaffolding/test-timeout";
-import { until, fileReady } from "./wait.ts";
+import { lockHeld, untilHeld } from "./wait.ts";
 import { defined } from "../lib/defined.js";
 import {
   bin,
@@ -26,7 +26,6 @@ import {
   made,
   markdownRepair,
   matchingText,
-  member,
   prepareCommand,
   prepareGit,
   realShellcheckFixture,
@@ -860,12 +859,16 @@ describe("scaffolding check", () => {
     });
     // The parent gate hands its own BUN_OPTIONS down; each run here starts without it.
     const { BUN_OPTIONS: _, ...bare } = process.env;
-    const plain = (cmd: string, args: string[]) =>
-      spawnSync(cmd, args, {
+    let runs = 0;
+    const plain = (cmd: string, args: string[]) => {
+      // A changed tree each time, or a later gate skips the steps the first one passed.
+      write(dir, { "run.txt": String(runs++) });
+      return spawnSync(cmd, args, {
         cwd: dir,
         env: { ...bare, CHECK_LOCK: join(dir, ".lock") },
         encoding: "utf8",
       });
+    };
 
     test("direct Bun invocation loads the fixture environment file", () => {
       expect(plain(process.execPath, ["probe.ts"]).stdout).toContain("bun=x");
@@ -1485,6 +1488,7 @@ describe("scaffolding check", () => {
     test(
       "at idle starts all steps together and uses the default test timeout",
       () => {
+        write(dir, { "run.txt": "idle" });
         const idle = run(dir, [bin("scaffolding"), "check"], { CHECK_LOCK: join(dir, ".lock") });
         expect(idle.out).not.toContain("at a time");
         expect(idle.out).toContain("limit=5000\n");
@@ -1508,7 +1512,7 @@ describe("scaffolding check", () => {
         stderr: "pipe",
         stdout: "pipe",
       });
-      await until(() => fileReady(lock, (text) => text.length > 0), `the gate's lock at ${lock}`);
+      await untilHeld(lock);
       await Bun.sleep(1_000);
       gateRun.kill("SIGTERM");
       const code = await gateRun.exited;
@@ -1519,7 +1523,7 @@ describe("scaffolding check", () => {
         "FAIL check:fast",
         "stopped check:slow by SIGTERM",
       ]);
-      expect(existsSync(lock)).toBe(false);
+      expect(await lockHeld(lock)).toBe(false);
       await Bun.sleep(5_000);
       expect(existsSync(join(dir, "slow-done"))).toBe(false);
     },
@@ -1543,14 +1547,14 @@ describe("scaffolding check", () => {
       let out = "";
       gateRun.stdout.on("data", (d) => (out += d));
       gateRun.stderr.on("data", (d) => (out += d));
-      await until(() => fileReady(lock, (text) => text.length > 0), `the gate's lock at ${lock}`);
+      await untilHeld(lock);
       await Bun.sleep(1_000);
       process.kill(-defined(gateRun.pid, "the gate process pid"), "SIGINT");
       await new Promise((done) => gateRun.on("close", done));
       expect(out).toContain(
         "stopped check:slow by SIGINT because the gate was interrupted. Check any step output above, then rerun the same scaffolding check once the interruption is resolved.",
       );
-      expect(existsSync(lock)).toBe(false);
+      expect(await lockHeld(lock)).toBe(false);
     },
     limit(40_000),
   );
@@ -1962,25 +1966,6 @@ describe("scaffolding check", () => {
       const changed = run(dir, [bin("scaffolding"), "check", "--changed"], env);
       expect(changed.code, changed.out).toBe(0);
       expect(changed.out).toMatch(/skipped check:own: passed on this tree/);
-    });
-
-    test("each gate run appends one line of its step times", () => {
-      const dir = browserGate([]);
-      expect(run(dir, [bin("scaffolding"), "check"], env).code).toBe(0);
-      expect(run(dir, [bin("scaffolding"), "check", "--changed"], env).code).toBe(0);
-      const log = join(dir, "node_modules/.cache/scaffolding/gate-times.jsonl");
-      const [full, changed] = readFileSync(log, "utf8")
-        .trim()
-        .split("\n")
-        .map((line) => JSON.parse(line) as Record<string, unknown>);
-      expect(full).toMatchObject({
-        mode: "full",
-        verdict: "passed",
-        stopped: [],
-        steps: { "check:own": [expect.any(Number), 0] },
-      });
-      expect(changed).toMatchObject({ mode: "changed", verdict: "passed" });
-      expect(member(changed, "passedOnTree")).toContain("check:own");
     });
 
     test.each([

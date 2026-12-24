@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { connect } from "node:net";
+import { lockPort } from "../template/.githooks/check-lock-record.ts";
 
 // A process starting on a loaded machine took more than 5 s to write its lock, and the read after
 // a silent timeout failed on a file that was not there yet; so the wait is long and says when it
@@ -54,4 +56,20 @@ export async function untilBefore(
     controller.abort();
     await waiter;
   }
+}
+
+/** Whether some holder listens on the port of the lock named `lock`. */
+export const lockHeld = (lock: string) =>
+  new Promise<boolean>((done) => {
+    const socket = connect(lockPort(lock), "127.0.0.1");
+    socket.on("error", () => done(false));
+    socket.on("connect", () => {
+      socket.destroy();
+      done(true);
+    });
+  });
+
+export async function untilHeld(lock: string): Promise<void> {
+  for (const end = Date.now() + 20_000; !(await lockHeld(lock)); await Bun.sleep(50))
+    if (Date.now() > end) throw new Error(`still waiting for the lock ${lock} after 20 s`);
 }

@@ -280,7 +280,7 @@ const localGroups = (config.check ?? []).map((entry) =>
 );
 localGroups.unshift([...full].filter(([name]) => !entries.includes(name) && runs(name)));
 // The hooks after a raise skip the steps its gate passed on the same tree.
-const { memo, fresh, passed } = passedOnTree(root, [sharedSteps, ...localGroups], { env, sync });
+const { memo, fresh } = passedOnTree(root, [sharedSteps, ...localGroups], { env, sync });
 const [freshShared = [], ...freshGroups] = fresh;
 const quick = (name: string) => name !== "test" && name !== "catalog";
 const order = unplacedShared.map(([name]) => name);
@@ -313,13 +313,5 @@ for (const steps of freshGroups) {
   ok = await runner.runParallel(steps);
 }
 recordPassed(memo, runner.results, ok && !scopedPaths);
-reportGate(root, runner, {
-  order,
-  mode: changed ? "changed" : noBrowser ? "no-browser" : "full",
-  load,
-  cores,
-  ok,
-  ms: performance.now() - started,
-  passedOnTree: passed,
-});
+reportGate(runner, { order, ok, ms: performance.now() - started });
 process.exit(ok ? 0 : 1);
