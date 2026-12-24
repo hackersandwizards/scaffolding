@@ -77,15 +77,15 @@ A brief for a code row, where the case applies:
 - The session waits for the implementer in one blocking call and reads the commits and the checks'
   exit status without rerunning them. The reviewer reads the row's diff and its check's result.
   A blocking finding (a defect, a failed check, a broken rule) goes back to the same implementer
-  thread, at most three times; other findings go into the report. A small finding, a few lines that
+  thread once; other findings go into the report. A small finding, a few lines that
   need no design choice, the session or its subagent fixes itself. A row with no blocking finding
-  left is `pass`. A row still failing after the third return goes to the planner once for its root
-  cause and the fix; still failing, its commits are reverted with `git revert` and it is `fail`,
-  as is every row that depends on it.
+  left is `pass`. A row that fails its second review goes to the person to decide, with no third
+  round; where they are not there to answer, its commits are reverted with `git revert` and it is
+  `fail`, as is every row that depends on it.
 - The job ends when every row is `pass` or `fail` and the last commit is done as `SKILL.md`'s
   landing line says, or at a blocker only the person can lift. The report gives each row's status, every finding left open and
-  every fallback taken. A finding the review raised in two rows, and the root cause of a row the planner had to
-  fix, go to `agent-feedback` before the report.
+  every fallback taken. A finding the review raised in two rows goes to `agent-feedback`
+  before the report.
 - On an error from a model, a quota message included, take the next fallback.
 
 Measured December 2026, index points from Artificial Analysis (Intelligence Index v5.1):
