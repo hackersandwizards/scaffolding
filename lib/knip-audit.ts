@@ -47,7 +47,7 @@ const { ConfigurationChief } = (await import(
   new URL("../ConfigurationChief.js", knipDist).href
 )) as {
   ConfigurationChief: new (options: MainOptions) => {
-    availableWorkspaceDirs: string[];
+    availableWorkspaceNames: string[];
     getConfigForWorkspace(name: string): { entry: string[] };
     getWorkspaces(): Promise<unknown>;
   };
@@ -127,7 +127,7 @@ async function knipPathWorkspaceDirs(options: MainOptions, results: Results) {
     parsedConfig: { ...options.parsedConfig, ignoreWorkspaces: [] },
   });
   await chief.getWorkspaces();
-  return chief.availableWorkspaceDirs;
+  return chief.availableWorkspaceNames.map((name) => join(options.cwd, name));
 }
 
 export async function runKnipAudit(
