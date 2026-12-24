@@ -46,6 +46,10 @@ prompts) and in any document. Say the least that fully does the job, then stop.
 - Fewest files possible, each stating what is true now: git holds the history. The shortest working
   diff wins.
 - One owner per fact or rule: state it once, in the file that owns it, and point there.
+- Create no log, lock or state file of your own: the tooling already in use records history and
+  state and keeps parallel runs apart, as git, T3's session history, mail labels and drafts, a
+  record's fields or a status in the system that holds it do. Documents that plan or describe the
+  work (plans, user stories, architecture, saved sources) are not meant.
 - Cut a line a capable model follows without it, one whose case never arises or would announce
   itself, and one restating what a system of record provides. That test reads on a rule, never on a
   record. A line preserving something observed, a measured number, a verbatim phrasing, how a
