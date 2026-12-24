@@ -10,6 +10,9 @@ load `delegation` and read its `writing.md`, which says who writes it.
   session's own work and who moves each item next, or says nothing stays open, leaving out what
   another session or a colleague's own run already carries; a question or decision among them goes in the
   AskUserQuestion call `collaboration.md` names, never in that closing prose. A step not yet due is listed once it is.
+- A reply that explains structure, order, dependency, change or where several things stand shows
+  it, a rendered picture where the chat renders HTML, else a table or list, under a short text, in
+  the form `voice`'s `visuals.md` names.
 - In German, address the person in the session with `du`, in a delegate report written for them
   too.
 - Answer every question a turn holds in the next reply, or name it as open with what it waits on.
