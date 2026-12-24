@@ -183,8 +183,12 @@ repository's goal item, which every other session reads before it pushes its own
 scaffolding's `push-own <commit>...`.
 
 A release beside another session's unpushed commits: commit the version bump by its paths, publish
-it with `push-own <commit>`, then `git fetch` and tag the commit `origin/main` now holds.
+it with `push-own <commit>`, then `git fetch` and tag the commit on `origin/main` that carries the bump
+(`git log -1 --format=%H origin/main -- package.json`), never the local `HEAD`. Where another
+release landed first, read the version there and bump again.
 
 A worktree that already exists goes as soon as `git log origin/<landing branch>..HEAD` and
 `git status --porcelain` inside it both print nothing: `git worktree remove <path>`, never with
-`--force`, then its local branch. Where either prints something, land that work first.
+`--force`. Its local branch goes with `git branch -D` once
+`git log origin/<landing branch>..<branch>` prints nothing. Where one of them prints something, land
+that work first.
