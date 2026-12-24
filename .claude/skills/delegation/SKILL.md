@@ -13,8 +13,9 @@ description: >-
 
 A skill names the target's model and effort; it names a provider only where the work needs one.
 Every handoff goes through the harness's own delegation tool where it reaches that model:
-`delegate_task` in T3 Code, which refuses `target.projectId` (`t3_thread_launch` with `projectId`
-and `delegatedFrom` for another local project), the Agent tool in Claude Code, `spawn_agent` in Codex. In T3 a Claude model runs on
+`delegate_task` in T3 Code, never a new top-level thread, for another local repository too: it
+refuses `target.projectId`, so the brief stands whole in `task`, starts with `cd` into that
+repository's absolute path and says to run nothing in this one; the Agent tool in Claude Code, `spawn_agent` in Codex. In T3 a Claude model runs on
 the Claude provider; in an Antigravity session (Neon), Gemini subagents (Helium) run natively
 through `invoke_subagent` with the model and effort named on the call (or `/swarm` when requested);
 every other cross-provider model runs on pi first, then on another enabled provider that
@@ -48,8 +49,8 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
   hook runs it, the push is that run. A red run goes back only to the delegate whose files fail, and
   the other commits land in the next run without the red ones, never a rerun of the unchanged sha. A result is reported done once
   pushed to the landing branch, and where that push deploys, once the deploy succeeded; where a
-  schedule deploys, the report names when it ships. Check: no branch or worktree holds a commit
-  whose review passed, no red run sent back, and the landing branch lacks.
+  schedule deploys, the report names when it ships. Check: no branch holds a commit whose
+  review passed, no red run sent back, and the landing branch lacks.
 - A fast phase holds from the start of every build of a deployed product with a test environment
   and CI, recorded in its goal item and read there again after each context compaction, before the
   next brief that orders a check, a review or a wait, and only the person ends it, with no end date of ours; before a
@@ -63,6 +64,9 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
   deploy, against it. Golden, snapshot and inventory comparisons warn, and a cleanup row settles
   every warning before the first release; behaviour, contract, migration and security checks still
   block.
+- A brief for work in a repository says: work in this one checkout, make no worktree, branch, clone
+  or copy of the tree, and read another state with `git show <sha>:<path>`. A reviewer gets the
+  commit range. T3's own text offers `isolation: "worktree"`: leave it out.
 - A brief tells the delegate that context, not output, is its cost: several tool calls per turn,
   no unchanged file read twice, and no wait on a file another agent holds (it names the file, does
   the rest and stops).
@@ -106,8 +110,26 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
   unlisted is a finding, whatever the suite reports. It also asks that each test the run adds is
   seen red once, the red line quoted.
 - A brief whose delegate calls a client's live interface says: one request at a time, read-only,
-  a pause between calls, no retry loop, stop at the first error; a call that writes waits for the
-  person's go.
+  a pause between calls, no retry loop, stop at the first error. In a client's test or QA system
+  calls that write go ahead the same way, with invented people and marked records on one list; in
+  production, with real customer data, and for a message to a person, they wait for the person's go.
+- Name a delegate's model and effort to the person as the launch call set them, an unset effort as
+  the default.
+- A hold on heavy runs stops only runs not yet started: a running one finishes, unless its result
+  would be invalid.
+- A dispatch or landing list you rewrite is compared with the old one: every entry stays or goes
+  with its reason.
+- Every status reads each open row's last progress and names the rows with none since the previous
+  status. A row that can start and has not goes to a delegate in that turn. An item the person
+  raised carries its state and the day it reaches the test environment, the late ones named unasked.
+- A CI job that ended `cancelled` never ran: rerun it alone, and count it neither as passed nor as
+  a known red.
+- A deadline, hold or limit you carry only from your own context summary is your claim until you
+  find the message that set it.
+- A delegate's escalation is a claim like its result: open its evidence and load the skill that
+  owns the case before it becomes a question. Where the skill decides it, it is none; where the
+  delegate could not resolve a fact, try the public sources that settle that class of fact. A line it files as recorded or skipped
+  that names the principal as the one who acts is an open move of theirs: relay it as one.
 - Before launching on a brief built from a template or a script, search the written file for
   unfilled placeholders (`{name}`, `$VAR`) and empty paths: the delegate improvises a value for
   each, and parallel delegates improvise the same one.

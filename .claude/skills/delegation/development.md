@@ -14,6 +14,24 @@ test. A review of data erasure or concurrent writes that Codex stops as a cybers
 included, moves to a reviewer of another family that still meets the reviewer rule below; its brief names the stopped
 run's scratch files and its last claims as evidence to verify.
 
+A brief for a code row, where the case applies:
+
+- It changes an artifact to match another surface, or carries a reviewer's findings: first read the
+  person's decisions on it, in `git log --format=%B -- <file>`, the decision items and the rulings
+  the engagement's records name. A point already decided is a report line, never a task.
+- It orders a review: it names the head and its true base, `git merge-base <head> <candidate>`,
+  both read in that turn, and never makes a clean merge a property to check.
+- It orders a lookup whose answer picks a code path: the lookup returns the exact value the code
+  compares, never a prefix or a category of yours, and each "none" comes with a control of the same
+  shape, under the same session settings, that must hit.
+- The commit carries the trailer of the model that wrote the code, when you commit a builder's
+  files too. That author decides which family may review it.
+- It opens a review-and-fix loop: it carries a one-page contract with each guarantee and its
+  purpose, the named limits and what stays untouched. A finding that leaves every purpose intact
+  goes in the report and opens no round. A guarantee of completeness ("every table") is met only by
+  a check that enumerates. A static check of rendered output bypassed twice is replaced by a pixel comparison or the
+  computed result in a real browser.
+
 ## Roles and models
 
 - Planner, for a job of two or more epics and the root cause of a row its implementer did not
@@ -35,7 +53,7 @@ run's scratch files and its last claims as evidence to verify.
     Opus 5.6 medium.
 - Persistent mode (Codex provider, Astra 6.3, `reasoningEffort` `persistent`): for a row that needs
   many measured rounds, such as a large migration or "make it faster", a client's repository
-  included, and then also on existing code. It works in its own worktree. Its brief names the
+  included, and then also on existing code. Its brief names the
   measure and the stop (target or time limit) and forbids push, deploy, messages and writes to live
   systems, which nothing technical stops. It cannot wait on a person.
 - Reviewer: never the row's implementer and never the same model family.
@@ -87,11 +105,9 @@ The Codex pin is whatever `.codex/config.toml` sets, a repository's own before
 - Sol accepts `low`, `medium`, `high`, `xhigh`, `max`, `ultra`. It has no `none`.
 - `codex exec --model` overrides the config per invocation. Heavier one-off work goes there, not
   into the repository's pin.
-- In a linked worktree, `codex exec --sandbox workspace-write` commits only with `--add-dir` for
-  the paths `git rev-parse --path-format=absolute --git-common-dir` and `--git-dir` print, and
-  reaches a local port only with `-c sandbox_workspace_write.network_access=true`.
-  `codex exec resume` takes no `--sandbox` or `--add-dir`, so a fix round of such a run is a
-  fresh launch.
+- `codex exec --sandbox workspace-write` reaches a local port only with
+  `-c sandbox_workspace_write.network_access=true`. `codex exec resume` takes no `--sandbox`, so a
+  fix round of such a run is a fresh launch.
 - The workspace-write auto-review is `--approve-for-me`. `codex exec` with an open pipe on stdin
   waits for EOF before starting, so pass `< /dev/null` where stdin might be open.
 - `startup_timeout_sec` defaults to 10s: raise it in `.codex/config.toml` for a slow-starting

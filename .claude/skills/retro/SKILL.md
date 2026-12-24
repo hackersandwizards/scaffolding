@@ -218,6 +218,10 @@ commits with the finding each one carries. B findings are the closing questions.
 is a complete run, and so is a week ending with neither an addition nor a deletion. Never
 manufacture a finding to justify the run.
 
+**And copies of a tree:** the count of `git worktree add`, `git clone` and `git archive` calls in the
+window's transcripts, each with the artifact line or brief that asked for it. One outside the
+exceptions the git rule names is an A finding against that line.
+
 **And the person's turns:** how many lessons they held, how many were unsaved, and the
 lines handed to an owner, printed every week until the owner acts.
 

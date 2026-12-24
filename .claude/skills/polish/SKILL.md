@@ -57,9 +57,9 @@ arguments name: where those are not the scope, review the scope's diff for secur
 say so. In a repository with a UI, measure performance on a server the run starts itself on a
 free port (Lighthouse per public page type, response and render time per app route) and report
 before and after numbers for each fix in the repository's one `YYYY-MM-DD-performance.md`, in the
-folder its `CLAUDE.md` names for documents, written with today's date, deleting the previous one in the same commit. Serve the before state
-from a detached worktree on the commit before the fix, measure before and after back to back so each
-pair shares its load, and write the 1-minute load average beside each series.
+folder its `CLAUDE.md` names for documents, written with today's date, deleting the previous one in the same commit. Measure the
+before state right before the fix is edited in and the after state right behind it, so each pair
+shares its load, and write the 1-minute load average beside each series.
 
 Hand one reviewer per module or top-level directory to a model that wrote none of its code, as `delegation` hands work over and `blind-review` chooses, to review it for minimalism, design, coupling between modules, performance and security, with the path of `references/failure-modes.md` in its prompt to read in full. Reviewers report and do not edit.
 
@@ -79,7 +79,7 @@ Then run phase 3 again over the accumulated diff rather than the tree.
 
 Where the repository has a `mutation` script, run it over the source files in the scope
 (`bun run mutation --mutate <files>`). A score of 0 means its test list leaves out those files' tests: add
-them to the list in the run's own worktree, uncommitted, and run it again. Give each mutant that survives in a line the scope changed a
+them to the list and run it again. Give each mutant that survives in a line the scope changed a
 test through the module's interface, or name it in the summary as equivalent.
 
 One pass of each. Name any finding you dismissed, and why, in the final summary, and print the prune lists there.

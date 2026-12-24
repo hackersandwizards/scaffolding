@@ -2,8 +2,8 @@
 name: parallel-session
 description: >-
   Track parallel work and the person's decisions as item files under docs/agent-work/items/ and
-  dated reports, shown on the admin page, and choose between the shared checkout and a worktree. Use
-  before a third delegate, before leaving a session running, for a worktree or release, and for
+  dated reports, shown on the admin page, and share one checkout between delegates. Use before a
+  third delegate, before leaving a session running, for a release beside another session, and for
   "what is open" or a decision list.
 ---
 
@@ -113,8 +113,7 @@ and in a report only where that `CLAUDE.md` takes reports.
    its item (step 4), commit, and confirm the id with its commit; an answer for another repo goes,
    quoted, to a session in that repo. Report an id that is unknown or already decided. Check:
    `git diff` shows the item.
-3. A delegate's brief names the items it owns by `id`, quotes the item format, and says whether
-   the delegate works in the shared checkout or a worktree. A delegate writes only its own item
+3. A delegate's brief names the items it owns by `id`, quotes the item format. A delegate writes only its own item
    files and commits them with their paths named. After merging another session's work, read
    back the fields you wrote: a commit made from a copy older than yours reverts them without a
    conflict. Each delegate gets one batch with its write paths and a completion check that includes
@@ -174,6 +173,18 @@ A reply that calls a plan, a job or the session done, and every answer to what i
 gives the steps still open as one table (step, who, waits on), these seven included, then what
 waits for the person.
 
-## Shared checkout or worktree
+## Shared checkout
 
-The shared checkout is the default. Before giving a delegate a worktree, working inside one, removing one or releasing beside another session, read `worktree.md`.
+Several delegates work in the one checkout at once: each commits only its own paths, a red commit
+leaves by `git revert`, and each builds into its own output folder and runs its own server port and
+test database where it needs one. Work a person reviews before it may be pushed or deployed stays
+there too: commit it on the default branch, do not push it, and name the held work in the
+repository's goal item, which every other session reads before it pushes its own commits with
+scaffolding's `push-own <commit>...`.
+
+A release beside another session's unpushed commits: commit the version bump by its paths, publish
+it with `push-own <commit>`, then `git fetch` and tag the commit `origin/main` now holds.
+
+A worktree that already exists goes as soon as `git log origin/<landing branch>..HEAD` and
+`git status --porcelain` inside it both print nothing: `git worktree remove <path>`, never with
+`--force`, then its local branch. Where either prints something, land that work first.

@@ -34,8 +34,8 @@ work is due.
    Deterministic work becomes a gate, and event-driven work becomes an agent the event calls. A run
    a person triggers at your request is your run, so say what it will do in the world when you ask
    for the trigger. Check: you can name the absence the schedule notices.
-2. Name the schedule file for its job, with the cadence as the last segment (`mail-sweep-hourly`).
-   Use `↻ <Job>` for the T3 title, the job in two or three words (`↻ Mail sweep`). Set it in place through `schedule_task` with the
+2. Name the schedule file for its job, with the cadence as the last segment (`email-sweep-hourly`).
+   Use `↻ <Job>` for the T3 title, the job in two or three words (`↻ Email sweep`). Set it in place through `schedule_task` with the
    task ID. The lookup resolves that ID from the exact prompt prefix
    `Scheduled run <name>:`. Changing the title preserves run history. To rename the schedule file,
    update the prompt on the same task and update the file's commands to use the new name.
