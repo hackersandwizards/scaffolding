@@ -113,6 +113,21 @@ work is due.
      Check: the file names no harness, model, mode or grant, and every trigger's next run matches
      its cron.
 
+## Save the settings and install them on another machine
+
+Company OS keeps each person's T3 settings in `os/.claude/schedules/t3/<person id>.json`. After
+creating, changing or deleting one of its tasks, run
+`bun scripts/schedule/export-tasks.ts <person id>` there and commit the file.
+
+Install from that file only when its person asks, on their own machine, never as part of a setup:
+
+1. Take the entries whose schedule file names the person in `approved_by`. Leave out each whose
+   prompt prefix a T3 task on this machine already has.
+2. Create the rest as step 7 above says, with `enabled: false` and every setting from the entry.
+3. Export again. Check: `git diff` on the file shows only `enabled` changed. Do not commit it yet.
+4. Enable the tasks once the person confirms that the same tasks are off on the old machine: two
+   machines would do the same work twice. Export again and commit.
+
 ## Migrate an existing T3 task
 
 After blind review, update the existing task by ID while it is idle. Preserve its thread, run
