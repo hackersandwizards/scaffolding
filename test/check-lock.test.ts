@@ -135,11 +135,14 @@ describe("check-lock serialises the checks", () => {
     limit(30_000),
   );
 
-  it(
-    "runs unserialised where the port is held by a program that is no check-lock",
-    async () => {
+  it.each([
+    { how: "stays silent", stranger: () => createServer() },
+    { how: "closes at once", stranger: () => createServer((socket) => socket.end()) },
+  ])(
+    "runs unserialised where the port is held by a program that $how",
+    async ({ stranger: start }) => {
       const lock = lockPath();
-      const stranger = createServer().listen(lockPort(lock), "127.0.0.1");
+      const stranger = start().listen(lockPort(lock), "127.0.0.1");
       try {
         const child = spawn("bun", [SCRIPT, "echo", "ran"], {
           env: { ...process.env, CHECK_LOCK: lock },
@@ -157,6 +160,17 @@ describe("check-lock serialises the checks", () => {
     },
     limit(30_000),
   );
+
+  // A gate's own test took a lock on the port of the gate running it, and waited for its parent.
+  it("runs unserialised where another lock holds the port, instead of waiting for it", async () => {
+    const lock = lockPath();
+    let other = lockPath();
+    for (let n = 0; lockPort(other) !== lockPort(lock); n++) other = `${lock}-${n}`;
+    using _holder = await heldBy(other);
+    const result = run(lock, [SCRIPT, "echo", "ran"]);
+    expect(result.stdout).toBe("ran\n");
+    expect(result.stderr).toContain(`serves another lock, ${other}`);
+  });
 
   it("reports the command's exit code rather than its own, and names it on stdout", () => {
     const result = run(lockPath(), [SCRIPT, "sh", "-c", "exit 3"]);

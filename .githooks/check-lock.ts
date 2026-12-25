@@ -6,7 +6,15 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { constants } from "node:os";
 import { resolve } from "node:path";
-import { askHolder, type Held, listenLock, type LockServer, running } from "./check-lock-record.ts";
+import {
+  askHolder,
+  GREET_MS,
+  type Held,
+  listenLock,
+  lockPort,
+  type LockServer,
+  running,
+} from "./check-lock-record.ts";
 
 // Concurrent `bun run check` runs in one checkout corrupt each other: vitest workers spawn `bun`
 // subprocesses whose module resolution reads files a parallel run is rewriting, and the spawned
@@ -140,6 +148,7 @@ async function waitForLock(): Promise<LockServer> {
   let spokeAt = 0;
   let holderPid: number | undefined;
   let held: Held | undefined;
+  let unanswered = arrived;
   for (;;) {
     // A caller that was killed wants its command no longer.
     if (!running(caller)) process.exit(1);
@@ -148,6 +157,9 @@ async function waitForLock(): Promise<LockServer> {
       if (lock) return lock;
       held = await askHolder(LOCK, arrived);
       if (!held) {
+        // A freed port is taken within a few places, so one that keeps closing is no check-lock's.
+        if (Date.now() - unanswered > GREET_MS)
+          throw new Error(`port ${lockPort(LOCK)} is held by a program that is no check-lock`);
         await sleep(PLACE_MS);
         continue;
       }
@@ -160,6 +172,7 @@ async function waitForLock(): Promise<LockServer> {
     if (place !== undefined) {
       held.close();
       held = undefined;
+      unanswered = Date.now();
       await sleep(place * PLACE_MS);
     }
   }

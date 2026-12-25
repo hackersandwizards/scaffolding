@@ -4,7 +4,8 @@
 // The lock is a port of its own on the loopback interface, derived from the lock's name: listening
 // on it takes the lock, and the OS frees it when the holder's process ends, so no file records a
 // holder and none is ever left behind. A waiter connects to the holder, which answers who it is, and
-// at its release tells each waiter its place in the order they arrived.
+// at its release tells each waiter its place in the order they arrived. Two locks can fall on one
+// port: the answer names its lock, and a waiter for another one finds its own lock unusable.
 
 import { createHash } from "node:crypto";
 import { connect, createServer, type Server, type Socket } from "node:net";
@@ -26,8 +27,9 @@ export interface Held {
 export const lockPort = (lock: string): number =>
   20_000 + (createHash("sha256").update(`check-lock:${lock}`).digest().readUInt16BE(0) % 10_000);
 
-// A holder answers within its first tick; a port that stays silent is some other program's.
-const GREET_MS = 10_000;
+// A holder answers within its first tick; a port that gives no answer for this long is some other
+// program's.
+export const GREET_MS = 10_000;
 
 const jsonLine = (text: string): unknown => {
   try {
@@ -58,7 +60,7 @@ export function listenLock(lock: string, holder: Holder): Promise<LockServer | u
       const { arrived } = (value ?? {}) as { arrived?: number };
       if (typeof arrived === "number") waiting.set(socket, arrived);
     });
-    socket.write(`${JSON.stringify(holder)}\n`);
+    socket.write(`${JSON.stringify({ ...holder, lock })}\n`);
   });
   return new Promise((done, fail) => {
     server.once("error", (error: NodeJS.ErrnoException) =>
@@ -90,8 +92,8 @@ export class LockServer {
   }
 }
 
-/** Asks the holder who it is. Undefined where it let go first; throws where the port is held by
- * something that is no holder. */
+/** Asks the holder who it is. Undefined where the port closes without an answer, as it does when the
+ * holder let go first; throws where the port stays silent or serves another lock. */
 export function askHolder(lock: string, arrived: number): Promise<Held | undefined> {
   return new Promise((done, fail) => {
     const socket = connect(lockPort(lock), "127.0.0.1");
@@ -109,11 +111,15 @@ export function askHolder(lock: string, arrived: number): Promise<Held | undefin
       if (!greeted) done(undefined);
     });
     readLines(socket, (value) => {
-      const answer = (value ?? {}) as Partial<Holder> & { place?: number };
+      const answer = (value ?? {}) as Partial<Holder> & { place?: number; lock?: string };
       if (typeof answer.place === "number") return release(answer.place);
       if (typeof answer.pid !== "number" || !Array.isArray(answer.command)) return;
       greeted = true;
       clearTimeout(silent);
+      if (answer.lock !== undefined && answer.lock !== lock) {
+        socket.destroy();
+        return fail(new Error(`port ${lockPort(lock)} serves another lock, ${answer.lock}`));
+      }
       socket.write(`${JSON.stringify({ arrived })}\n`);
       done({
         holder: { pid: answer.pid, command: answer.command },

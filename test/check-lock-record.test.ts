@@ -7,6 +7,7 @@ import {
   running,
 } from "../template/.githooks/check-lock-record.ts";
 import { defined } from "../lib/defined.js";
+import { rejection } from "../lib/rejection.js";
 
 const lockName = () => `check-lock-record-${process.pid}-${Math.random()}`;
 const holder = { pid: process.pid, command: ["echo", "two words"] };
@@ -45,7 +46,18 @@ describe("the lock's port", () => {
     expect(await askHolder(lockName(), 1)).toBeUndefined();
   });
 
-  it("refuses a port some other program holds without a greeting", async () => {
+  it("refuses a holder of another lock on the same port", async () => {
+    const lock = lockName();
+    let other = lockName();
+    while (lockPort(other) !== lockPort(lock)) other = lockName();
+    const server = defined(await listenLock(other, holder), "the free lock");
+    expect(await rejection(askHolder(lock, 1))).toBe(
+      `Error: port ${lockPort(lock)} serves another lock, ${other}`,
+    );
+    await server.release();
+  });
+
+  it("answers undefined where the port closes without a greeting", async () => {
     const lock = lockName();
     const stranger = createServer((socket) => socket.end()).listen(lockPort(lock), "127.0.0.1");
     try {
