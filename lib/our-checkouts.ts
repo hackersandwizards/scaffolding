@@ -5,6 +5,9 @@ import { ourRepository } from "./repo.ts";
 /** Git's output in a folder, "" where the command fails. */
 type GitOut = (cwd: string, args: string[]) => string;
 
+// A fixture's or a template's lockfile pins what a test or a new repository starts from.
+const HELD_AS_WRITTEN = /(^|\/)(__fixtures__|fixtures?|templates?)(\/|$)/;
+
 /** The folders of a checkout that install packages of their own: the root ("") where it has a
  * package.json, then each folder that tracks a package.json beside its own lockfile. */
 export function packageFolders(gitOut: GitOut, dir: string): string[] {
@@ -12,6 +15,7 @@ export function packageFolders(gitOut: GitOut, dir: string): string[] {
   const nested = [...tracked]
     .filter((path) => path.endsWith("/package.json"))
     .map((path) => dirname(path))
+    .filter((folder) => !HELD_AS_WRITTEN.test(folder))
     .filter((folder) =>
       ["bun.lock", "package-lock.json"].some((lock) => tracked.has(`${folder}/${lock}`)),
     );

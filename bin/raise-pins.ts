@@ -253,11 +253,19 @@ const teed = ([command, ...commandArgs]: [string, ...string[]]) =>
     child.on("error", (error) => done({ green: false, out: String(error) }));
     child.on("close", (code) => done({ green: code === 0, out }));
   });
+// scaffolding's gate checks the repository's root, so a nested package's own scripts check it.
+const checksItself = external && (!pkg.scripts?.check || (prefix !== "" && ownGate(pkg)));
+const NO_CHECK = "package.json names no check, lint, typecheck, test or build script: add one";
 const gate = async () => {
   // Staged first, so the gate passes the tree the commit holds and the hooks skip what it ran.
   if (commit) succeeds(["git", "add", "--", ...list()]);
-  if (external && !pkg.scripts?.check) {
-    for (const command of ownChecks(pkg, manager)) {
+  if (checksItself) {
+    const checks = ownChecks(pkg, manager);
+    if (!checks.length) {
+      say(NO_CHECK);
+      return { green: false, out: NO_CHECK };
+    }
+    for (const command of checks) {
       const result = await teed(command);
       if (!result.green) return result;
     }

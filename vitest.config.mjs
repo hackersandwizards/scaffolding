@@ -1,4 +1,5 @@
 import { mergeConfig } from "vitest/config";
+import { limit } from "@hackersandwizards/scaffolding/test-timeout";
 import shared from "@hackersandwizards/scaffolding/vitest";
 
 // The suites start gates, git and browsers in fixture repositories: half the cores as workers keeps
@@ -8,6 +9,8 @@ import shared from "@hackersandwizards/scaffolding/vitest";
 export default mergeConfig(shared, {
   test: {
     maxWorkers: "50%",
+    // Removing a suite's fixtures runs in a hook, measured at over 23 s at load 116 on 32 cores.
+    hookTimeout: limit(30_000),
     env: { BUN_OPTIONS: `${process.env.BUN_OPTIONS ?? ""} --no-install`.trim() },
   },
 });

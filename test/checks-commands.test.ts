@@ -355,12 +355,15 @@ esac
       limit(60_000),
     );
 
-    const nestedCheckout = (rootFiles: Record<string, string>, check = "true") => {
+    const nestedCheckout = (
+      rootFiles: Record<string, string>,
+      scripts: Record<string, string> = { check: "true" },
+    ) => {
       const { root, dir } = oneCheckout();
       const nested = {
         name: "nested",
         private: true,
-        scripts: { check },
+        scripts,
         dependencies: { ext: "1.0.0" },
       };
       prepareGit(dir, ["rm", "-q", "package.json", "bun.lock"]);
@@ -368,7 +371,9 @@ esac
         ...rootFiles,
         "sandbox/package.json": `${JSON.stringify(nested, null, 2)}\n`,
         "sandbox/bun.lock": "{}\n",
-        "template/package.json": '{ "dependencies": { "ext": "1.0.0" } }\n',
+        "docs/package.json": '{ "dependencies": { "ext": "1.0.0" } }\n',
+        "test/fixture/package.json": `${JSON.stringify(nested, null, 2)}\n`,
+        "test/fixture/bun.lock": "{}\n",
       });
       prepareGit(dir, ["add", "-A"]);
       prepareGit(dir, ["commit", "-qm", "nest"]);
@@ -407,7 +412,7 @@ esac
         };
         const { out, subjects } = nestedCheckout(
           { "package.json": `${JSON.stringify(rootPackage, null, 2)}\n`, "bun.lock": "{}\n" },
-          "false",
+          { check: "false" },
         );
         expect(out.code, out.out).toBe(1);
         expect(out.out).toMatch(/\[raise-all\] area\/plain: green \(changed\)/);
@@ -415,6 +420,25 @@ esac
           /\[raise-all\] area\/plain\/sandbox: red \(changed\) in \d+ s, reset to HEAD/,
         );
         expect(subjects).toEqual(["deps: raise ext 1.0.0 -> 2.0.0", "nest", "init"]);
+      },
+      limit(60_000),
+    );
+
+    test.each([
+      [
+        "its own test, not the root's scaffolding gate",
+        { check: "echo scaffolding check", test: "false" },
+        "$ false",
+      ],
+      ["no script that checks it", {}, "names no check"],
+    ])(
+      "raise-all --external keeps a nested package red on %s",
+      (_, scripts: Record<string, string>, line: string) => {
+        const { out, subjects } = nestedCheckout({}, scripts);
+        expect(out.code, out.out).toBe(1);
+        expect(out.out).toMatch(/\[raise-all\] area\/plain\/sandbox: red .* reset to HEAD/);
+        expect(out.out).toContain(line);
+        expect(subjects).toEqual(["nest", "init"]);
       },
       limit(60_000),
     );
