@@ -1,23 +1,16 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, statSync } from "node:fs";
 import { availableParallelism, loadavg } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { changedSpecs, frozenInstall, managerOf } from "../lib/external-raise.ts";
 import { gateDepth, skeletonPaths, type GateDepth } from "../lib/gate-depth.ts";
 import { help } from "../lib/help.ts";
 import { ourPins } from "../lib/pin-floors.ts";
+import { ourCheckouts, packageFolders } from "../lib/our-checkouts.ts";
 import { pushFreshRaise, pushOwn, withDetached } from "../lib/push-own.ts";
 import { summarizeRaise, type RaiseResult } from "../lib/raise-result.ts";
-import {
-  newestTag,
-  ourRepository,
-  readPackage,
-  repoRoot,
-  withoutEnvFile,
-  type Package,
-} from "../lib/repo.ts";
+import { newestTag, readPackage, repoRoot, withoutEnvFile, type Package } from "../lib/repo.ts";
 
 help("raise-all");
 withoutEnvFile("raise-all");
@@ -73,23 +66,6 @@ const run = (
 const gitOut = (cwd: string, args: string[]) =>
   spawnSync("git", args, { cwd, env, encoding: "utf8" }).stdout?.trim() ?? "";
 
-/** Every checkout under root whose origin is one of our repositories and that has a package.json:
- * a directory holding .git as a directory, so a linked worktree is left to its session. */
-function checkouts(dir: string, depth: number): string[] {
-  if (existsSync(join(dir, ".git")) && statSync(join(dir, ".git")).isDirectory())
-    return existsSync(join(dir, "package.json")) &&
-      ourRepository(gitOut(dir, ["remote", "get-url", "origin"]))
-      ? [dir]
-      : [];
-  if (!depth) return [];
-  return readdirSync(dir, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() && entry.name !== "node_modules" && !entry.name.startsWith("."),
-    )
-    .flatMap((entry) => checkouts(join(dir, entry.name), depth - 1));
-}
-
 type Row = {
   repo: string;
   verdict: "green" | "red" | "blocked" | "current" | "advisory";
@@ -98,7 +74,7 @@ type Row = {
   note: string;
 };
 
-const found = checkouts(root, 3);
+const found = ourCheckouts(gitOut, root, 3);
 const pinsOf = new Map(found.map((dir) => [dir, ourPins(readPackage(dir))]));
 const urlOf = new Map<string, string>();
 for (const dir of found) {
@@ -172,11 +148,11 @@ function prepareExternal(main: string, pkg: Package) {
   return { main, tags: ["external"], depth, release: "", before: pkg };
 }
 
-/** The pins a raise lifts in the merged checkout and the gate it then needs. */
-async function prepare(dir: string) {
+/** The pins a raise lifts in a package folder of the merged checkout and the gate it then needs. */
+async function prepare(dir: string, folder: string) {
   const ready = await prepareDefault(dir);
   if ("blocked" in ready) return ready;
-  const pkg = readPackage(dir, ready.base);
+  const pkg = readPackage(join(dir, folder), ready.base);
   if (external) return { ...ready, ...prepareExternal(ready.main, pkg) };
   const after = structuredClone(pkg);
   const raised = [...ourPins(pkg)]
@@ -196,17 +172,22 @@ async function prepare(dir: string) {
   return { ...ready, tags, depth, release: releaseNote(pkg, raised), before: pkg };
 }
 
-/** Installs the committed lockfile, then raises and gates under raise-pins. */
+/** Installs the committed lockfiles, then raises and gates the package folder under raise-pins. */
 async function raiseIn(
-  dir: string,
+  { checkout, folder }: { checkout: string; folder: string },
   main: string,
   print: (line: string) => void,
 ): Promise<RaiseResult> {
-  const manager = managerOf(dir);
-  if (!manager) return { red: "no bun.lock or package-lock.json" };
-  const install = frozenInstall(manager);
-  if ((await run(dir, install, print)).status)
-    return { red: `${install.join(" ")} failed before the raise` };
+  const dir = join(checkout, folder);
+  if (!managerOf(dir)) return { red: "no bun.lock or package-lock.json" };
+  // The commit hooks run from the checkout's root packages.
+  for (const at of new Set([checkout, dir])) {
+    const manager = managerOf(at);
+    if (!manager) continue;
+    const install = frozenInstall(manager);
+    if ((await run(at, install, print)).status)
+      return { red: `${install.join(" ")} failed before the raise` };
+  }
   const raisePins = [
     "env",
     `SCAFFOLDING_RAISE_BRANCH=${main}`,
@@ -226,10 +207,11 @@ async function raiseIn(
 }
 
 type RaisePlan = Awaited<ReturnType<typeof prepare>>;
-async function raise(dir: string, plan: RaisePlan): Promise<Row> {
+async function raise(dir: string, folder: string, plan: RaisePlan): Promise<Row> {
   const started = performance.now();
+  const repo = relative(root, join(dir, folder));
   const row = (verdict: Row["verdict"], note: string, depth?: GateDepth): Row => ({
-    repo: relative(root, dir),
+    repo,
     verdict,
     depth,
     seconds: Math.round((performance.now() - started) / 1000),
@@ -242,9 +224,7 @@ async function raise(dir: string, plan: RaisePlan): Promise<Row> {
   const at = { dir, print: (line: string) => void (output += line) };
   // A row that needs a person brings the end of its output with it.
   const failed = (verdict: Row["verdict"], note: string, depth?: GateDepth) => {
-    announce(
-      `${relative(root, dir)} output:\n${output.trimEnd().split("\n").slice(-TAIL).join("\n")}`,
-    );
+    announce(`${repo} output:\n${output.trimEnd().split("\n").slice(-TAIL).join("\n")}`);
     return row(verdict, note, depth);
   };
   try {
@@ -253,7 +233,7 @@ async function raise(dir: string, plan: RaisePlan): Promise<Row> {
       return row("green", "pushed pending raise", depth);
     }
     const result = await withDetached(at, base, async (isolated) => ({
-      raised: await raiseIn(isolated, main, at.print),
+      raised: await raiseIn({ checkout: isolated, folder }, main, at.print),
       commit: gitOut(isolated, ["rev-parse", "HEAD"]),
     }));
     const pushed = result.commit !== base;
@@ -262,7 +242,7 @@ async function raise(dir: string, plan: RaisePlan): Promise<Row> {
       result: result.raised,
       pushed,
       log: output,
-      publishedNote: () => publishedRaise(dir, plan),
+      publishedNote: () => publishedRaise(join(dir, folder), plan),
     });
     const done = ["green", "current"].includes(summary.verdict) ? row : failed;
     return done(summary.verdict, summary.note, summary.showDepth ? depth : undefined);
@@ -280,27 +260,38 @@ function publishedRaise(dir: string, plan: Exclude<RaisePlan, { blocked: string 
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 let running = 0;
-type Plan = { dir: string; plan: RaisePlan };
+type Plan = { dir: string; folders: string[]; plan: RaisePlan };
 async function lane(queue: Plan[], width: number, rows: Row[]) {
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       // Above one waiting process per core a new gate waits, while at least one runs.
       while (running > 0 && loadavg()[0] > cores) await pause(5000);
       running++;
-      const row = await raise(next.dir, next.plan);
+      // One folder after the other: each raise starts from the commit the one before it pushed.
+      for (const [at, folder] of next.folders.entries()) {
+        const plan = at ? await prepare(next.dir, folder) : next.plan;
+        const row = await raise(next.dir, folder, plan);
+        const depth = row.depth ? ` (${row.depth})` : "";
+        announce(
+          `${row.repo}: ${row.verdict}${depth} in ${row.seconds} s${row.note ? `, ${row.note}` : ""}`,
+        );
+        rows.push(row);
+        if (row.verdict === "blocked") break;
+      }
       running--;
-      const depth = row.depth ? ` (${row.depth})` : "";
-      announce(
-        `${row.repo}: ${row.verdict}${depth} in ${row.seconds} s${row.note ? `, ${row.note}` : ""}`,
-      );
-      rows.push(row);
     }
   };
   await Promise.all(Array.from({ length: Math.min(width, queue.length) }, worker));
 }
 
 const started = performance.now();
-const plans = await Promise.all(consumers.map(async (dir) => ({ dir, plan: await prepare(dir) })));
+const plans = await Promise.all(
+  consumers.map(async (dir) => {
+    // Our pins stand in a root manifest alone.
+    const folders = external ? packageFolders(gitOut, dir) : [""];
+    return { dir, folders, plan: await prepare(dir, folders[0] ?? "") };
+  }),
+);
 // A full gate in a deployment repository runs its browser tests, one such gate at a time.
 const full = ({ plan }: Plan) =>
   "depth" in plan && plan.depth === "full" && (plan.tags.length > 0 || plan.pending.length > 0);

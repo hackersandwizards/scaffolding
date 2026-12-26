@@ -283,7 +283,7 @@ export function readPackage(root: string, rev?: string): Package {
   const index = rev === ":";
   const listed = git(index ? ["ls-files", "package.json"] : ["ls-tree", rev, "package.json"], root);
   if (!listed.length) return {};
-  return jsonObject(git(["show", `${index ? "" : rev}:package.json`], root));
+  return jsonObject(git(["show", `${index ? "" : rev}:./package.json`], root));
 }
 
 export function printCheckFindings(check: string, findings: Finding[], started: number) {

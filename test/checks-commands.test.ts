@@ -355,6 +355,70 @@ esac
       limit(60_000),
     );
 
+    const nestedCheckout = (rootFiles: Record<string, string>, check = "true") => {
+      const { root, dir } = oneCheckout();
+      const nested = {
+        name: "nested",
+        private: true,
+        scripts: { check },
+        dependencies: { ext: "1.0.0" },
+      };
+      prepareGit(dir, ["rm", "-q", "package.json", "bun.lock"]);
+      write(dir, {
+        ...rootFiles,
+        "sandbox/package.json": `${JSON.stringify(nested, null, 2)}\n`,
+        "sandbox/bun.lock": "{}\n",
+        "template/package.json": '{ "dependencies": { "ext": "1.0.0" } }\n',
+      });
+      prepareGit(dir, ["add", "-A"]);
+      prepareGit(dir, ["commit", "-qm", "nest"]);
+      prepareGit(dir, ["push", "-q"]);
+      const env = { ...identity, PATH: `${stubs}:${process.env.PATH}` };
+      const out = run(root, [bin("raise-all"), "--external", "--root", root], env);
+      const subjects = prepareGit(dir, ["log", "--format=%s", "origin/main"]).split("\n");
+      return { dir, out, subjects };
+    };
+
+    test(
+      "raise-all --external raises a nested package of a checkout without a root package",
+      () => {
+        const { dir, out, subjects } = nestedCheckout({});
+        expect(out.code, out.out).toBe(0);
+        expect(out.out).toMatch(
+          /\[raise-all\] area\/plain\/sandbox: green \(changed\) in \d+ s, ext 1\.0\.0 -> 2\.0\.0/,
+        );
+        expect(subjects).toEqual(["deps: raise ext 1.0.0 -> 2.0.0 in sandbox", "nest", "init"]);
+        expect(
+          prepareGit(dir, ["show", "--name-only", "--format=", "origin/main"]).split("\n"),
+        ).toEqual(["sandbox/bun.lock", "sandbox/package.json"]);
+        expect(prepareGit(dir, ["status", "--porcelain"])).toBe("");
+      },
+      limit(60_000),
+    );
+
+    test(
+      "raise-all --external pushes the root's raise and names the nested package that stays red",
+      () => {
+        const rootPackage = {
+          name: "plain",
+          private: true,
+          scripts: { check: "true" },
+          dependencies: { ext: "1.0.0" },
+        };
+        const { out, subjects } = nestedCheckout(
+          { "package.json": `${JSON.stringify(rootPackage, null, 2)}\n`, "bun.lock": "{}\n" },
+          "false",
+        );
+        expect(out.code, out.out).toBe(1);
+        expect(out.out).toMatch(/\[raise-all\] area\/plain: green \(changed\)/);
+        expect(out.out).toMatch(
+          /\[raise-all\] area\/plain\/sandbox: red \(changed\) in \d+ s, reset to HEAD/,
+        );
+        expect(subjects).toEqual(["deps: raise ext 1.0.0 -> 2.0.0", "nest", "init"]);
+      },
+      limit(60_000),
+    );
+
     test(
       "raise-all --external names each held package with its red line on a green row",
       () => {

@@ -42,8 +42,12 @@ for (let at = 0; at < args.length; at++) {
   console.error("usage: raise-pins [--external] [--commit] [--reset] [--trailer <line>]...");
   process.exit(2);
 }
-const root = repoRoot();
+const external = args.includes("--external");
+// The external raise takes the package folder it starts in, the repository's root otherwise.
+const root = external && managerOf(process.cwd()) ? process.cwd() : repoRoot();
 process.chdir(root);
+// Where root stands in the repository, "" or "<folder>/": git status prints paths from the top.
+const prefix = git(["rev-parse", "--show-prefix"], root).toString().trim();
 // No gate or build reads node_modules while an install rewrites it; the gate run below takes the
 // lock at once.
 await underLock(root, args);
@@ -57,12 +61,13 @@ const changed = () =>
       .toString()
       .split("\0")
       .filter(Boolean)
-      .map((entry) => entry.slice(3)),
+      .map((entry) => entry.slice(3))
+      .filter((path) => path.startsWith(prefix))
+      .map((path) => path.slice(prefix.length)),
   );
 // A path git lists may be a directory: a submodule or an untracked nested repository.
 const read = (path: string) =>
   statSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, "utf8") : undefined;
-const external = args.includes("--external");
 // Our own pins install with bun; the external raise also takes a checkout npm installs.
 const detected = external ? managerOf(root) : existsSync("bun.lock") ? "bun" : undefined;
 if (!detected) {
@@ -209,7 +214,7 @@ const restore = () => {
   if (args.includes("--commit")) git(["reset", "-q", "--", ...paths], root);
   for (const path of paths) {
     const listed = git(["ls-tree", "HEAD", "--", path], root).length > 0;
-    if (listed) writeFileSync(path, git(["show", `HEAD:${path}`], root));
+    if (listed) writeFileSync(path, git(["show", `HEAD:./${path}`], root));
     else if (existsSync(path)) unlinkSync(path);
   }
 };
@@ -301,7 +306,9 @@ if (!raised.length) {
   if (commit) succeeds(["git", "add", "--", ...list()]);
   process.exit(advisory ? 3 : 0);
 }
-const message = `${external ? "deps" : "pins"}: raise ${raised.join(", ")}${held.length ? `; hold ${held.join(", ")}` : ""}`;
+const kind = external ? "deps" : "pins";
+const place = prefix && ` in ${prefix.slice(0, -1)}`;
+const message = `${kind}: raise ${raised.join(", ")}${held.length ? `; hold ${held.join(", ")}` : ""}${place}`;
 const staged = commit && succeeds(["git", "add", "--", ...list()]);
 if (staged && green && succeeds(["git", "commit", "-qm", message, ...trailerArgs, "--", ...list()]))
   say(`committed "${message}"`);
