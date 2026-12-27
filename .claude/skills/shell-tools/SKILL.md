@@ -16,7 +16,9 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
 
 - In a Bash-tool pipeline or script write
   `command ls`, `command cat` and `command grep`: the shell snapshot aliases the first two, which can
-  block on stdin, and wraps `grep` in a function that has kept a line `grep -v` should drop. Prove a
+  block on stdin, and wraps `grep` in a function that has kept a line `grep -v` should drop. Behind `xargs` write the
+  bare `grep`, `cat` or `ls`: `xargs` starts no alias or function, and the builtin `command` fails
+  there, which reads as zero hits once stderr is discarded. Prove a
   filter a safeguard rests on with a control: `diff` shows exactly the dropped line.
 - `rg` recurses by default. Never pass `-r`: it is `--replace` and silently rewrites output. Write `rg -il`, never `rg -ril`.
 - An argument starting with `-` reads as flags, a pattern or a path alike (every folder under
@@ -27,6 +29,7 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
   `grep -q … || <act>` test acts on every item.
 - `jaq`'s `strftime` renders UTC, while `date` renders local time. Bucketing an epoch timestamp
   into a day through `jaq` puts everything before local 01:00 in winter (02:00 in summer, in Berlin) on the previous day.
+- `jaq` has no `IN`: filter by name with `select(.name|test("^(from|to|cc)$";"i"))`.
 - `rg` skips dot-directories, so `rg <pattern> .` reports zero hits across every skill, rule, agent and memory under `.claude/`. Pass `--hidden`, name the directory, or use `git grep`. A "no references remain" sweep run without it cannot fail.
 - `rg` with no path argument searches stdin wherever stdin is a pipe or a file, a tool call included, and hangs until the timeout, leaving an empty result file that reads as zero hits. Pass a path (`.`) and `</dev/null`. An `rg` meant to filter a pipe keeps its stdin: `</dev/null` there replaces the pipe and also reads as zero hits. It also skips binary files, so count PDFs by file name with `git ls-files` or `fd`.
 - `rg` skips PDFs, so its zero hits prove nothing in a folder holding them. Search their text with

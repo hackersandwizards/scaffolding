@@ -15,7 +15,7 @@ tells it to write no file and to read itself the `voice` skill, the channel's sk
 example text that skill points to; the session does not summarise them. What the person says about the text, dictation, answers and feedback on a draft included, is
 context, never copy, except a sentence he marks as wording to keep: the session joins it with what
 the records, the thread and public sources hold and hands over what results, never his sentences.
-The brief gives the reader's situation before the facts: who reads, what they know of the subject
+The brief gives the reader's situation before the facts: who reads, with the role their newest mail or current profile shows, what they know of the subject
 and what last passed between them and the sender, and what they will use the text for: a question
 asked before a conversation with a third person asks for points that hold against that person's
 likely answer, and the review then reads the text as that person too; then what the sender wants to learn or get, per
@@ -36,6 +36,8 @@ person about tone or order reaches the writer as what the reader should take fro
 for the first text and 25 s for each later one.
 
 Check facts (names, dates, links, recipients, language, signature), content correctness, length,
+asks (one that traces to neither his words nor a record goes), sentences telling the reader a fact
+about their own company, product or trade (they go too),
 and for a text published without release the standing approval's bans. Never phrasing or tone. Then
 read the text as its recipient, holding only what they hold: they can place it from its first
 sentence, each question has one referent, and what they would answer is what the sender wants to

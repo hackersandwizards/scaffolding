@@ -79,7 +79,8 @@ Then run phase 3 again over the accumulated diff rather than the tree.
 
 Where the repository has a `mutation` script, run it over the source files in the scope
 (`bun run mutation --mutate <files>`). A score of 0 means its test list leaves out those files' tests: add
-them to the list and run it again. Give each mutant that survives in a line the scope changed a
+them to the list and run it again. Leave out a file whose tests run under another runner than the
+script's or start a subprocess, and name it. Give each mutant that survives in a line the scope changed a
 test through the module's interface, or name it in the summary as equivalent.
 
 One pass of each. Name any finding you dismissed, and why, in the final summary, and print the prune lists there.

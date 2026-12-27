@@ -26,8 +26,9 @@ Read the file of the surface before its first call; `chrome-devtools.md` also co
 started from the command line, and `t3.md` showing the workstation's graphical browser.
 
 A terminal Claude session has neither signed-in surface. A page behind a login goes to a signed-in
-surface only. Where the session has none, or the site answers with its sign-in page, report the
-site as unavailable and stop. A page without a login (a dev server, a public page, a link that
+surface only. Where the session has none, report the site as unavailable and stop that part of the
+work. Where the site answers with its sign-in page, do the same unattended; attended, show the person
+that page as below and ask for the sign-in. A page without a login (a dev server, a public page, a link that
 carries its own access, such as an e-sign review link) goes to the first of these that works: chrome-devtools, the repository's own automation (such as Playwright).
 It goes to a signed-in surface only where the request asks for browser work.
 
@@ -35,8 +36,9 @@ Never enter a password and never sign in: the person signs in. A cookie, token o
 value may be read in the page to make a call there; it is never printed, copied or committed.
 
 - **Claude Desktop:** the person signs in in Desktop's Browser pane.
-- **T3:** an agent opens the site with `preview_open`, and the person takes control of that tab in
-  T3 and signs in there. Later threads of the same T3 service get that login. A sign-in popup,
+- **T3:** an agent opens the site with `preview_open` and `open: true`, a tab it already holds in the
+  background included, and the person takes control of that tab in
+  T3 and signs in there. A Google sign-in refused there goes to `bench-remote-browser` ([t3.md](t3.md)). Later threads of the same T3 service get that login. A sign-in popup,
   such as Sign in with Google, opens in a tab the panel never shows: before the person clicks, run
   `preview_evaluate` with `window.open = u => { location.href = u; return null; }` on their tab and
   tell them not to reload it; a popup already open shows in `preview_status`: load its URL into

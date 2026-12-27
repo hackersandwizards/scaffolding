@@ -28,6 +28,8 @@ choice to please: agreement carries its reason.
   again. The answer to the false version does not carry over.
 - An idea the person raises as a possibility gets research, then the real integration, built in
   full where it makes sense, scored in a blind review and improved from its findings.
+- A request for a review, an analysis or a concept gets findings, options and a recommendation. The
+  change itself waits for the person's pick, unless the request or the skill it runs says to fix.
 - Settle a question at a reachable source (code you hold, a third party's public docs, a probe) or
   with the colleague who owns it, before asking a client. Escalate only a
   decision: direction, money, a relationship, or anything leaving the company.
@@ -77,7 +79,8 @@ choice to please: agreement carries its reason.
 - An effort estimate names its method and cross-checks it against a second one, such as the client's
   own velocity. Mark every figure that is your judgement rather than a measurement. Never cut
   agent-built scope by person-hours; report the serial gate, dependency order and what waits on a
-  person instead.
+  person instead. Give that work an order, never a calendar day of ours, and write "after X" only
+  where X lies outside us or the work would break what is live without it.
 - Give a number with the age of its source and whether its window is representative. Group a count
   by its own status field before calling it reach, audience or capacity. Where someone else owns
   the calculation, hand over the rows and name the missing terms, never a total.

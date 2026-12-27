@@ -45,7 +45,9 @@ and each browser build in a shared cache that no installed version still pins an
 running process uses is then deleted.
 
 Report per repository: the commit hash or "nothing to update", and each dependency or advisory left
-behind, with the failing check or advisory ID.
+behind, with the failing check or advisory ID. Before calling a major held, test its blocker in this
+run: every dist-tag of the companion package that blocks it, and whether the service and its data
+may change. The red check alone is no reason.
 
 ## All
 
