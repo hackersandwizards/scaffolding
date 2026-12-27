@@ -27,8 +27,9 @@ started from the command line, and `t3.md` showing the workstation's graphical b
 
 A terminal Claude session has neither signed-in surface. A page behind a login goes to a signed-in
 surface only. Where the session has none, report the site as unavailable and stop that part of the
-work. Where the site answers with its sign-in page, do the same unattended; attended, show the person
-that page as below and ask for the sign-in. A page without a login (a dev server, a public page, a link that
+work. Where the site answers with its sign-in page, show the person that page as below and ask for the
+sign-in. Unattended, leave that page open in the thread's one tab for the site, which a later run
+reuses instead of opening another, name it in the report and stop that part of the work. A page without a login (a dev server, a public page, a link that
 carries its own access, such as an e-sign review link) goes to the first of these that works: chrome-devtools, the repository's own automation (such as Playwright).
 It goes to a signed-in surface only where the request asks for browser work.
 

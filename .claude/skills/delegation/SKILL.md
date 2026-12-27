@@ -121,7 +121,7 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
   with its reason.
 - Every status reads each open row's last progress and names the rows with none since the previous
   status. A row that can start and has not goes to a delegate in that turn. An item the person
-  raised carries its state and the day it reaches the test environment, the late ones named unasked.
+  raised carries its state and its place in the order, one without progress named unasked.
 - A CI job that ended `cancelled` never ran: rerun it alone, and count it neither as passed nor as
   a known red.
 - A deadline, hold or limit you carry only from your own context summary is your claim until you
