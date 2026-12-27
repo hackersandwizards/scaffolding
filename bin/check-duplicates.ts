@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { eslintIgnorePatterns } from "../config/eslint-ignores.js";
-import { cloneLocation, scanClones } from "../lib/clones.ts";
+import { cloneLocation, duplicateMinimum, scanClones } from "../lib/clones.ts";
 import { runTrackedLint } from "../lib/extra-lint.ts";
 import { renderGuides } from "../lib/guides.ts";
 import { lintPathExemptions } from "../lib/lint-path-exemptions.ts";
@@ -13,10 +13,17 @@ import { printCheckFindings, type Finding } from "../lib/repo.ts";
 import { regularInput } from "../lib/tracked-inputs.ts";
 
 function reportDuplicateBlocks(root: string, files: string[]) {
+  const { lines, tokens } = duplicateMinimum;
   // jscpd compares end - start. The JSON report counts both endpoints.
-  const clones = scanClones(root, files, ["--min-lines", "4", "--min-tokens", "50"]).filter(
-    ({ lines, tokens }) => lines >= 5 && tokens >= 50,
-  );
+  const scan = scanClones(root, files, [
+    "--min-lines",
+    String(lines - 1),
+    "--min-tokens",
+    String(tokens),
+  ]);
+  for (const warning of scan.warnings)
+    if (!/^warning: jscpd analyzed no files/i.test(warning)) console.error(warning);
+  const clones = scan.clones.filter((clone) => clone.lines >= lines && clone.tokens >= tokens);
   for (const { first, second } of clones)
     console.error(`[duplicates] ${cloneLocation(first)} duplicates ${cloneLocation(second)}`);
   if (clones.length) process.stderr.write(renderGuides(["duplicated-block"]));
