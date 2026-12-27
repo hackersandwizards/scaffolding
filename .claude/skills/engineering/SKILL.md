@@ -27,6 +27,10 @@ what you did with it, those left alone included, however short the reply is.
 
 Read `tests.md` before you write, review or brief a change to tests or to the structure of code.
 
+Read `state.md` before you plan, brief or review a change that writes a stored value, decides
+something new from one, shows stored data to someone who did not see it before, calls another
+system, or reloads data while a person may be typing.
+
 | Look up                                                                                                                                                                                                                          | What follows from a find                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Working:** the tests that cover this code, run now                                                                                                                                                                             | None for the behaviour you touch: write it first. For a bug or new behaviour see it fail on the old code, at a limit with the values on both sides; before a refactoring it passes and pins what is there                                                                                                 |
