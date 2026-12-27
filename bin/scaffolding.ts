@@ -33,7 +33,7 @@ const directChecks = [
   "unused",
 ];
 const usage =
-  "usage: scaffolding check [--changed [<from>..<to>...] | --no-browser] | scaffolding push-depth | scaffolding <shell|python|terraform|dockerfile|workflows|duplicates|unused> | scaffolding markdown [--fix] | scaffolding layers [--write] | scaffolding test [<vitest args>...] | scaffolding fix";
+  "usage: scaffolding check [--changed [<from>..<to>...] | --no-browser] | scaffolding push-depth | scaffolding <shell|python|terraform|dockerfile|workflows|duplicates|unused> | scaffolding markdown [--fix] | scaffolding layers [--write] | scaffolding similar [<path>...] | scaffolding test [<vitest args>...] | scaffolding fix";
 help("scaffolding", usage);
 withoutEnvFile("scaffolding");
 
@@ -91,6 +91,7 @@ if (fix) {
 }
 
 const direct =
+  command === "similar" ||
   (command !== undefined && directChecks.includes(command) && commandArgs.length === 0) ||
   (command === "layers" &&
     (commandArgs.length === 0 || (commandArgs.length === 1 && commandArgs[0] === "--write"))) ||

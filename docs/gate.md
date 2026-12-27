@@ -122,6 +122,9 @@ commands in either dependency section. This includes `@astrojs/check` when the g
 a root `package.json` and tracked JavaScript or TypeScript. A Knip error fails the step.
 
 Run either check on demand with `bun run scaffolding duplicates` or `bun run scaffolding unused`.
+The gate finds copied blocks only. `bun run scaffolding similar <path>...` lists functions that share
+their structure under other names, for an agent to read before it changes those files. It is no gate
+step, because many such pairs are fine.
 To skip a gate step, set `scaffolding.skip.duplicates` or `scaffolding.skip.unused` with a reason.
 
 **Layers.** The `layers` step compares `docs/architecture/layers.md` with the generated map. Each Oxlint override

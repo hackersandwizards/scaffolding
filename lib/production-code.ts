@@ -4,11 +4,16 @@ import { TEST } from "./repo.ts";
 export const javaScriptOrTypeScript = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 export const oxlintSource = /\.(?:[cm]?[jt]s|[jt]sx|astro)$/;
 
-export function productionCode(path: string) {
-  return (
-    javaScriptOrTypeScript.test(path) &&
-    !TEST.test(path) &&
-    !/(?:\.d\.[cm]?ts$|\.min\.|\.stories\.)/.test(basename(path)) &&
-    !/(?:^|\/)(?:dist|vendor|node_modules|public)\//.test(path)
-  );
-}
+const production = (path: string) =>
+  !TEST.test(path) &&
+  !/(?:\.d\.[cm]?ts$|\.min\.|\.stories\.)/.test(basename(path)) &&
+  !/(?:^|\/)(?:dist|vendor|node_modules|public)\//.test(path);
+
+export const productionCode = (path: string) =>
+  javaScriptOrTypeScript.test(path) && production(path);
+
+/** Production sources of the languages whose functions jscpd compares by structure. */
+export const comparedSource = (path: string) =>
+  /\.(?:[cm]?[jt]s|[jt]sx|astro|vue|svelte|py|rb|go|rs|java|kts?|scala|cs|c|h|cc|cpp|hpp|php|swift|clj[cs]?)$/.test(
+    path,
+  ) && production(path);
