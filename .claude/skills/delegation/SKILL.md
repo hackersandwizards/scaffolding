@@ -108,7 +108,7 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
 - A brief for code work asks the report to list every assertion, threshold, fixture or pinned
   expectation the run changed, each with its old and new value and the reason. One a review finds
   unlisted is a finding, whatever the suite reports. It also asks that each test the run adds is
-  seen red once, the red line quoted.
+  seen red once, the red line quoted: one that pins existing behaviour by a control that breaks it.
 - A brief whose delegate calls a client's live interface says: one request at a time, read-only,
   a pause between calls, no retry loop, stop at the first error. In a client's test or QA system
   calls that write go ahead the same way, with invented people and marked records on one list; in
@@ -141,5 +141,4 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
 | Occasion                                                                    | Read             |
 | --------------------------------------------------------------------------- | ---------------- |
 | A development job or any code work; which model a role runs on; Codex flags | `development.md` |
-| A brief that adds or reshapes tests, or restructures code for a design rule | `test-briefs.md` |
 | A text that leaves the session for a reader; public web research            | `writing.md`     |

@@ -1,6 +1,6 @@
-# Briefs for test and restructuring work
+# Tests and restructuring
 
-Put the points that apply into the first brief, the reviewer's included.
+Put the points that apply into a delegate's first brief, the reviewer's included.
 
 ## Adding or reshaping tests
 
@@ -12,7 +12,7 @@ Put the points that apply into the first brief, the reviewer's included.
   built once and the rows read it.
 - An order row has an input whose order differs from the expected one; a placement check is a literal
   list, never two `indexOf` compared, since -1 passes.
-- An assertion is removed only as a duplicate of one in the same test, named by file and line. A new
+- An assertion moves with its case; it is removed only as a duplicate of one in the same test, named by file and line. A new
   row asserts what no existing test does.
 - Browser tests sharing one browser get a context each.
 - For a count or no-condition rule, hand implementer and reviewer a detector for the shapes the rule
@@ -21,8 +21,8 @@ Put the points that apply into the first brief, the reviewer's included.
 
 ## Restructuring for a design rule
 
-- Each extracted function gets direct rows in the same handover, each extracted module its own test
-  file; a draw or layout function's test compares every coordinate and colour with literals.
+- An extracted function takes its cases along as direct rows where that is the cheapest level that
+  shows them, an extracted module its own test file; a draw or layout function's test compares every coordinate and colour with literals.
 - A comment stating a fact (a measurement, a past failure, a reason) moves with its code.
 - No stand-ins: filter plus sort for a flagged loop, a condition moved into a `??` default or helper,
   loose parameters packed into an object, a boolean or state object handed between steps.

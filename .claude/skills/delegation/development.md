@@ -19,13 +19,17 @@ A brief for a code row, where the case applies:
 - It changes an artifact to match another surface, or carries a reviewer's findings: first read the
   person's decisions on it, in `git log --format=%B -- <file>`, the decision items and the rulings
   the engagement's records name. A point already decided is a report line, never a task.
-- It orders a review: it names the head and its true base, `git merge-base <head> <candidate>`,
-  both read in that turn, and never makes a clean merge a property to check.
+- It orders a review: it names each commit, reviewed against its parent, or for a branch the head and
+  its true base, `git merge-base <head> <target>`, read in that turn, and never makes a clean merge a property to check.
 - It orders a lookup whose answer picks a code path: the lookup returns the exact value the code
   compares, never a prefix or a category of yours, and each "none" comes with a control of the same
   shape, under the same session settings, that must hit.
 - The commit carries the trailer of the model that wrote the code, when you commit a builder's
   files too. That author decides which family may review it.
+- It adds or changes code: it asks for what the implementer looked up before the change (covering
+  tests, other places that decide the same thing, callers, precedent), each find with file and line
+  and what was done with it. The reviewer gets that list and the changed expectations,
+  checks both against the commits and names what they miss.
 - It opens a review-and-fix loop: it carries a one-page contract with each guarantee and its
   purpose, the named limits and what stays untouched. A finding that leaves every purpose intact
   goes in the report and opens no round. A guarantee of completeness ("every table") is met only by
@@ -65,6 +69,8 @@ A brief for a code row, where the case applies:
 - The session that takes a development job runs it to its end, on whatever model it runs; no other
   session coordinates it. On the planner's or the implementer's model it does that role itself;
   otherwise it hands the role over and writes no code.
+- The planner runs the research before it cuts rows, lists the existing rules the change would alter,
+  and says so where the change does not fit the system.
 - An epic is a part of the job that ships on its own. The planner, or the session where none runs,
   writes the checklist as a JSON file in the scratch folder, one row per task: `id`, `task`,
   `check` (a command or an observable result), `implementer`, `depends_on`, `status` (`open`, `pass`, `fail`).
@@ -93,8 +99,8 @@ Measured December 2026, index points from Artificial Analysis (Intelligence Inde
 | Model      | Strong at                                                                                               | Weak at                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Opus 5.6   | planning (high/xhigh), complex repo coding, schedules, rules, memory, reviews (58.9 med, 61.2 high)     | shares Anthropic quota pool across interactive, coding and schedule runs                  |
-| Sonnet 5.6 | outbound texts (AA-PersonalityBench at max effort, natural sounding: 1542 Elo, Opus 5.6 1325, Neon 933) | 49.1 at medium: below Opus 5.6 medium in automation (74% vs 82%) and knowledge work |
-| Neon | web research (86% non-hallucination), tool chains (87.3% AutoBench) | filler-heavy prose; heavier per turn on short loops; shares Gemini quota pool with Helium |
+| Sonnet 5.6 | outbound texts (AA-PersonalityBench at max effort, natural sounding: 1542 Elo, Opus 5.6 1325, Neon 933) | 49.1 at medium: below Opus 5.6 medium in automation (74% vs 82%) and knowledge work       |
+| Neon       | web research (86% non-hallucination), tool chains (87.3% AutoBench)                                     | filler-heavy prose; heavier per turn on short loops; shares Gemini quota pool with Helium |
 | Helium     | fast parallel exploration and light edits under Neon on Google quota (49.8 high, 54.8 xhigh)            | weaker coding accuracy than Opus 5.6 or Sol 6.2 high; flatter human prose                 |
 | Sol 6.2    | exact specs, edge cases, unattended sweeps, Codex browser automation (47.9 med, 51.1 high, ~$0.47-0.65) | stops short on long open loops, needs explicit specs; weak on records and repo Q&A        |
 | Astra 6.3  | greenfield builds, code migrations, PR/security reviews, planner fallback (57.6 high, 61.5 max)         | scope creep and unauthorized edits in existing repos, weak self-review                    |

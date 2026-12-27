@@ -1,4 +1,4 @@
 interface:
   display_name: "Engineering"
-  short_description: "How to build and change software in our own repositories, not to judge a client's architecture"
-  default_prompt: "Use $engineering before implementing, refactoring, or planning repository work."
+  short_description: "How to build, change and review code in a repository, not to judge a client's architecture"
+  default_prompt: "Use $engineering before planning, changing or reviewing code."

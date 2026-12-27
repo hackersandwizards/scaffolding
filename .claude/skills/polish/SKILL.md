@@ -62,6 +62,9 @@ before state right before the fix is edited in and the after state right behind 
 shares its load, and write the 1-minute load average beside each series.
 
 Hand one reviewer per module or top-level directory to a model that wrote none of its code, as `delegation` hands work over and `blind-review` chooses, to review it for minimalism, design, coupling between modules, performance and security, with the path of `references/failure-modes.md` in its prompt to read in full. Reviewers report and do not edit.
+Give each reviewer the evidence for its module first: the files changed most, the files that change
+together, from `git log`, and the functions that resemble each other. Where no test covers a place worth restructuring, the first
+proposal is that test.
 
 Review the instruction artifacts as their own module, yourself: `.claude/` rules, agents, and skills, plus `CLAUDE.md`. Measure what every session here starts with, the bytes of the rules without `paths:`, `CLAUDE.md`, the agent files, the memory indexes and the skill descriptions, and report it before and after this run's cuts. Look for a pointer to a path that no longer exists, a cap or boundary that contradicts an always-on rule, one rule stated twice inside a single skill or among the artifacts that are not skills, and any skill pointing outside its own directory at another skill, rule, agent or memory file by link or by name, other than a channel's reference skill it loads or a skill it runs as a step.
 Load `agent-feedback` before fixing one: it says where the fix to a mirrored file goes and how the

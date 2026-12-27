@@ -33,6 +33,9 @@ none, because receipt".
 
 ## Whenever a review runs
 
+A review of code takes only "Reviewer commands" from this file: its reviewer gets the commit range,
+the expected behaviour and the check results, and its rounds end as the development job sets them.
+
 1. Before the first draft, or before the first round where a draft exists, fix the medium, the
    audience and the real display size. Check: every reviewer prompt names all three.
 2. Take the personas from the real target audience. Fix the criteria before scoring; for visual

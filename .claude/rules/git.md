@@ -28,9 +28,11 @@ description names.
   (`docs/agent-work/items/goal.md`), never in a rule. Beside a hold on named or unreleased
   commits, push only your own by hash with scaffolding's `push-own <commit>...`, which replays the
   rest locally on top; a hold on every push stops yours too. A hold that names its end lifts then:
-  read the goal item again before calling a repository held. In a client's repository, whose `origin` lies
-  outside our own organisation, a delegate commits without pushing, and its
-  principal pushes once it has read the commit.
+  read the goal item again before calling a repository held. A delegate commits and never
+  pushes, in every repository, the update at the start of its run included: the session that ordered
+  the work reads the commit and pushes once the review the work needs has passed, or at once in a
+  fast phase the goal item records. Only a delegate that runs a whole schedule, or whose brief quotes
+  an approval naming the push, pushes itself.
   A check's exit status decides the commit and push: chain them with `&&`
   (`<check> > <log> 2>&1 && git commit -- <paths>`), never behind `;` or a pipe, which go past a
   red check. The check before a commit is the repository's check for the changed paths where it
@@ -43,8 +45,9 @@ description names.
 - Before any work in a repository, commit, `git fetch`, `git merge origin/<default branch>`, and
   push, never `git pull`. A read-only run only fetches and reads `origin/<default branch>` with
   `git show`. Where `pgrep -x claude`, which skips your own session, finds no process whose working
-  directory, read with `lsof -a -d cwd -p <pid>`, lies inside this repository, commit every change
-  while the gate passes. Otherwise commit only your own and a file `polish` adopts as abandoned, never stash, and ask the person in plain
+  directory, read with `lsof -a -d cwd -p <pid>`, lies inside this repository, and
+  `find ~/.codex/sessions ~/.pi/agent/sessions -name '*.jsonl' -mmin -60 -exec grep -lF "$(git rev-parse --show-toplevel)" {} +`
+  prints no session but your own, commit every change while the gate passes. Otherwise commit only your own and a file `polish` adopts as abandoned, never stash, and ask the person in plain
   words only where another session's file blocks the merge. In a conflict keep both sides'
   additions, the later change winning where they contradict. A rejected push repeats the update.
   Where the merge fails, read each record you act on from `origin/<default branch>` with `git show`.

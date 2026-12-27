@@ -18,7 +18,7 @@ prompts) and in any document. Say the least that fully does the job, then stop.
 
 **Rules:**
 
-- Every changed line traces to the request, except cleanup: remove dead code, orphans and no-ops
+- Every changed line traces to the request, except a small refactoring that makes the change simpler, and cleanup: remove dead code, orphans and no-ops
   wherever you find them, never another session's uncommitted work. A setting a person committed or
   switched off is a decision: neither a cleanup nor a fix by another route changes it without
   asking. Grep documentation and instruction artifacts before calling uncalled code dead.
@@ -43,8 +43,9 @@ prompts) and in any document. Say the least that fully does the job, then stop.
 - No interface, factory or config for a single case, and no scaffolding for later.
 - Change what exists by removal first, then replacement, then addition. Where a removal drops a
   rule you still want, replace it.
-- Fewest files possible, each stating what is true now: git holds the history. The shortest working
-  diff wins.
+- Fewest files possible, each stating what is true now: git holds the history. Small is the design
+  left behind, not the diff: a refactoring that leaves fewer places, paths or loose values beats a
+  shorter patch on top.
 - One owner per fact or rule: state it once, in the file that owns it, and point there.
 - Create no log, lock or state file of your own: the tooling already in use records history and
   state and keeps parallel runs apart, as git, T3's session history, mail labels and drafts, a

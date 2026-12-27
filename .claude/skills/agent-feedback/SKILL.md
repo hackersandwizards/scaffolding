@@ -75,8 +75,10 @@ A failure that costs a second time in one session names its owner:
   what sits next door by design. The walk reports a step it cannot carry out or a
   contradiction; a case the text leaves open is the model's call in the moment, never a line to add.
 - A rule that fires on a minority of turns gets `paths:` frontmatter or becomes a skill. Reference
-  material is never always-on. A `paths:` rule loads on a Read, `cat` or Write of a matching file,
-  never on a grep or the Skill tool, so a clause that must fire before any Read stays always-on.
+  material is never always-on. A `paths:` rule loads on a Read, or on a shell command
+  that reads one matching file and nothing else, never on two files, a pipe, a chain, `git show` or
+  the Skill tool, and agents mostly read in batches: a clause that must fire stays always-on, as one
+  line that loads the skill holding the rest.
 - A rule rising into a router is re-scoped per mode as a list of what each mode may write, never
   universalized into one sentence. A surface several operations share (reading a profile) is its
   own file, and a step whose mechanics contradict the shared ones is a surface, not an operation.
