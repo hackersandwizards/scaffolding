@@ -1,7 +1,8 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, symlinkSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, symlinkSync, utimesSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import * as fs from "node:fs";
+import { expect, test, vi } from "vitest";
 import { ChangeHistory } from "../lib/change-history.ts";
 import * as clones from "../lib/clones.ts";
 import { similarFunctions } from "../lib/similar-functions.ts";
@@ -71,7 +72,7 @@ test.each([
     title: "an identical copy",
     first: overdue,
     second: overdue,
-    pair: "copied block a.ts:1-5 and lib/b.ts:1-5",
+    pair: "copied block a.ts:1-5, lib/b.ts:1-5",
   },
 ])("evidence lists $title", ({ first, second, pair }) => {
   using directory = testDirectory();
@@ -79,9 +80,8 @@ test.each([
   commitFiles(directory.folder, { "a.ts": first, "lib/b.ts": second });
   const run = runEvidence(directory.folder, []);
   expect(run.status, run.output).toBe(0);
-  expect(run.output).toContain(
-    `[evidence] copied blocks and similar functions: 1, 2 files analyzed\n[evidence]   ${pair}\n`,
-  );
+  expect(run.output).toContain("2 files analyzed");
+  expect(run.output).toContain(pair);
 });
 
 test.each([
@@ -97,9 +97,7 @@ test.each([
   commitFiles(directory.folder, { "a.ts": overdue, "lib/b.ts": late, "c.ts": "export {};\n" });
   const run = runEvidence(directory.folder, args, { folder, caller });
   expect(run.status, run.output).toBe(0);
-  expect(run.output).toContain(
-    `[evidence] copied blocks and similar functions: ${pairs}, 2 files analyzed\n`,
-  );
+  expect(run.output).toContain(`[evidence] similar functions: ${pairs}\n`);
 });
 
 test("evidence names a file whose functions it does not compare", () => {
@@ -148,21 +146,28 @@ test("evidence lists a whole copied group from a member without a direct compari
   auditFixture(root, {});
   commitFiles(root, { "a.ts": overdue, "b.ts": overdue, "c.ts": overdue });
   const { output } = runEvidence(root, ["b.ts"]);
-  expect(output).toContain("copied block a.ts:1-5 and b.ts:1-5 and c.ts:1-5");
+  expect(output).toContain("copied block b.ts:1-5, a.ts:1-5, via another match: c.ts:1-5");
   expect(output).not.toContain("100%");
 });
 
 test.each([
-  ["identical", overdue, "copied"],
-  ["name-only", overdue.replace("overdue", "late"), "copied"],
-  ["parameters", late, "similar"],
-])("the similarity scan keeps a substantial three-line %s copy", (_, source, kind) => {
+  ["identical", overdue, ["copied"]],
+  ["name-only", overdue.replace("overdue", "late"), ["copied"]],
+  ["parameters", late, ["copied", "similar"]],
+])("the similarity scan keeps a substantial three-line %s copy", (_, source, kinds) => {
   using directory = testDirectory();
   const root = directory.folder;
   writeAuditFiles(root, { "a.ts": threeLines(overdue), "b.ts": threeLines(source) });
   const { matches } = similarFunctions(root, ["a.ts", "b.ts"]);
-  expect(matches).toHaveLength(1);
-  expect(matches[0].kind).toBe(kind);
+  expect(matches.map(({ kind }) => kind).sort()).toEqual(kinds);
+});
+
+test("evidence accepts an absolute path through a symlink to the repository", () => {
+  using directory = testDirectory();
+  const root = directory.folder;
+  auditFixture(root, { "a.ts": overdue });
+  symlinkSync(root, join(root, "alias"));
+  expect(runEvidence(root, [join(root, "alias/a.ts")]).status).toBe(0);
 });
 
 test.each(["root.ts", "./root.ts"])("evidence rejects the untracked caller file %s", (arg) => {
@@ -268,7 +273,7 @@ test("evidence names a staged file with no history under its current name", () =
   gitInFixture(root, ["mv", "old.ts", "new.ts"]);
   const { output } = runEvidence(root, ["new.ts"]);
   expect.soft(output).toContain("current names");
-  expect(output).toContain("no counted commits: new.ts");
+  expect(output).toContain("no commits in these 180 days: new.ts");
 });
 
 test.each(["cxx", "hh", "hxx"])("evidence selects C++ sources with .%s", (ext) => {
@@ -291,38 +296,45 @@ test("the next clone scan removes abandoned copies and keeps live scratch direct
   const cache = join(root, "node_modules/.cache/scaffolding");
   const stopped = spawnSync(process.execPath, ["-e", ""]);
   const dead = `duplicates-${stopped.pid}-AB1234`;
+  const fresh = `duplicates-${stopped.pid}-AB1235`;
   const live = `duplicates-${process.pid}-AB1234`;
   writeAuditFiles(root, {
     "a.ts": overdue,
-    [`node_modules/.cache/scaffolding/${dead}/sources/a.ts`]: overdue,
-    [`node_modules/.cache/scaffolding/${live}/sources/a.ts`]: overdue,
+    ...Object.fromEntries(
+      [dead, fresh, live].map((dir) => [
+        `node_modules/.cache/scaffolding/${dir}/sources/a.ts`,
+        overdue,
+      ]),
+    ),
   });
+  const old = new Date(Date.now() - 3_601_000);
+  for (const dir of [dead, live]) utimesSync(join(cache, dir), old, old);
   similarFunctions(root, ["a.ts"]);
   expect.soft(existsSync(join(cache, dead))).toBe(false);
-  expect(existsSync(join(cache, live))).toBe(true);
+  expect.soft(existsSync(join(cache, live))).toBe(true);
+  expect(existsSync(join(cache, fresh))).toBe(true);
 });
 
-test("evidence help uses its command documentation", () => {
-  using directory = testDirectory();
-  const run = runEvidence(directory.folder, ["--help"]);
-  expect.soft(run.status).toBe(0);
-  expect.soft(run.output).toContain("usage: scaffolding evidence [<path>...]");
-  expect(run.output).toContain("Findings and empty history exit 0.");
-});
+test.each([["--help"], ["unused.ts", "-h"]])(
+  "evidence help uses its command documentation for %j",
+  (...args) => {
+    using directory = testDirectory();
+    const run = runEvidence(directory.folder, args);
+    expect.soft(run.status).toBe(0);
+    expect.soft(run.output).toContain("usage: scaffolding evidence [<path>...]");
+    expect(run.output).toContain("Findings and empty history exit 0.");
+  },
+);
 
 test("evidence explains the history thresholds and labels exact matches", () => {
   using directory = testDirectory();
   auditFixture(directory.folder, {});
   commitFiles(directory.folder, { "a.ts": overdue, "b.ts": overdue });
   const { output } = runEvidence(directory.folder, []);
-  expect.soft(output).toContain("copied block a.ts:1-5 and b.ts:1-5");
+  expect.soft(output).toContain("copied block a.ts:1-5, b.ts:1-5");
   expect.soft(output).toContain("at least 4 shared commits and at least half");
   expect.soft(output).toContain("ending at HEAD");
   expect(output).toContain("commits over 30 files excluded");
-});
-
-test("the duplicate gate thresholds have a shared definition", () => {
-  expect(clones).toHaveProperty("duplicateMinimum", { lines: 5, tokens: 50 });
 });
 
 test("the history window follows commit dates across empty and misdated commits", () => {
@@ -335,4 +347,99 @@ test("the history window follows commit dates across empty and misdated commits"
   commitFiles(root, { [path]: "after HEAD" }, "2026-06-02T00:00:00Z");
   gitInFixture(root, ["commit", "--allow-empty", "-qm", "empty"]);
   expect(new ChangeHistory(root).activity(path)).toEqual({ path, recent: 1, before: 0 });
+});
+
+vi.mock("node:fs", { spy: true });
+
+test("clone scanning fails if its scratch disappears while copying", () => {
+  using directory = testDirectory();
+  const root = directory.folder;
+  const cache = join(root, "node_modules/.cache/scaffolding");
+  writeAuditFiles(root, { "a.ts": overdue, "b.ts": overdue });
+  const copy = fs.copyFileSync;
+  using intercept = vi.spyOn(fs, "copyFileSync").mockImplementationOnce((from, to) => {
+    copy(from, to);
+    const scratch = readdirSync(cache)[0];
+    rmSync(join(cache, scratch), { recursive: true });
+  });
+  expect(() => clones.scanClones(root, ["a.ts", "b.ts"], ["--min-tokens", "50"])).toThrow(
+    /scratch.*disappeared/i,
+  );
+  expect(intercept).toHaveBeenCalled();
+});
+
+test("evidence follows overlapping copied ranges", () => {
+  using directory = testDirectory();
+  const root = directory.folder;
+  const lines = Array.from(
+    { length: 13 },
+    (_, n) => `result += row.value${n} * row.weight${n};\n`,
+  ).join("");
+  const first = `let result = 0;\n${lines}result += row.backup + row.reserve;\n`;
+  const second = `let result = -1;\n${lines}result += row.extra - row.offset;\n`;
+  auditFixture(root, { "a.ts": first, "b.ts": first, "c.ts": second, "d.ts": second });
+  const { output } = runEvidence(root, ["d.ts"]);
+  expect(output).toMatch(/via another match: a\.ts:/);
+});
+
+test("evidence follows similar and copied pairs through common locations", () => {
+  using directory = testDirectory();
+  const root = directory.folder;
+  const third = late
+    .replaceAll("late", "pending")
+    .replaceAll("due", "threshold")
+    .replaceAll("invoices", "items")
+    .replaceAll("row", "item");
+  auditFixture(root, {
+    "a.ts": overdue,
+    "b.ts": late,
+    "c.ts": third,
+    "d.ts": overdue,
+    "e.ts": late,
+  });
+  const { output } = runEvidence(root, ["c.ts"]);
+  expect(output).toMatch(/connected through .*d\.ts:/);
+});
+
+test("evidence keeps a four-line 39-token name-only copy", () => {
+  using directory = testDirectory();
+  const root = directory.folder;
+  const source = `export function priceFor(order, rate) {
+  const total = order.items * rate + order.fee - order.discount + order.tax;
+  return total > 100 ? total - 10 : total;
+}
+`;
+  auditFixture(root, { "a.ts": source, "b.ts": source.replace("priceFor", "costOf") });
+  expect(runEvidence(root, []).output).toContain("copied block a.ts:1-4");
+});
+
+test("evidence reserves space for similar functions when there are over 20 copied groups", () => {
+  using directory = testDirectory();
+  const root = directory.folder;
+  const copies = Array.from({ length: 21 }, (_, index) => {
+    const source = overdue.replaceAll(
+      /\b(?:rows|limit|row|age|state|open|id|days|overdue)\b/g,
+      (word) => `${word}${index}`,
+    );
+    return [
+      [`copy-${index}-a.ts`, source],
+      [`copy-${index}-b.ts`, source],
+    ] as const;
+  });
+  auditFixture(root, { ...Object.fromEntries(copies.flat()), "a.ts": overdue, "b.ts": late });
+  const { output } = runEvidence(root, []);
+  expect.soft(output).toContain("[evidence] copied blocks: 22,");
+  expect.soft(output.match(/^\[evidence\] {3}copied block /gm)).toHaveLength(20);
+  expect.soft(output).toContain("[evidence] similar functions: 40");
+  expect(output.match(/^\[evidence\] {3}similar function /gm)).toHaveLength(20);
+});
+
+test("evidence samples a large copied group with the named location first", () => {
+  using directory = testDirectory();
+  const root = directory.folder;
+  const copies = Array.from({ length: 8 }, (_, index) => [`file-${index}.ts`, overdue] as const);
+  auditFixture(root, Object.fromEntries(copies));
+  expect(runEvidence(root, ["file-7.ts"]).output).toMatch(
+    /copied block file-7\.ts:1-5, .*\(8 total\)/,
+  );
 });

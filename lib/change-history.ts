@@ -63,7 +63,7 @@ function* historyCommits(root: string, head: number, boundary: Set<string>) {
     const [id, time, first, ...rest] = entry.split("\0");
     if (boundary.has(id)) continue;
     const age = (head - Number(time)) / day;
-    if (age < 0 || age > year || !first) continue;
+    if (!first) continue;
     const paths = [first.slice(1), ...rest].filter(Boolean);
     if (paths.length <= sweepSize) yield { age, paths };
   }

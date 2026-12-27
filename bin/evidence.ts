@@ -8,7 +8,7 @@ import { cloneLocation } from "../lib/clones.ts";
 import { help } from "../lib/help.ts";
 import { comparedSource } from "../lib/production-code.ts";
 import { repoRoot, withoutEnvFile } from "../lib/repo.ts";
-import { similarFunctions } from "../lib/similar-functions.ts";
+import { connectedMatches, matchLocations, similarFunctions } from "../lib/similar-functions.ts";
 import { trackedInputs } from "../lib/tracked-inputs.ts";
 
 const listed = 20;
@@ -32,7 +32,12 @@ function namedFiles(root: string, tracked: string[], args: string[]) {
       const local = resolve(start, arg);
       const localOnly = isAbsolute(arg) || /^\.{1,2}(?:\/|$)/.test(arg) || callerPathExists(local);
       for (const candidate of localOnly ? [local] : [local, resolve(root, arg)]) {
-        const path = relative(root, candidate).split(sep).join("/");
+        const path = relative(
+          root,
+          isAbsolute(arg) && callerPathExists(candidate) ? realpathSync(candidate) : candidate,
+        )
+          .split(sep)
+          .join("/");
         const files = tracked.filter(
           (file) => path === "" || file === path || file.startsWith(`${path}/`),
         );
@@ -58,14 +63,42 @@ function showPathExamples(paths: string[]) {
 function reportSimilar(root: string, sources: string[], named: Set<string> | undefined) {
   const { matches, analyzed, warnings } = similarFunctions(root, sources);
   for (const warning of warnings) say(warning);
-  const wanted = matches.filter(({ sides }) => !named || sides.some(({ path }) => named.has(path)));
-  say(`copied blocks and similar functions: ${wanted.length}, ${analyzed} files analyzed`);
-  sayTop(wanted, (match) => {
-    const locations = match.sides.map(cloneLocation).join(" and ");
-    return match.kind === "copied"
-      ? `  copied block ${locations}`
-      : `  similar function (${Math.round(match.similarity * 100)}%) ${locations}`;
+  const direct = matches.filter(({ sides }) => !named || sides.some(({ path }) => named.has(path)));
+  const copied = direct.filter(({ kind }) => kind === "copied");
+  const groups = connectedMatches(
+    matches.filter(({ kind }) => kind === "copied"),
+    copied,
+  );
+  const known = new Set(matchLocations(direct));
+  say(`copied blocks: ${groups.length}, ${analyzed} files analyzed`);
+  sayTop(groups, (group) => {
+    const sides = group.flatMap(({ sides }) => sides);
+    const locations = [...sides.filter(({ path }) => named?.has(path)), ...sides].map(
+      cloneLocation,
+    );
+    const examples = [...new Set(locations)].map((location) =>
+      known.has(location) ? location : `via another match: ${location}`,
+    );
+    return `  copied block ${showPathExamples(examples)}`;
   });
+  const similar = direct.filter((match) => match.kind === "similar");
+  say(`similar functions: ${similar.length}`);
+  sayTop(
+    similar,
+    (match) =>
+      `  similar function (${Math.round(match.similarity * 100)}%) ${match.sides.map(cloneLocation).join(" and ")}`,
+  );
+  if (named) {
+    const shown = new Set([...known, ...matchLocations(groups.flat())]);
+    const indirect = connectedMatches(matches, direct).flatMap((group) => {
+      const locations = matchLocations(group).filter((location) => !shown.has(location));
+      return locations.length ? [locations] : [];
+    });
+    sayTop(
+      indirect,
+      (locations) => `  connected through another match: ${showPathExamples(locations)}`,
+    );
+  }
   const selected = new Set(sources);
   const left = [...(named ?? [])].filter((file) => !selected.has(file));
   if (left.length)
@@ -105,10 +138,16 @@ function reportHistory(root: string, files: string[], tracked: Set<string>) {
   sayTop(active, ({ path, recent, before }) => `  ${recent} and ${before} ${path}`);
   const inactive = activity.filter(({ recent, before }) => recent + before === 0);
   if (inactive.length)
-    say(`  no counted commits: ${showPathExamples(inactive.map(({ path }) => path))}`);
+    say(
+      `  no commits in these ${2 * activityDays} days: ${showPathExamples(inactive.map(({ path }) => path))}`,
+    );
 }
 
-help("scaffolding evidence");
+help(
+  "scaffolding evidence",
+  undefined,
+  process.argv.slice(2).some((arg) => arg === "--help" || arg === "-h"),
+);
 withoutEnvFile("evidence");
 try {
   const root = realpathSync(repoRoot());

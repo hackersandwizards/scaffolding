@@ -3,8 +3,8 @@ import { join } from "node:path";
 
 /** Answers `--help` as the first argument with the command's row of docs/commands.md on stdout,
  * after `usage` where the command's own usage line names more than the row does. */
-export function help(name: string, usage?: string) {
-  if (process.argv[2] !== "--help") return;
+export function help(name: string, usage?: string, requested = process.argv[2] === "--help") {
+  if (!requested) return;
   const doc = readFileSync(join(import.meta.dir, "..", "docs", "commands.md"), "utf8");
   const row = doc.split("\n").find((line) => new RegExp(`^\\| \`${name}[ \`]`).test(line));
   if (!row)

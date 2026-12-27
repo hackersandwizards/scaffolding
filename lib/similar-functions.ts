@@ -1,45 +1,54 @@
-import {
-  cloneLocation,
-  duplicateMinimum,
-  scanClones,
-  type Clone,
-  type CloneSide,
-} from "./clones.ts";
+import { cloneLocation, scanClones, type CloneSide } from "./clones.ts";
 
-type SimilarMatch =
-  | { kind: "copied"; sides: CloneSide[] }
-  | { kind: "similar"; sides: [CloneSide, CloneSide]; similarity: number; lines: number };
+const copiedMinimumTokens = 30;
 
-function copiedGroups(exact: Clone[]): SimilarMatch[] {
-  const links = new Map<string, CloneSide[]>();
-  for (const { first, second } of exact) {
-    for (const [from, to] of [
-      [first, second],
-      [second, first],
-    ]) {
-      const key = cloneLocation(from);
-      const neighbors = links.get(key);
-      if (neighbors) neighbors.push(to);
-      else links.set(key, [to]);
-    }
+type Pair = { sides: [CloneSide, CloneSide]; lines: number };
+type Match = Pair & ({ kind: "copied" } | { kind: "similar"; similarity: number });
+
+function* overlappingMatches(side: CloneSide, sameFile: Set<Match>, visited: Set<Match>) {
+  for (const other of sameFile) {
+    if (
+      !other.sides.some(
+        (to) => side.path === to.path && side.start <= to.end && to.start <= side.end,
+      )
+    )
+      continue;
+    sameFile.delete(other);
+    if (visited.has(other)) continue;
+    visited.add(other);
+    yield other;
   }
+}
 
-  const groups: SimilarMatch[] = [];
-  for (const { first } of exact) {
-    if (!links.has(cloneLocation(first))) continue;
-    const queue = [first];
-    const sides: CloneSide[] = [];
-    for (const side of queue) {
-      const key = cloneLocation(side);
-      const neighbors = links.get(key);
-      if (!neighbors) continue;
-      links.delete(key);
-      sides.push(side);
-      for (const neighbor of neighbors) queue.push(neighbor);
+export function connectedMatches(matches: Match[], starts: Match[]) {
+  const byPath = new Map<string, Set<Match>>();
+  for (const match of matches)
+    for (const { path } of match.sides) {
+      const sameFile = byPath.get(path) ?? new Set<Match>();
+      sameFile.add(match);
+      byPath.set(path, sameFile);
     }
-    groups.push({ kind: "copied", sides });
+
+  const groups: Match[][] = [];
+  const visited = new Set<Match>();
+  for (const start of starts) {
+    if (visited.has(start)) continue;
+    const group = [start];
+    visited.add(start);
+    for (const match of group)
+      for (const side of match.sides) {
+        const sameFile = byPath.get(side.path);
+        if (!sameFile) continue;
+        sameFile.delete(match);
+        for (const other of overlappingMatches(side, sameFile, visited)) group.push(other);
+      }
+    groups.push(group);
   }
   return groups;
+}
+
+export function matchLocations(matches: Match[]) {
+  return [...new Set(matches.flatMap(({ sides }) => sides.map(cloneLocation)))];
 }
 
 export function similarFunctions(root: string, files: string[]) {
@@ -55,23 +64,18 @@ export function similarFunctions(root: string, files: string[]) {
     "--max-size",
     "10mb",
   ]);
-  const exact: Clone[] = [];
-  const similar: Extract<SimilarMatch, { kind: "similar" }>[] = [];
-  for (const clone of clones) {
-    if (clone.kind === "exact") {
-      if (clone.tokens >= duplicateMinimum.tokens) exact.push(clone);
+  const matches: Match[] = [];
+  for (const { first, second, kind, tokens, similarity, lines } of clones) {
+    const sides: Match["sides"] = [first, second];
+    if (kind === "exact") {
+      if (tokens >= copiedMinimumTokens) matches.push({ kind: "copied", sides, lines });
     } else {
-      if (typeof clone.similarity !== "number")
+      if (typeof similarity !== "number")
         throw new Error("jscpd returned a similar pair without its similarity");
-      similar.push({
-        kind: "similar",
-        sides: [clone.first, clone.second],
-        similarity: clone.similarity,
-        lines: clone.lines,
-      });
+      matches.push({ kind: "similar", sides, similarity, lines });
     }
   }
-  exact.sort((a, b) => b.lines - a.lines);
-  similar.sort((a, b) => b.similarity - a.similarity || b.lines - a.lines);
-  return { matches: [...copiedGroups(exact), ...similar], analyzed, warnings };
+  const score = (match: Match) => (match.kind === "copied" ? 1 : match.similarity);
+  matches.sort((a, b) => score(b) - score(a) || b.lines - a.lines);
+  return { matches, analyzed, warnings };
 }

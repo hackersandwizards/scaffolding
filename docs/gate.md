@@ -131,9 +131,11 @@ resolve from the calling folder, with a fallback to the repository root for bare
 paths that do not exist in the calling folder. Use `bun run scaffolding evidence --help`
 for the command summary.
 
-- A copied block has at least 50 tokens and can span fewer than five lines. Each group lists
-  every location. A similar function has at least 60 syntax nodes and shares at least 80% of
-  its structure with the other function. Its percentage describes that pair.
+- A copied block has at least 30 tokens and can span fewer than five lines. A similar function
+  has at least 60 syntax nodes and shares at least 80% of its structure with the other function.
+  Copied groups and similar pairs each show up to 20 results. For named paths, evidence also
+  follows overlapping ranges through other matches and labels locations reached that way.
+  Percentages describe direct pairs. Long location lists show five examples and a total.
 - Files that change together share at least four commits and at least half the commits of the
   file being reported, over the 365 days ending at HEAD.
 - Activity counts commits in the 90 days ending at HEAD and in the preceding 90 days. Both
