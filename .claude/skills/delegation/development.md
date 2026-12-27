@@ -82,12 +82,16 @@ A brief for a code row, where the case applies:
   gives the number before and after.
 - The session waits for the implementer in one blocking call and reads the commits and the checks'
   exit status without rerunning them. The reviewer reads the row's diff and its check's result.
-  A blocking finding (a defect, a failed check, a broken rule) goes back to the same implementer
-  thread once; other findings go into the report. A small finding, a few lines that
-  need no design choice, the session or its subagent fixes itself. A row with no blocking finding
-  left is `pass`. A row that fails its second review goes to the person to decide, with no third
-  round; where they are not there to answer, its commits are reverted with `git revert` and it is
-  `fail`, as is every row that depends on it.
+  A blocking finding (a defect, a failed check, a broken rule) names the damage and how a person or
+  another system reaches it, or the rule or check it breaks and where. It goes back to the same
+  implementer thread once; other findings go into the report. A small finding, a few lines that
+  need no design choice, the session or its subagent fixes itself. Whoever repairs a faulty
+  behaviour first shows it with the smallest check that fails, repairs it, sees the same check pass
+  and checks the nearest related case, such as another event on the same stored value. A fault no
+  check shows is reported as not reproduced, with what was tried, never as refuted: the second
+  review decides it. A row with no blocking finding left is `pass`. A row that fails its second
+  review goes to the person to decide, with no third round; where they are not there to answer, its
+  commits are reverted with `git revert` and it is `fail`, as is every row that depends on it.
 - The job ends when every row is `pass` or `fail` and the last commit is done as `SKILL.md`'s
   landing line says, or at a blocker only the person can lift. The report gives each row's status, every finding left open and
   every fallback taken. A finding the review raised in two rows goes to `agent-feedback`
