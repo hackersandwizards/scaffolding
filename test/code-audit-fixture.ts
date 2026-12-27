@@ -23,13 +23,9 @@ export function auditFixture(root: string, files: Record<string, string | undefi
   }
 }
 
-export function runCodeAudit(
-  root: string,
-  step: "duplicates" | "similar" | "unused",
-  args: string[] = [],
-) {
+export function runCodeAudit(root: string, step: "duplicates" | "unused") {
   const cli = join(import.meta.dirname, `../bin/check-${step}.ts`);
-  const run = spawnSync(process.execPath, ["--no-env-file", cli, ...args], {
+  const run = spawnSync(process.execPath, ["--no-env-file", cli], {
     cwd: root,
     encoding: "utf8",
     env: gitFixtureEnv(),

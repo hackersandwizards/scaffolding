@@ -12,8 +12,11 @@ const production = (path: string) =>
 export const productionCode = (path: string) =>
   javaScriptOrTypeScript.test(path) && production(path);
 
-/** Production sources of the languages whose functions jscpd compares by structure. */
+/** Production sources of the languages whose functions jscpd compares by structure. It leaves out
+ * the test names of each language, such as `cart_spec.rb` and `CartTests.cs`. */
 export const comparedSource = (path: string) =>
   /\.(?:[cm]?[jt]s|[jt]sx|astro|vue|svelte|py|rb|go|rs|java|kts?|scala|cs|c|h|cc|cpp|hpp|php|swift|clj[cs]?)$/.test(
     path,
-  ) && production(path);
+  ) &&
+  !/(?:(?:_test|_spec|Tests?)\.[^./]+|(?:^|\/)test_[^/]+\.py)$/.test(path) &&
+  production(path);

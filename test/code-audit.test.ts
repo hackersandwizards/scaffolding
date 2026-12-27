@@ -92,65 +92,6 @@ test("duplicates reports no tracked production sources", () => {
   });
 });
 
-const overdue = `export function overdue(rows, limit) {
-  const open = rows.filter((row) => row.state === "open" && row.age > limit);
-  if (open.length === 0) return [];
-  return open.map((row) => ({ id: row.id, days: row.age - limit }));
-}
-`;
-const renamed = overdue
-  .replaceAll("overdue", "late")
-  .replaceAll("rows", "invoices")
-  .replaceAll("limit", "due");
-const other = `export function label(name) {
-  switch (name) {
-    case "a": return "first";
-    case "b": return "second";
-    default: throw new Error("no label for " + name);
-  }
-}
-`;
-
-test.each([
-  {
-    title: "lists a renamed copy and passes",
-    files: { "a.ts": overdue, "lib/b.ts": renamed },
-    args: [],
-    output:
-      "[similar] 100% a.ts:1-5 and lib/b.ts:1-5\n[similar] 1 pair of similar functions, 2 files compared\n",
-  },
-  {
-    title: "finds the copy of a named folder's file outside it",
-    files: { "a.ts": overdue, "lib/b.ts": renamed, "c.ts": other },
-    args: ["lib"],
-    output:
-      "[similar] 100% a.ts:1-5 and lib/b.ts:1-5\n[similar] 1 pair of similar functions, 3 files compared\n",
-  },
-  {
-    title: "leaves out a pair between files that are not named",
-    files: { "a.ts": overdue, "lib/b.ts": renamed, "c.ts": other },
-    args: ["c.ts"],
-    output: "[similar] 0 pairs of similar functions, 3 files compared\n",
-  },
-  {
-    title: "leaves out tests",
-    files: { "a.ts": overdue, "b.test.ts": renamed },
-    args: [],
-    output: "[similar] 0 pairs of similar functions, 1 files compared\n",
-  },
-  {
-    title: "names a path it does not compare",
-    files: { "a.ts": overdue, "notes.md": "Notes\n" },
-    args: ["notes.md"],
-    output:
-      "[similar] 0 pairs of similar functions, 1 files compared\n[similar] notes.md is no source file this command compares: git add a new file first\n",
-  },
-])("similar $title", ({ files, args, output }) => {
-  using directory = testDirectory();
-  auditFixture(directory.folder, files);
-  expect(runCodeAudit(directory.folder, "similar", args)).toEqual({ status: 0, output });
-});
-
 const auditManifest = JSON.stringify({
   name: "audit-fixture",
   main: "src/index.ts",

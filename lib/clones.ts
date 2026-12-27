@@ -5,11 +5,12 @@ import { scaffoldingCache } from "./pinned-binary.ts";
 import { isObject, jsonObject } from "./repo.ts";
 
 type CloneSide = { path: string; start: number; end: number };
-type Clone = {
+export type Clone = {
   first: CloneSide;
   second: CloneSide;
   lines: number;
   tokens: number;
+  kind: unknown;
   similarity: unknown;
 };
 
@@ -37,6 +38,7 @@ function readClones(directory: string): Clone[] {
       second: cloneSide(clone.secondFile),
       lines: clone.lines,
       tokens: clone.tokens,
+      kind: clone.kind,
       similarity: clone.similarity,
     };
   });
@@ -62,6 +64,8 @@ export function scanClones(root: string, files: string[], flags: string[]) {
       { cwd: directory, encoding: "utf8" },
     );
     if (run.error) throw run.error;
+    for (const line of run.stderr.split("\n"))
+      if (/^warning: (?!jscpd analyzed no files)/i.test(line)) console.error(line);
     if (run.status === null) throw new Error(`jscpd terminated by ${run.signal}`);
     if (run.status !== 0)
       throw new Error(run.stderr || run.stdout || `jscpd exited with status ${run.status}`);

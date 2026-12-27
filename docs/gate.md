@@ -122,10 +122,20 @@ commands in either dependency section. This includes `@astrojs/check` when the g
 a root `package.json` and tracked JavaScript or TypeScript. A Knip error fails the step.
 
 Run either check on demand with `bun run scaffolding duplicates` or `bun run scaffolding unused`.
-The gate finds copied blocks only. `bun run scaffolding similar <path>...` lists functions that share
-their structure under other names, for an agent to read before it changes those files. It is no gate
-step, because many such pairs are fine.
 To skip a gate step, set `scaffolding.skip.duplicates` or `scaffolding.skip.unused` with a reason.
+
+**Evidence.** `bun run scaffolding evidence <path>...` is no gate step. An agent reads it
+before it changes those files, or without paths before a pass over the whole repository. It lists
+three kinds of fact:
+
+- Functions of at least 60 syntax nodes that share 80 % of their structure under other names, and
+  copied blocks at the `duplicates` thresholds. Tests, generated files and shared ESLint ignores
+  are left out.
+- Files that changed in at least four commits, and at least half of all commits, of a named file
+  within a year of `HEAD`. Merges and commits over 30 files do not count.
+- The commits of each file in the 90 days before `HEAD` and in the 90 before those.
+
+Many such pairs are fine, so a fact is a reason to look and never a finding.
 
 **Layers.** The `layers` step compares `docs/architecture/layers.md` with the generated map. Each Oxlint override
 with an enabled `no-restricted-imports` rule contributes to a layer named for its file globs.

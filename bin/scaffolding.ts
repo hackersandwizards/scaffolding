@@ -33,7 +33,7 @@ const directChecks = [
   "unused",
 ];
 const usage =
-  "usage: scaffolding check [--changed [<from>..<to>...] | --no-browser] | scaffolding push-depth | scaffolding <shell|python|terraform|dockerfile|workflows|duplicates|unused> | scaffolding markdown [--fix] | scaffolding layers [--write] | scaffolding similar [<path>...] | scaffolding test [<vitest args>...] | scaffolding fix";
+  "usage: scaffolding check [--changed [<from>..<to>...] | --no-browser] | scaffolding push-depth | scaffolding <shell|python|terraform|dockerfile|workflows|duplicates|unused> | scaffolding markdown [--fix] | scaffolding layers [--write] | scaffolding evidence [<path>...] | scaffolding test [<vitest args>...] | scaffolding fix";
 help("scaffolding", usage);
 withoutEnvFile("scaffolding");
 
@@ -72,14 +72,16 @@ if (command === "test") {
   );
   process.exit(run.status ?? 1);
 }
-function runDirectCheck(step: string, flags: string[]) {
+function runScript(script: string, flags: string[]) {
   const run = spawnSync(
     process.execPath,
-    ["--no-env-file", join(import.meta.dir, `check-${step}.ts`), ...flags],
+    ["--no-env-file", join(import.meta.dir, script), ...flags],
     { stdio: "inherit" },
   );
   return run.status ?? 1;
 }
+const runDirectCheck = (step: string, flags: string[]) => runScript(`check-${step}.ts`, flags);
+if (command === "evidence") process.exit(runScript("evidence.ts", commandArgs));
 
 if (fix) {
   const markdown = runDirectCheck("markdown", ["--fix"]);
@@ -91,7 +93,6 @@ if (fix) {
 }
 
 const direct =
-  command === "similar" ||
   (command !== undefined && directChecks.includes(command) && commandArgs.length === 0) ||
   (command === "layers" &&
     (commandArgs.length === 0 || (commandArgs.length === 1 && commandArgs[0] === "--write"))) ||
