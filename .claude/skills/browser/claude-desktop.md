@@ -32,7 +32,7 @@
   are not queryable until a `computer` screenshot has repainted the pane. Click, screenshot, then
   read. Neither `tabs_select` nor `preview_start` brings a hidden pane up: a person shows it.
 - **`computer` `scroll` times out after 30 s** with "The Browser pane is currently hidden" and
-  leaves the page where it was. Scroll in JS, 1500 px a step, wait 2 s, take a `computer`
+  leaves the page where it was. Scroll in JS, 1.5k px a step, wait 2 s, take a `computer`
   screenshot, and repeat until `scrollHeight` stops growing.
 - **`navigate` can set the URL without waking a single-page app**: `location.href` reads back
   correct while the page stays as it was. `location.replace(<the URL>)` from inside the page, then
