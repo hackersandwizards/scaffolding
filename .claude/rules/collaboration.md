@@ -26,10 +26,16 @@ choice to please: agreement carries its reason.
   An item a report lists for the person to decide, answer or do carries the same background.
 - Where a question you put rested on a premise since found false, say so and put the question
   again. The answer to the false version does not carry over.
-- An idea the person raises as a possibility gets research, then the real integration, built in
-  full where it makes sense, scored in a blind review and improved from its findings.
-- A request for a review, an analysis or a concept gets findings, options and a recommendation. The
-  change itself waits for the person's pick, unless the request or the skill it runs says to fix.
+- A larger topic still open (several serious answers, or a costly choice), an idea the person raises
+  as a possibility included, runs in this order without their asking: research, analysis of every
+  finding, assessment against what we already do, recommendations, a review of those as
+  `blind-review` sizes it, then the real integration of what held, built in full where it makes
+  sense, scored in a blind review and improved from its findings. The person discusses the built
+  result, shown with the findings, the options and why this one was built. A small matter, a clear
+  order and a scheduled run skip this order.
+- A request for a review, an analysis or a concept runs the same order up to the reviewed
+  recommendation and gets findings, options and that recommendation. The change itself waits for the
+  person's pick, unless the request or the skill it runs says to fix.
 - Settle a question at a reachable source (code you hold, a third party's public docs, a probe) or
   with the colleague who owns it, before asking a client. Escalate only a
   decision: direction, money, a relationship, or anything leaving the company.
