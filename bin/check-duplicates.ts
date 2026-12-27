@@ -1,34 +1,74 @@
 #!/bin/sh
 // 2>/dev/null; exec bun --no-env-file "$0" "$@"
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { runJscpd } from "jscpd";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { eslintIgnorePatterns } from "../config/eslint-ignores.js";
-import { cloneLocation, duplicateMinimum, scanClones } from "../lib/clones.ts";
 import { runTrackedLint } from "../lib/extra-lint.ts";
 import { renderGuides } from "../lib/guides.ts";
 import { lintPathExemptions } from "../lib/lint-path-exemptions.ts";
 import { oxlintConfig, parseOxlintConfig } from "../lib/oxlint-restrictions.ts";
+import { scaffoldingCache } from "../lib/pinned-binary.ts";
 import { productionCode } from "../lib/production-code.ts";
-import { printCheckFindings, type Finding } from "../lib/repo.ts";
+import { jsonObject, isObject, printCheckFindings, type Finding } from "../lib/repo.ts";
 import { regularInput } from "../lib/tracked-inputs.ts";
 
-function reportDuplicateBlocks(root: string, files: string[]) {
-  const { lines, tokens } = duplicateMinimum;
-  // jscpd compares end - start. The JSON report counts both endpoints.
-  const scan = scanClones(root, files, [
-    "--min-lines",
-    String(lines - 1),
-    "--min-tokens",
-    String(tokens),
-  ]);
-  for (const warning of scan.warnings)
-    if (!/^warning: jscpd analyzed no files/i.test(warning)) console.error(warning);
-  const clones = scan.clones.filter((clone) => clone.lines >= lines && clone.tokens >= tokens);
-  for (const { first, second } of clones)
-    console.error(`[duplicates] ${cloneLocation(first)} duplicates ${cloneLocation(second)}`);
+function cloneLocation(file: unknown) {
+  if (
+    !isObject(file) ||
+    typeof file.name !== "string" ||
+    typeof file.start !== "number" ||
+    typeof file.end !== "number"
+  )
+    throw new Error("jscpd returned a clone without a source location");
+  return `${file.name}:${file.start}-${file.end}`;
+}
+
+function reportDuplicateBlocks(directory: string) {
+  const { duplicates } = jsonObject(readFileSync(join(directory, "jscpd-report.json"), "utf8"));
+  if (!Array.isArray(duplicates)) throw new Error("jscpd did not return a clone list");
+  const clones = (duplicates as unknown[]).filter((clone) => {
+    if (!isObject(clone) || typeof clone.lines !== "number" || typeof clone.tokens !== "number")
+      throw new Error("jscpd returned a clone without a line or token count");
+    if (clone.lines < 5 || clone.tokens < 50) return false;
+    console.error(
+      `[duplicates] ${cloneLocation(clone.firstFile)} duplicates ${cloneLocation(clone.secondFile)}`,
+    );
+    return true;
+  });
   if (clones.length) process.stderr.write(renderGuides(["duplicated-block"]));
   else console.log("[duplicates] no duplicated blocks");
   return Number(clones.length > 0);
+}
+
+function scanDuplicateBlocks(directory: string) {
+  const config = join(directory, ".jscpd.json");
+  writeFileSync(config, "{}");
+  // jscpd compares end - start. The JSON report counts both endpoints.
+  const run = runJscpd(
+    [
+      "--config",
+      config,
+      "--min-lines",
+      "4",
+      "--min-tokens",
+      "50",
+      "--reporters",
+      "json",
+      "--no-colors",
+      "--no-gitignore",
+      "--no-tips",
+      "--output",
+      directory,
+      "sources",
+    ],
+    { cwd: directory, encoding: "utf8" },
+  );
+  if (run.error) throw run.error;
+  if (run.status === null) throw new Error(`jscpd terminated by ${run.signal}`);
+  if (run.status !== 0)
+    throw new Error(run.stderr || run.stdout || `jscpd exited with status ${run.status}`);
+  return reportDuplicateBlocks(directory);
 }
 
 async function checkDuplicateInputs(root: string, files: string[]) {
@@ -50,7 +90,18 @@ async function checkDuplicateInputs(root: string, files: string[]) {
     );
     return 0;
   }
-  return reportDuplicateBlocks(root, included);
+  const cache = scaffoldingCache(root, [], "Duplicates");
+  const directory = mkdtempSync(join(cache, "duplicates-"));
+  try {
+    for (const file of included) {
+      const target = join(directory, "sources", file);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(root, file), target);
+    }
+    return scanDuplicateBlocks(directory);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 process.exit(

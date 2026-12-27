@@ -124,31 +124,6 @@ a root `package.json` and tracked JavaScript or TypeScript. A Knip error fails t
 Run either check on demand with `bun run scaffolding duplicates` or `bun run scaffolding unused`.
 To skip a gate step, set `scaffolding.skip.duplicates` or `scaffolding.skip.unused` with a reason.
 
-**Evidence.** Run `bun run scaffolding evidence [<path>...]` before changing tracked files. Evidence is
-an on-demand command outside the gate. Paths select files or folders to look up against
-the repository. Omit paths to see the strongest results across all tracked files. Paths
-resolve from the calling folder, with a fallback to the repository root for bare relative
-paths that do not exist in the calling folder. Use `bun run scaffolding evidence --help`
-for the command summary.
-
-- A copied block has at least 30 tokens and can span fewer than five lines. A similar function
-  has at least 60 syntax nodes and shares at least 80% of its structure with the other function.
-  Copied groups and similar pairs each show up to 20 results. For named paths, evidence also
-  follows overlapping ranges through other matches and labels locations reached that way.
-  Percentages describe direct pairs. Long location lists show five examples and a total.
-- Files that change together share at least four commits and at least half the commits of the
-  file being reported, over the 365 days ending at HEAD.
-- Activity counts commits in the 90 days ending at HEAD and in the preceding 90 days. Both
-  history reports use current file names and omit merge commits, commits touching over 30
-  files and shallow boundary commits. The activity report also shows paths without counted
-  commits in its windows.
-
-The similarity scan selects JavaScript, TypeScript, Astro, Vue, Svelte, Python, Ruby, Go,
-Rust, Java, Kotlin, Scala, C#, C, C++, PHP, Swift and Clojure source files. It excludes tests,
-generated paths covered by the source filters, and shared ESLint ignores. The detector
-reports how many of the selected inputs it analyzed. History also covers tracked files
-outside the source formats.
-
 **Layers.** The `layers` step compares `docs/architecture/layers.md` with the generated map. Each Oxlint override
 with an enabled `no-restricted-imports` rule contributes to a layer named for its file globs.
 The map joins the normalized globs, dropping each trailing `/**`, and combines restrictions

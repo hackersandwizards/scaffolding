@@ -22,22 +22,16 @@ export function pinnedBinaryScratch(cache: string, kind: "download" | "staged") 
   return mkdtempSync(join(cache, `${kind}-${process.pid}-`));
 }
 
-function abandonedScratchIsOld(path: string, minimumAge: number) {
-  const current = lstatSync(path, { throwIfNoEntry: false });
-  return current?.isDirectory() && Date.now() - current.mtimeMs > minimumAge;
-}
-
-export function removeAbandonedScratch(cache: string, kinds: string[], minimumAge = 0) {
+function removeAbandoned(cache: string) {
   for (const entry of readdirSync(cache, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const match = /^([a-z]+)-([1-9][0-9]*)-[A-Za-z0-9]{6}$/.exec(entry.name);
-    if (!match || !kinds.includes(match[1])) continue;
+    const owner = /^(?:download|staged)-([1-9][0-9]*)-[A-Za-z0-9]{6}$/.exec(entry.name)?.[1];
+    if (!owner) continue;
     try {
-      process.kill(Number(match[2]), 0);
+      process.kill(Number(owner), 0);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ESRCH") continue;
-      const path = join(cache, entry.name);
-      if (abandonedScratchIsOld(path, minimumAge)) rmSync(path, { recursive: true, force: true });
+      if ((error as NodeJS.ErrnoException).code === "ESRCH")
+        rmSync(join(cache, entry.name), { recursive: true, force: true });
     }
   }
 }
@@ -132,7 +126,7 @@ export async function pinnedBinary(
     );
 
   const cache = scaffoldingCache(root, [tool, release], label);
-  removeAbandonedScratch(cache, ["download", "staged"]);
+  removeAbandoned(cache);
   const binary = join(cache, tool);
   const found = lstatSync(binary, { throwIfNoEntry: false });
   if (found) {
