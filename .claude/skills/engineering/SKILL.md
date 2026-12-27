@@ -18,6 +18,14 @@ handling that prevents data loss, security measures, or accessibility basics.
 - A script bounds a value it does not control, from a record, a file name or a response, by rejecting
   it, never by passing it on sanitized, and a narrowed exponential match is not fixed. A cleanup path is
   proven against a path outside its own root before it ships.
+- Before changing existing code, read its callers, its tests and the files git history shows changing
+  with it. Where a small refactoring that keeps behaviour makes the change simpler, do it first, in
+  its own commit.
+- When you add, change or review a business rule, search by the names it reads for every other place
+  that decides the same rule (code in any language, SQL, config). List them with file and line, and
+  name copies that already differ. For a simplification, name what became harder elsewhere.
+- In a review, flag values that travel together through several signatures or branches, and a
+  distinction one place knows that a later one has to guess back from text, shape or a special value.
 - A field that changes shape changes in one commit with every record, page, script, validator and
   fixture that reads it: migrate the records, never widen the schema to accept both shapes.
 - Repairing a record that read as absent does not re-run the jobs that skipped it, and those jobs
