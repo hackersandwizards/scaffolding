@@ -105,8 +105,10 @@ Prefer `fd` (`bfs` for `find` syntax), `rg` (`ugrep` inside archives and compres
   stop it only where your run started it and nothing else uses it.
 - The Linux workstation reaches the person's Mac as `ssh macbook`, a host in `~/.ssh/config.local`,
   which `~/.ssh/config` includes: copy a file there with `scp <file> macbook:Downloads/`. Before
-  calling a machine unreachable, read the SSH config with every file it includes; a T3 environment
-  link marked unreachable says nothing about SSH.
+  calling a machine unreachable, run
+  `ssh -G <host> | command grep -E '^(hostname|user|port|proxyjump) '`, which resolves every included
+  file: a host no file sets comes back with its own name as `hostname`. Never print the config files.
+  A T3 environment link marked unreachable says nothing about SSH.
 
 **JavaScript/TypeScript:**
 

@@ -116,7 +116,7 @@ then move the finished PNG to <absolute target>. Do only that: no git, no other 
 - Name a delegate's model and effort to the person as the launch call set them, an unset effort as
   the default.
 - A hold on heavy runs stops only runs not yet started: a running one finishes, unless its result
-  would be invalid.
+  would be invalid or the repository's own rule on what may run beside its gate forbids it.
 - A dispatch or landing list you rewrite is compared with the old one: every entry stays or goes
   with its reason.
 - Every status reads each open row's last progress and names the rows with none since the previous
