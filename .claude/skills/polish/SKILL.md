@@ -2,10 +2,8 @@
 name: polish
 description: >-
   Full-repo quality pass (comment sweep, quality, performance and security review, /simplify, a
-  second review, commit and push): on request, after each deploy of a batch other than its own to a
-  shared test environment with `since <the HEAD the session's last polish ended on, else the parent
-  of its first commit>`, and at the end of a session that changed several repositories, once in
-  each with `since <the parent of the session's first commit there>`.
+  second review, commit and push): on request, and at the end of a session that changed several
+  repositories, once in each with `since <the parent of the session's first commit there>`.
 ---
 
 # Polish
