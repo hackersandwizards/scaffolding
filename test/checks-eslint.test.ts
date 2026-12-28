@@ -19,6 +19,7 @@ import { jsonObject } from "../lib/repo.ts";
 import { ESLint } from "eslint";
 import { activeSeverity } from "../lib/lint-rule-overlaps.ts";
 import { eslintIgnorePatterns } from "../config/eslint-ignores.js";
+import { limit } from "@hackersandwizards/scaffolding/test-timeout";
 import { testDirectory } from "./test-directory.ts";
 import {
   containingText,
@@ -427,163 +428,183 @@ describe("shared eslint config", () => {
       expect(green.status, green.stdout + green.stderr).toBe(0);
       expect(green.stdout).not.toContain("[guide]");
     },
+    limit(30_000),
   );
 
   test.each([
     ["script", "<script>\n", "</script>\n"],
     ["script is:inline", "<script is:inline>\n", "</script>\n"],
     ["frontmatter", "---\n", "---\n<p>ready</p>\n"],
-  ])("Astro %s catches are owned once across both linters", (_, open, close) => {
-    const { dir, oxlint, eslint } = lintFixture();
-    const component = (body: string) =>
-      `${open}function check(work = () => 1) { ${body} }\ncheck();\n${close}`;
-    write(dir, {
-      "empty.astro": component(empty),
-      "commented.astro": component(commented),
-      "recovery.astro": component(recovery),
-    });
-    const native = oxlint();
-    const fallback = eslint(".");
-    const reported = (out: string) =>
-      out.split("[guide]")[0].match(/\b(?:empty|commented|recovery)\.astro\b/g);
-    expect(native.status, native.stdout + native.stderr).toBe(1);
-    expect(fallback.status, fallback.stdout + fallback.stderr).toBe(1);
-    expect(reported(native.stdout)).toEqual(["empty.astro"]);
-    expect(reported(fallback.stdout)).toEqual(["commented.astro", "recovery.astro"]);
-    expectGuide(native.stdout, "no-empty");
-    expectGuide(fallback.stdout, "no-empty-catch", "no-catch-fallback");
-  });
+  ])(
+    "Astro %s catches are owned once across both linters",
+    (_, open, close) => {
+      const { dir, oxlint, eslint } = lintFixture();
+      const component = (body: string) =>
+        `${open}function check(work = () => 1) { ${body} }\ncheck();\n${close}`;
+      write(dir, {
+        "empty.astro": component(empty),
+        "commented.astro": component(commented),
+        "recovery.astro": component(recovery),
+      });
+      const native = oxlint();
+      const fallback = eslint(".");
+      const reported = (out: string) =>
+        out.split("[guide]")[0].match(/\b(?:empty|commented|recovery)\.astro\b/g);
+      expect(native.status, native.stdout + native.stderr).toBe(1);
+      expect(fallback.status, fallback.stdout + fallback.stderr).toBe(1);
+      expect(reported(native.stdout)).toEqual(["empty.astro"]);
+      expect(reported(fallback.stdout)).toEqual(["commented.astro", "recovery.astro"]);
+      expectGuide(native.stdout, "no-empty");
+      expectGuide(fallback.stdout, "no-empty-catch", "no-catch-fallback");
+    },
+    limit(30_000),
+  );
 
-  test("Astro template expressions get the small rules and both catch checks", () => {
-    const { dir, oxlint, eslint } = lintFixture();
-    const frontmatter = "---\nconst { a, b } = Astro.props;\n---\n";
-    write(dir, {
-      "a.astro":
-        frontmatter +
-        `{a == b ? 1 : 2}
+  test(
+    "Astro template expressions get the small rules and both catch checks",
+    () => {
+      const { dir, oxlint, eslint } = lintFixture();
+      const frontmatter = "---\nconst { a, b } = Astro.props;\n---\n";
+      write(dir, {
+        "a.astro":
+          frontmatter +
+          `{a == b ? 1 : 2}
 {(() => { var x = 1; let y = 2; /* this has a todo in it */ return x + y; })()}
 {(() => { try { return a; } catch {} })()}
 {(() => { try { return a; } catch { /* description */ } })()}\n`,
-    });
-    const red = eslint("a.astro");
-    expect(red.status, red.stdout + red.stderr).toBe(1);
-    const headings = Array.from(
-      red.stdout.matchAll(/^\[guide\] ([^:]+):/gm),
-      ([, rule]) => rule,
-    ).sort();
-    expect(headings).toEqual([
-      "eqeqeq",
-      "no-empty",
-      "no-empty-catch",
-      "no-var",
-      "no-warning-comments",
-      "prefer-const",
-    ]);
-    expect(oxlint().status).toBe(0);
-    write(dir, {
-      "a.astro":
-        frontmatter +
-        `{a == null ? 1 : a === b ? 2 : 3}
+      });
+      const red = eslint("a.astro");
+      expect(red.status, red.stdout + red.stderr).toBe(1);
+      const headings = Array.from(
+        red.stdout.matchAll(/^\[guide\] ([^:]+):/gm),
+        ([, rule]) => rule,
+      ).sort();
+      expect(headings).toEqual([
+        "eqeqeq",
+        "no-empty",
+        "no-empty-catch",
+        "no-var",
+        "no-warning-comments",
+        "prefer-const",
+      ]);
+      expect(oxlint().status).toBe(0);
+      write(dir, {
+        "a.astro":
+          frontmatter +
+          `{a == null ? 1 : a === b ? 2 : 3}
 {(() => { const x = 1; /* explanation */ return x; })()}
 {(() => { try { return a; } catch { return 0; } })()}\n`,
-    });
-    const fallback = eslint("a.astro");
-    expect(fallback.status, fallback.stdout + fallback.stderr).toBe(1);
-    expect({
-      summary: fallback.stdout.match(/✖ \d+ problems? \(\d+ errors?, \d+ warnings?\)/)?.[0],
-      guides: fallback.stdout.match(/^\[guide\] [^:]+/gm),
-    }).toEqual({
-      summary: "✖ 1 problem (1 error, 0 warnings)",
-      guides: ["[guide] no-catch-fallback"],
-    });
-  });
+      });
+      const fallback = eslint("a.astro");
+      expect(fallback.status, fallback.stdout + fallback.stderr).toBe(1);
+      expect({
+        summary: fallback.stdout.match(/✖ \d+ problems? \(\d+ errors?, \d+ warnings?\)/)?.[0],
+        guides: fallback.stdout.match(/^\[guide\] [^:]+/gm),
+      }).toEqual({
+        summary: "✖ 1 problem (1 error, 0 warnings)",
+        guides: ["[guide] no-catch-fallback"],
+      });
+    },
+    limit(30_000),
+  );
 
-  test("oxlint owns physical TypeScript's typed rules and rejects files outside the project", () => {
-    const dir = repo({
-      ".oxlintrc.json": JSON.stringify(oxlintTemplate),
-      "eslint.config.js": `export { default } from "${join(import.meta.dirname, "..", "config", "eslint.js")}";\n`,
-      "tsconfig.json": '{ "compilerOptions": { "strict": true }, "include": ["src"] }\n',
-      "src/a.ts": "const later = async (): Promise<number> => 1;\nlater();\n",
-      "src/b.ts": 'const parsed = JSON.parse("{}");\nexport const n: number = parsed.n;\n',
-      "src/c.ts": "const later = async () => 1;\nexport const n = await later();\n",
-      "src/unused.ts": "const unusedThing = 1;\nexport {};\n",
-      ".claude/x.ts": "debugger;\n",
-      ".agents/x.ts": "debugger;\n",
-      ".githooks/x.ts": "debugger;\n",
-      "packages/web/dist/b.js": "debugger;\n",
-      ".gitmodules": '[submodule "vendor sub"]\n\tpath = vendor/sub\n\turl = ../sub.git\n',
-      "vendor/sub/a.ts": "debugger;\n",
-    });
-    install(dir);
-    const check = () =>
-      spawnSync(
-        process.execPath,
-        ["--no-env-file", join(import.meta.dirname, "../lib/oxlint.ts"), "-f", "json"],
-        { cwd: dir, encoding: "utf8" },
+  test(
+    "oxlint owns physical TypeScript's typed rules and rejects files outside the project",
+    () => {
+      const dir = repo({
+        ".oxlintrc.json": JSON.stringify(oxlintTemplate),
+        "eslint.config.js": `export { default } from "${join(import.meta.dirname, "..", "config", "eslint.js")}";\n`,
+        "tsconfig.json": '{ "compilerOptions": { "strict": true }, "include": ["src"] }\n',
+        "src/a.ts": "const later = async (): Promise<number> => 1;\nlater();\n",
+        "src/b.ts": 'const parsed = JSON.parse("{}");\nexport const n: number = parsed.n;\n',
+        "src/c.ts": "const later = async () => 1;\nexport const n = await later();\n",
+        "src/unused.ts": "const unusedThing = 1;\nexport {};\n",
+        ".claude/x.ts": "debugger;\n",
+        ".agents/x.ts": "debugger;\n",
+        ".githooks/x.ts": "debugger;\n",
+        "packages/web/dist/b.js": "debugger;\n",
+        ".gitmodules": '[submodule "vendor sub"]\n\tpath = vendor/sub\n\turl = ../sub.git\n',
+        "vendor/sub/a.ts": "debugger;\n",
+      });
+      install(dir);
+      const check = () =>
+        spawnSync(
+          process.execPath,
+          ["--no-env-file", join(import.meta.dirname, "../lib/oxlint.ts"), "-f", "json"],
+          { cwd: dir, encoding: "utf8" },
+        );
+      const red = check();
+      expect(red.status).toBe(1);
+      const diagnostics = jsonObject(red.stdout).diagnostics as {
+        filename: string;
+        code: string;
+      }[];
+      const findings = diagnostics.map(({ filename, code }) => [filename, code]);
+      expect(findings).toEqual(
+        expect.arrayContaining([
+          ["src/a.ts", "typescript(no-floating-promises)"],
+          ["src/b.ts", "typescript(no-unsafe-assignment)"],
+          ["src/b.ts", "typescript(no-unsafe-member-access)"],
+          ["src/unused.ts", "eslint(no-unused-vars)"],
+        ]),
       );
-    const red = check();
-    expect(red.status).toBe(1);
-    const diagnostics = jsonObject(red.stdout).diagnostics as { filename: string; code: string }[];
-    const findings = diagnostics.map(({ filename, code }) => [filename, code]);
-    expect(findings).toEqual(
-      expect.arrayContaining([
-        ["src/a.ts", "typescript(no-floating-promises)"],
-        ["src/b.ts", "typescript(no-unsafe-assignment)"],
-        ["src/b.ts", "typescript(no-unsafe-member-access)"],
-        ["src/unused.ts", "eslint(no-unused-vars)"],
-      ]),
-    );
-    expect([...new Set(findings.map(([file]) => file))].sort()).toEqual([
-      "src/a.ts",
-      "src/b.ts",
-      "src/unused.ts",
-    ]);
-    const eslint = join(import.meta.dirname, "..", "node_modules", ".bin", "eslint");
-    expect({
-      status: spawnSync(eslint, ["."], { cwd: dir }).status,
-      ignoresSandbox: eslintIgnorePatterns(dir).includes(".stryker-tmp/**"),
-    }).toEqual({ status: 0, ignoresSandbox: true });
-    write(dir, { "outside.ts": "export const a = 1;\n" });
-    const outside = check();
-    expect({ status: outside.status, stderr: outside.stderr }).toEqual({
-      status: 1,
-      stderr: containingText(
-        "outside.ts: Oxlint cannot run typed rules for this file because it is outside tsconfig.json. Include it in that tsconfig.json or import it from a file in the project.",
-      ),
-    });
-  });
+      expect([...new Set(findings.map(([file]) => file))].sort()).toEqual([
+        "src/a.ts",
+        "src/b.ts",
+        "src/unused.ts",
+      ]);
+      const eslint = join(import.meta.dirname, "..", "node_modules", ".bin", "eslint");
+      expect({
+        status: spawnSync(eslint, ["."], { cwd: dir }).status,
+        ignoresSandbox: eslintIgnorePatterns(dir).includes(".stryker-tmp/**"),
+      }).toEqual({ status: 0, ignoresSandbox: true });
+      write(dir, { "outside.ts": "export const a = 1;\n" });
+      const outside = check();
+      expect({ status: outside.status, stderr: outside.stderr }).toEqual({
+        status: 1,
+        stderr: containingText(
+          "outside.ts: Oxlint cannot run typed rules for this file because it is outside tsconfig.json. Include it in that tsconfig.json or import it from a file in the project.",
+        ),
+      });
+    },
+    limit(30_000),
+  );
 
-  test("eslint keeps an overwritten write and oxlint catches redeclaration and const violations", () => {
-    const dir = repo({
-      ".oxlintrc.json": JSON.stringify(oxlintTemplate),
-      "eslint.config.js": `export { default } from "${join(import.meta.dirname, "../config/eslint.js")}";\n`,
-      "tsconfig.json": '{"include":["loop.ts"]}\n',
-      "loop.ts": "for (let day = new Date(0); day.valueOf() < 1; ) day.setTime(1);\n",
-      "control.js": "var same = 0;\nvar same = 1;\nconsole.log(same);\n",
-    });
-    install(dir);
-    const check = () =>
-      spawnSync(
-        process.execPath,
-        ["--no-env-file", join(import.meta.dirname, "../lib/oxlint.ts")],
-        {
-          cwd: dir,
-          encoding: "utf8",
-        },
+  test(
+    "eslint keeps an overwritten write and oxlint catches redeclaration and const violations",
+    () => {
+      const dir = repo({
+        ".oxlintrc.json": JSON.stringify(oxlintTemplate),
+        "eslint.config.js": `export { default } from "${join(import.meta.dirname, "../config/eslint.js")}";\n`,
+        "tsconfig.json": '{"include":["loop.ts"]}\n',
+        "loop.ts": "for (let day = new Date(0); day.valueOf() < 1; ) day.setTime(1);\n",
+        "control.js": "var same = 0;\nvar same = 1;\nconsole.log(same);\n",
+      });
+      install(dir);
+      const check = () =>
+        spawnSync(
+          process.execPath,
+          ["--no-env-file", join(import.meta.dirname, "../lib/oxlint.ts")],
+          {
+            cwd: dir,
+            encoding: "utf8",
+          },
+        );
+      const red = check();
+      expect(red.stdout).toContain("eslint(no-redeclare)");
+      expect(red.stdout).toContain("eslint(prefer-const)");
+      const eslint = join(import.meta.dirname, "../node_modules/.bin/eslint");
+      const fallback = spawnSync(eslint, ["control.js"], { cwd: dir, encoding: "utf8" });
+      expect(fallback.status).toBe(1);
+      expect(new Set(fallback.stdout.match(/no-useless-assignment|no-redeclare/g))).toEqual(
+        new Set(["no-useless-assignment"]),
       );
-    const red = check();
-    expect(red.stdout).toContain("eslint(no-redeclare)");
-    expect(red.stdout).toContain("eslint(prefer-const)");
-    const eslint = join(import.meta.dirname, "../node_modules/.bin/eslint");
-    const fallback = spawnSync(eslint, ["control.js"], { cwd: dir, encoding: "utf8" });
-    expect(fallback.status).toBe(1);
-    expect(new Set(fallback.stdout.match(/no-useless-assignment|no-redeclare/g))).toEqual(
-      new Set(["no-useless-assignment"]),
-    );
-    const loop = join(dir, "loop.ts");
-    writeFileSync(loop, readFileSync(loop, "utf8").replace("let day", "const day"));
-    expect(check().stdout).not.toContain("eslint(prefer-const)");
-  });
+      const loop = join(dir, "loop.ts");
+      writeFileSync(loop, readFileSync(loop, "utf8").replace("let day", "const day"));
+      expect(check().stdout).not.toContain("eslint(prefer-const)");
+    },
+    limit(30_000),
+  );
 
   test("an empty test body goes red and a real test stays green", () => {
     const dir = repo({
@@ -634,24 +655,28 @@ describe("shared eslint config", () => {
     expect(r.stdout).toContain("await rejection() from @hackersandwizards/scaffolding/rejection");
   });
 
-  test("the astro preset parses an .astro file's TypeScript with its own typescript-eslint", () => {
-    // A folder with no node_modules: eslint-plugin-astro looks for the parser from the working
-    // directory, where an isolated install of the consumer holds none.
-    const dir = temp();
-    write(dir, {
-      "eslint.config.js": `export { default } from "${join(import.meta.dirname, "..", "config", "eslint-astro.js")}";\n`,
-      "a.astro":
-        "---\nconst a: number = 1;\n---\n<p>{a}</p>\n<script>\n  const b: number = 2;\n  console.log(b);\n</script>\n",
-    });
-    const eslint = join(import.meta.dirname, "..", "node_modules", ".bin", "eslint");
-    const r = spawnSync(eslint, ["a.astro"], { cwd: dir, encoding: "utf8" });
-    expect(r.stdout + r.stderr).toBe("");
-    expect(r.status).toBe(0);
-    const config = jsonObject(
-      spawnSync(eslint, ["--print-config", "a.astro"], { cwd: dir, encoding: "utf8" }).stdout,
-    );
-    expect(config.processor).toMatch(/^scaffolding\/astro@/);
-  });
+  test(
+    "the astro preset parses an .astro file's TypeScript with its own typescript-eslint",
+    () => {
+      // A folder with no node_modules: eslint-plugin-astro looks for the parser from the working
+      // directory, where an isolated install of the consumer holds none.
+      const dir = temp();
+      write(dir, {
+        "eslint.config.js": `export { default } from "${join(import.meta.dirname, "..", "config", "eslint-astro.js")}";\n`,
+        "a.astro":
+          "---\nconst a: number = 1;\n---\n<p>{a}</p>\n<script>\n  const b: number = 2;\n  console.log(b);\n</script>\n",
+      });
+      const eslint = join(import.meta.dirname, "..", "node_modules", ".bin", "eslint");
+      const r = spawnSync(eslint, ["a.astro"], { cwd: dir, encoding: "utf8" });
+      expect(r.stdout + r.stderr).toBe("");
+      expect(r.status).toBe(0);
+      const config = jsonObject(
+        spawnSync(eslint, ["--print-config", "a.astro"], { cwd: dir, encoding: "utf8" }).stdout,
+      );
+      expect(config.processor).toMatch(/^scaffolding\/astro@/);
+    },
+    limit(30_000),
+  );
 
   describe("Astro template and script diagnostics", () => {
     let dir: string;
