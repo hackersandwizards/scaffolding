@@ -27,6 +27,8 @@ by a full stop: `Ok. Super`, `Stark. Danke!`.
 
 Verbatim: `Ok` `Alles klar.` `ja genau` `Top.` `Stark!` `done` `In der Tat.` `Jap.` `Oki`
 `Stimmt`. His reply to thanks is `Nicht dafür` (regional, high-signal), not `Kein Problem`.
+A passing sorry from the other side over a small thing he laughs off in a few words; a sentence
+telling them they need not apologise reads as staged.
 
 A counterparty announcing an order or a go opens his reply with delight and thanks, said
 outright, before any mechanics; a level `klar, machen wir` reads as indifference to good news.
