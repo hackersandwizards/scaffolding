@@ -17,7 +17,7 @@ The external raises and the fixes they need are code work for the implementer st
 one thread per repository, never the session or a subagent it starts, a brief asking for speed
 included. A raise a script makes needs no such thread: `raise-all` raises our own pins, and with
 `--external` the outside packages of every checkout, and an agent opens only a checkout it reports
-red, blocked or advisory. Where a step below has the thread push or release, it does so only where
+red or advisory. Where a step below has the thread push or release, it does so only where
 its brief quotes the run's approval for that act; without the quote it commits, and the session reads
 the commit, pushes and releases.
 
