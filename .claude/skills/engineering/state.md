@@ -20,3 +20,10 @@ you the task.
 | **Valid**     | permission, recipient and purpose are read again when data is shown and before every send, a retry included. Where permission or consent cannot be read, the data is withheld and the check reported as unavailable                                                                                 | withdraw or reassign between save and send                 |
 | **Partial**   | independent items go on. A result already there stays while the reader may still see it. A check without an answer is shown as unanswered, never as "no"                                                                                                                                            | the second of three calls fails                            |
 | **Input**     | what a person typed is kept apart from the data a reload replaces                                                                                                                                                                                                                                   | hold the response, type, release it                        |
+
+Where a second harmful order turns up on the same stored value, in a review, in its git history or
+after landing, or a design for it was dropped because of one, do not patch the next single case.
+Write down which end states are allowed, then let a program search the orders: a small model within
+tight bounds while the design is open, generated orders against the real code once it stands. Each
+new failure it finds gets a fixed test that plays the harmful order. The model is deleted
+afterwards, and the search runs on demand, never in a hook, CI or the gate.
