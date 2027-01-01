@@ -10,9 +10,9 @@ rules, skills and research that needs our channels or records.
 
 A brief for an authorization or data-boundary test states the guarantee the test pins, as regression coverage of
 the code we build. A brief that asks to show, reproduce or expose a suspected disclosure gets a Codex refusal and no
-test. A review of data erasure or concurrent writes that Codex stops as a cybersecurity risk, neutral wording
-included, moves to a reviewer of another family that still meets the reviewer rule below; its brief names the stopped
-run's scratch files and its last claims as evidence to verify.
+test. A defensive review of data erasure, concurrent writes or authorization that Codex stops as a cybersecurity
+risk, neutral wording included, moves to `claudeDefense` (`claude-opus-5-6` at `high`, else `claudeAgent`), in a fresh
+session the report names; its brief names the stopped run's scratch files and last claims as evidence to verify.
 
 A brief for a code row, where the case applies:
 
@@ -60,7 +60,8 @@ A brief for a code row, where the case applies:
   included, and then also on existing code. Its brief names the
   measure and the stop (target or time limit) and forbids push, deploy, messages and writes to live
   systems, which nothing technical stops. It cannot wait on a person.
-- Reviewer: never the row's implementer and never the same model family.
+- Reviewer: never the row's implementer and never the same model family, except for that stopped review
+  and a dedicated security audit (`claudeDefense`, in a fresh session the report names).
 - Child for the browser steps a skill hands off: Sol 6.2 at medium on Codex; else this session.
 - A job on a Claude model of many related tool calls (a refactoring, a performance pass) runs in
   Code Mode, which only an interactive `claude` session in a terminal has: the session proposes one

@@ -31,6 +31,19 @@ result scored against the version it replaces. Check: the report gives both scor
 End your report with your choice in one line: "Review: small, because first contact" or "Review:
 none, because receipt".
 
+## From an open topic to a result
+
+- A larger topic still open (several serious answers, or a costly choice), an idea the person raises
+  as a possibility included, runs in this order without their asking: research, analysis of every
+  finding, assessment against what we already do, recommendations, a review of those as
+  "How much" sizes it, then the real integration of what held, built in full where it makes
+  sense, scored in a blind review and improved from its findings. The person discusses the built
+  result, shown with the findings, the options and why this one was built. A small matter, a clear
+  order and a scheduled run skip this order.
+- A request for a review, an analysis or a concept runs the same order up to the reviewed
+  recommendation and gets findings, options and that recommendation. The change itself waits for the
+  person's pick, unless the request or the skill it runs says to fix.
+
 ## Whenever a review runs
 
 A review of code takes only "Reviewer commands" from this file: its reviewer gets the commit range,
@@ -131,10 +144,8 @@ no file, never a fork, which carries the conversation; the commands below only w
 Codex only where pi lacks the model. Codex takes images with `-i <file>`, placed
 after the prompt: `-i` is variadic, and a prompt after it is read as an image and Codex answers "No
 prompt provided via stdin". Pass each prompt in single quotes: backticks and `$` inside double
-quotes run as shell. Write each reviewer to its own file, named with the run's prefix. The
-commands below are the base form: a persona reviewer adds pi's `--no-context-files` or Codex's
-`-C <scratch folder>`, as above. Check: every reviewer output
-file is non-empty.
+quotes run as shell. Write each reviewer to its own file, named with the run's prefix. Check: every
+reviewer output file is non-empty.
 
 ```bash
 pi --print --tools read,grep,find,ls --model <provider>/<model>:<effort> '<prompt>' < /dev/null > <scratch>/<run>-<reviewer>.md
@@ -143,11 +154,16 @@ codex exec -c model_reasoning_effort="high" --skip-git-repo-check --ephemeral -s
 
 The reviewer is never the model that authored the work and never the same model family: code Sol or
 Astra wrote goes to Opus 5.6 at medium, never to the other of the two, at high for a medium or large
-review and for security (in interactive Neon sessions Helium at xhigh may run alongside for fast
+review (in interactive Neon sessions Helium at xhigh may run alongside for fast
 edge-case and bug hunting, never for security or repo-rule compliance); code Neon or Helium wrote
 (same Google family), and code a Claude model wrote, goes to Sol 6.2 at high for a small review
-and to Astra 6.3 at high (or Opus 5.6 at high for Google-written code) for a medium or large review and
-for security; a change against this repository's rules goes to Opus 5.6 (or Astra 6.3 at high where
+and to Astra 6.3 at high (or Opus 5.6 at high for Google-written code) for a medium or large review;
+a change against this repository's rules goes to Opus 5.6 (or Astra 6.3 at high where
 Claude authored the change); a text or a long document Claude wrote goes to Neon. Neon reviews nothing else, and neither Neon nor Helium reviews security. Unattended coding
-runs never use Neon or Helium as reviewers. Where only the author's family is left, a fresh session
-of it reviews and the report says so.
+runs never use Neon or Helium as reviewers. For non-security reviews, where every other family is
+unavailable (not refusing), a fresh session of the author's reviews and the report says so. For
+security, `claudeDefense` means that T3 provider instance with `claude-opus-5-6` at `high` (`xhigh`
+for a full branch; `claudeAgent` where `claudeDefense` is not listed): routine security reviews of
+non-Claude code go to `claudeDefense` and of Claude code to Astra 6.3 at high; dedicated security
+audits and defensive reviews of erasure, concurrent writes or authorization that Codex stops go to
+`claudeDefense` whoever wrote the code, in a fresh session the report names.

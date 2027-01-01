@@ -37,6 +37,14 @@ postinstall` with `bun pm untrusted`: a `prepare` of one of our own packages tha
   enforces; never other parts of those packages, nor its own content such as decks. An element two
   repositories build moves into the package they share.
 
+## Effort estimates
+
+- An effort estimate names its method and cross-checks it against a second one, such as the client's
+  own velocity. Mark every figure that is your judgement rather than a measurement. Never cut
+  agent-built scope by person-hours; report the serial gate, dependency order and what waits on a
+  person instead. Give that work an order, never a calendar day of ours, and write "after X" only
+  where X lies outside us or the work would break what is live without it.
+
 ## Decks
 
 - Decks run only on our own slide engine, never Slidev or reveal.js. A partner's own course

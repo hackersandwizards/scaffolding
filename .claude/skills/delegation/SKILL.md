@@ -35,6 +35,15 @@ result at full size; the delegate passes the prompt on unchanged. Where Luna mis
 `codex exec -m gpt-6-luna -c model_reasoning_effort="high" --yolo -C "$(mktemp -d)" '$imagegen <prompt>,
 then move the finished PNG to <absolute target>. Do only that: no git, no other files.' < /dev/null`.
 
+## Work another repository owns
+
+A nested repository's `CLAUDE.md`, rules and skills do not load from a parent directory, nor its
+`paths:` rules in a session started elsewhere, even after `/add-dir`. Work another repository owns
+goes there in the same run, through a delegate the brief tells to read that repository's `CLAUDE.md`
+and every `.claude/rules/*.md` first, and as a brief for a session in that repository only where no
+delegate reaches it. A defect a review of a deck, page or document finds in its engine or the brand
+is fixed there; a sibling checkout or a package path outside exports is its owner's and may move.
+
 ## Running a delegate
 
 - Launch a delegate when its work is ready, whatever the machine's load. A whole gate, a

@@ -48,7 +48,7 @@ Report any other refactoring nobody asked for with its evidence.
 
 Read `occasions.md` before you change a Git hook, CI or a deploy, run into a blocked install script,
 compare screenshots, brief or build a screen from a reference app, give a repository its first UI,
-change a design-system catalogue, or work on a deck.
+change a design-system catalogue, give an effort estimate, or work on a deck.
 
 - A parser answering "malformed" with the same value it gives "legitimately empty" turns a loud
   failure into a silent one. Put that gate at the parser, never at each consumer.

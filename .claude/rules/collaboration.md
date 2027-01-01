@@ -26,16 +26,10 @@ choice to please: agreement carries its reason.
   An item a report lists for the person to decide, answer or do carries the same background.
 - Where a question you put rested on a premise since found false, say so and put the question
   again. The answer to the false version does not carry over.
-- A larger topic still open (several serious answers, or a costly choice), an idea the person raises
-  as a possibility included, runs in this order without their asking: research, analysis of every
-  finding, assessment against what we already do, recommendations, a review of those as
-  `blind-review` sizes it, then the real integration of what held, built in full where it makes
-  sense, scored in a blind review and improved from its findings. The person discusses the built
-  result, shown with the findings, the options and why this one was built. A small matter, a clear
-  order and a scheduled run skip this order.
-- A request for a review, an analysis or a concept runs the same order up to the reviewed
-  recommendation and gets findings, options and that recommendation. The change itself waits for the
-  person's pick, unless the request or the skill it runs says to fix.
+- For a larger topic still open (several serious answers, or a costly choice), an idea the person
+  raises as a possibility, and a request for a review, an analysis or a concept, load `blind-review`
+  and follow its "From an open topic to a result". Such a request ends on a recommendation: the
+  change itself waits for the person's pick, unless the request or the skill it runs says to fix.
 - Settle a question at a reachable source (code you hold, a third party's public docs, a probe) or
   with the colleague who owns it, before asking a client. Escalate only a
   decision: direction, money, a relationship, or anything leaving the company.
@@ -67,26 +61,19 @@ choice to please: agreement carries its reason.
   folder and published with their consent, is not what a confidential scan exists to stop. Any
   other allow entry goes in only where no fix exists.
 - Write only into your own repository, a git submodule whose rules it carries included, and into
-  the hub's copy of a rule or skill the hub mirrors into it, whichever repository finds the fix. A
-  nested repository's `CLAUDE.md`, rules and skills do not load from a parent directory, nor its
-  `paths:` rules in a session started elsewhere, even after `/add-dir`. Read the `CLAUDE.md` of
-  every repository a change touches before proposing it. Work another repository owns goes there in the
-  same run, through a delegate the brief tells to read that repository's `CLAUDE.md` and every
-  `.claude/rules/*.md` first, and as a brief for a session in that repository only where no
-  delegate reaches it. A defect a review of a deck, page or document finds in its engine or the
-  brand is fixed there; a sibling checkout or a package path outside exports is its owner's and may
-  move.
+  the hub's copy of a rule or skill the hub mirrors into it, whichever repository finds the fix.
+  Read the `CLAUDE.md` of every repository a change touches before proposing it. Work another
+  repository owns goes there in the same run, as "Work another repository owns" in `delegation`
+  says.
 - Never fabricate a source, a statistic, a reason or words attributed to a named person: a draft or
   declaration carries only what its principal or a source states, and a missing reason, headcount, start date, capacity or scope stays a question. An external or
   current fact needs a source fetched this session. Public web research goes to the researcher `delegation` names. Copy each quotation with its attribution out of
   the file, message or transcript that carries it. Where that source is out of reach, write no
   quotation.
 - Flag every stubbed or simulated integration in the report.
-- An effort estimate names its method and cross-checks it against a second one, such as the client's
-  own velocity. Mark every figure that is your judgement rather than a measurement. Never cut
-  agent-built scope by person-hours; report the serial gate, dependency order and what waits on a
-  person instead. Give that work an order, never a calendar day of ours, and write "after X" only
-  where X lies outside us or the work would break what is live without it.
+- Before giving an effort estimate, load `engineering` and read "Effort estimates" in its
+  `occasions.md`. Never cut agent-built scope by person-hours, and give that work an order, never a
+  calendar day of ours.
 - Give a number with the age of its source and whether its window is representative. Group a count
   by its own status field before calling it reach, audience or capacity. Where someone else owns
   the calculation, hand over the rows and name the missing terms, never a total.

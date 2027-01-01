@@ -59,7 +59,7 @@ folder its `CLAUDE.md` names for documents, written with today's date, deleting 
 before state right before the fix is edited in and the after state right behind it, so each pair
 shares its load, and write the 1-minute load average beside each series.
 
-Hand one reviewer per module or top-level directory to a model that wrote none of its code, as `delegation` hands work over and `blind-review` chooses, to review it for minimalism, design, coupling between modules, performance and security, with the path of `references/failure-modes.md` in its prompt to read in full. Reviewers report and do not edit.
+Hand one reviewer per module or top-level directory to a model that wrote none of its code, as `delegation` hands work over and `blind-review` chooses, to review it for minimalism, design, coupling between modules, performance and security, with the path of `references/failure-modes.md` in its prompt to read in full. Reviewers report and do not edit. For routine diffs, choose the module reviewer by `blind-review`'s routine security rule; a diff touching a security boundary (auth, roles, tenant separation, erasure, crypto, webhooks, infrastructure, untrusted input) also gets a dedicated security audit per `blind-review`.
 Give each reviewer the evidence for its module first: the files changed most, the files that change
 together, from `git log`, and the functions that resemble each other. Where no test covers a place worth restructuring, the first
 proposal is that test.
