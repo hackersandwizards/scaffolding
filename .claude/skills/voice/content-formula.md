@@ -1,7 +1,7 @@
 # Content formula
 
-Six-beat scaffold for post-length content: LinkedIn essays, blog articles, talk arcs, long-form
-pieces, podcast scripts. Not for short Slack messages, replies, status updates.
+Six-beat scaffold for post-length content: LinkedIn essays, blog articles, long-form pieces, talks,
+narrated videos, podcast scripts. Not for short Slack messages, replies, status updates.
 
 ## The beats
 
@@ -35,6 +35,25 @@ click-through rate by 2.3% (Robertson et al., Nature Human Behaviour, 2023).
 
 A long piece is published on the blog and teased with a native text post: the LinkedIn Article
 format reached a median of 596 against 921 for text posts (AuthoredUp, 2026, 372,000 posts).
+
+## Spoken pieces: a talk, a narrated deck, a video
+
+Web videos of 5 to 10 minutes lose 17% of their viewers in the first 2% (Wistia, 2020), so the
+beats open and close tighter than in text. A podcast intro keeps its show's own form.
+
+1. Open: one short line of greeting; a question from the listener's own work where two things do not
+   fit together; one concrete case that starts the answer. Then, in two or three sentences, who
+   speaks and what the listener will know at the end. An agenda, a biography or a provocative
+   command in the first sentence loses listeners. *"If an agent can write the code in minutes, why
+   does it still take so long until a feature is live?"*
+2. Between chapters: a spoken question or a "but" that leads into the next one.
+3. Close: answer the opening question, ask for one thing, say goodbye in a few words. A spoken
+   summary tells people to leave.
+4. Write for the ear: contractions, "you", sentences of uneven length. Formal text sounds artificial
+   even from a person (Ross et al., 2024). An AI voice says that it is one, in half a sentence.
+
+Where the piece will be published, draft openings that differ in their idea, not only in their
+greeting, and have them heard blind before one is built.
 
 ## Pattern: research-backed posts
 
