@@ -46,11 +46,18 @@ beats open and close tighter than in text. A podcast intro keeps its show's own 
    speaks and what the listener will know at the end. An agenda, a biography or a provocative
    command in the first sentence loses listeners. *"If an agent can write the code in minutes, why
    does it still take so long until a feature is live?"*
-2. Between chapters: a spoken question or a "but" that leads into the next one.
-3. Close: answer the opening question, ask for one thing, say goodbye in a few words. A spoken
-   summary tells people to leave.
-4. Write for the ear: contractions, "you", sentences of uneven length. Formal text sounds artificial
-   even from a person (Ross et al., 2024). An AI voice says that it is one, in half a sentence.
+2. Arc and slides: carry one through-line (`and -> but -> therefore`) and alternate between current
+   friction and worked reality; for senior leaders, state the thesis early. Speech and slide text
+   share one verbal working-memory channel (Tindle & Longstaff, 2015), so slides hold the anchor,
+   contrast or diagram while speech carries the story.
+3. Between chapters: a spoken question or a "but" that leads into the next one.
+4. Close: answer the opening question, ask for one thing, say goodbye in a few words. A spoken
+   summary tells people to leave, and a closing slide keeps the takeaway or next step on screen
+   rather than a bare "Questions?" or "Thank you".
+5. Write for the ear: contractions, "you", sentences of uneven length. Formal text sounds artificial
+   even from a person (Ross et al., 2024). Disclose an AI voice in one plain UI line (or half a
+   sentence spoken where no UI surrounds it); a detailed disclaimer lowers trust (Prajod et al.,
+   2026).
 
 Where the piece will be published, draft openings that differ in their idea, not only in their
 greeting, and have them heard blind before one is built.
