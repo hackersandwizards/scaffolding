@@ -153,9 +153,9 @@ codex exec -c model_reasoning_effort="high" --skip-git-repo-check --ephemeral -s
 ```
 
 The reviewer is never the model that authored the work and never the same model family: code Sol or
-Astra wrote goes to Opus 5.6 at medium, never to the other of the two, at high for a medium or large
-review (in interactive Neon sessions Helium at xhigh may run alongside for fast
-edge-case and bug hunting, never for security or repo-rule compliance); code Neon or Helium wrote
+Astra wrote goes, for a small review, to the Claude session that ordered it, which reads the diff
+itself, else to a fresh Opus 5.6 at high, never to the other of the two (in interactive Neon
+sessions Helium at xhigh may run alongside for fast edge-case and bug hunting, never for security or repo-rule compliance); code Neon or Helium wrote
 (same Google family), and code a Claude model wrote, goes to Sol 6.2 at high for a small review
 and to Astra 6.3 at high (or Opus 5.6 at high for Google-written code) for a medium or large review;
 a change against this repository's rules goes to Opus 5.6 (or Astra 6.3 at high where

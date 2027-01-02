@@ -40,19 +40,22 @@ A brief for a code row, where the case applies:
 
 - Planner, for a job of two or more epics and the root cause of a row its implementer did not
   fix: Opus 5.6 high (`xhigh` only for the hardest escalations); else Astra 6.3 high.
-- Implementer, per row:
-  - Interactive sessions (Opus 5.6 medium by default): Opus 5.6 at medium for
-    complex, open-spec or multi-file coding work in existing repositories (run directly when the
-    session itself is Opus 5.6 medium, else delegated on Claude); Sol 6.2 at medium where the row
-    follows an exact spec (an API description, a data model, a contract, a failing test), edge
-    cases, hostile input, a current API, or to spare the Claude and Gemini quota pools; Helium at
-    high (at xhigh for bug sweeps and edge-case hunting) as 2 to 5 parallel native subagents inside
-    Antigravity (Neon) sessions for fast codebase exploration and light edits on Google quota;
-    Astra 6.3 at high for greenfield scaffolding and large code migrations (never the default
-    implementer for directed edits inside existing repositories).
-  - Unattended or scheduled coding runs: Opus 5.6 at medium for open-spec rows and complex edits
-    in existing repositories, Sol 6.2 at medium for exact-spec edits and sweeps, Astra 6.3 at high
-    only for greenfield or migration rows; never Google models (Neon or Helium).
+- Implementer, per row, by what the row leaves open. Code goes to Sol by default, which spares the
+  Claude quota that planning, leading and review need:
+  - Sol 6.2 at medium (high for edge cases and hostile input) for every row with a stated result,
+    in an existing repository too: an exact spec, a failing test, tests cut or moved, a move between
+    modules, types, a component swapped, wording, a screen change with its look described, a query
+    with equal answers, a current API. The row names the files, the rule, what stays and the check,
+    since Sol stops early on an open task.
+  - Opus 5.6 at medium for a row with an open design, a row where typed input, a right, a payment, a
+    signature or a write to an outside system can go wrong and the cause is not clear, and a row
+    whose check Sol did not reach (run directly when the session itself is Opus 5.6 medium, else delegated on Claude).
+  - Astra 6.3 at high for greenfield scaffolding and one large move over many files, with the list of
+    files it may touch; never for other edits inside an existing repository.
+  - Helium at high (at xhigh for bug sweeps and edge-case hunting) as 2 to 5 parallel native
+    subagents inside Antigravity (Neon) sessions for fast codebase exploration and light edits on
+    Google quota; no Google model in an unattended or scheduled run.
+  - A change of a few lines the session already has in front of it, it makes itself.
   - Fallback where the row's model is unavailable: the other implementer in the allowed set, then
     Opus 5.6 medium.
 - Persistent mode (Codex provider, Astra 6.3, `reasoningEffort` `persistent`): for a row that needs
